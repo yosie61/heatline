@@ -85,6 +85,12 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
 #menu h3{text-align:left;margin:10px 4px 2px;font-size:15px;opacity:.8;letter-spacing:1px}
 #menu.side{place-items:center start;background:linear-gradient(90deg,rgba(8,4,18,.85) 0,rgba(8,4,18,.6) 55%,rgba(8,4,18,0) 75%);backdrop-filter:none}
 #menu.side .box{width:min(480px,58vw)}
+#story{display:none;position:fixed;inset:0;z-index:7;place-items:end center;background:linear-gradient(0deg,rgba(8,4,18,.92) 0,rgba(8,4,18,.55) 45%,rgba(8,4,18,.15) 100%);padding:20px 16px max(20px,env(safe-area-inset-bottom))}
+#story .sbox{width:min(720px,100%);text-align:left}
+#stWho{display:inline-block;font-weight:700;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:#0b0618;background:var(--cyan);border-radius:8px;padding:3px 10px}
+#stTxt{font-size:clamp(17px,2.6vw,22px);line-height:1.4;margin:10px 0 6px;text-shadow:0 1px 4px #000}#stTxt.narr{font-style:italic;opacity:.92}
+#story .mb.big{min-width:160px;margin:6px 0}
+#goal{font-size:14px;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px}#goal:empty{display:none}.req{color:#ffc46a;opacity:1!important}
 .dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);flex:none}
 </style>
 </head>
@@ -108,9 +114,9 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
 <button id="pause" aria-label="Menü">☰</button>
 <div id="race"></div>
 <div id="menu"><div class="box">
-  <div id="mMain"><h2>PAUSE</h2>
+  <div id="mMain"><h2>PAUSE</h2><p id="goal"></p>
     <button class="mb big" id="mResume">Weiter fahren</button>
-    <div class="row"><button class="mb" id="mHeatB">Heatlist</button><button class="mb" id="mGarB">Garage</button></div>
+    <div class="row"><button class="mb" id="mStreetB">Straßenrennen</button><button class="mb" id="mHeatB">Heatlist</button><button class="mb" id="mGarB">Garage</button></div>
     <div class="sws"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div>
     <div class="sws" aria-label="Grafik"><span class="lbl" style="align-self:center">Grafik</span><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div>
     <button class="mb ghost" id="mQuit">Rennen aufgeben</button>
@@ -121,8 +127,10 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
   <div id="mTune"><h2 id="tuneTitle">TUNING</h2><p id="tuneStats"></p><div class="list">
     <h3>Leistung</h3><div id="tuneParts"></div><h3>Optik</h3><div id="tuneLook"></div></div>
     <button class="mb ghost" id="tuneBack">Zur Garage</button></div>
+  <div id="mStreet"><h2>STRASSENRENNEN</h2><p id="stInfo"></p><div id="stList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mShop"><h2>AUTOHÄNDLER</h2><p id="shopMoney"></p><div id="shopList" class="list"></div><button class="mb ghost" id="shopBack">Zur Garage</button></div>
 </div></div>
+<div id="story"><div class="sbox"><div id="stWho"></div><p id="stTxt"></p><button class="mb big" id="stNext">Weiter</button></div></div>
 <div id="rotHint">Für mehr Sicht: Handy quer halten und Vollbild antippen</div>
 <div id="err" style="display:none;position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9;max-width:90vw;background:rgba(20,0,10,.9);color:#ff9090;padding:12px 16px;border-radius:10px;font-size:14px;text-align:center"></div>
 <div class="btn" id="bL" data-k="left"><svg viewBox="0 0 10 10"><path d="M7 1 2 5l5 4z" fill="#fff"/></svg></div>
@@ -133,13 +141,14 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
 <div class="btn" id="bD" data-k="drift">DRIFT</div>
 <div id="start"><div class="box">
   <h1>HEATLINE</h1>
-  <p>Fahr durch die Stadt, häng die Polizei ab und steig in der <b>Heatlist</b> auf: Besiege acht Rivalen im Rennen und gewinn ihre Autos. Menü jederzeit über ☰ oben.</p>
+  <p>Nach fünf Jahren Haft stehst du mit nichts als einer rostigen Karre auf der Straße. Gewinn Straßenrennen, bau dein Auto auf und kämpf dich in der <b>Heatlist</b> von Platz 8 nach oben. Menü jederzeit über ☰ oben.</p>
   <p>Bleib außer Sicht, um zu entkommen und das Kopfgeld zu kassieren. Bleibst du neben der Polizei stehen, wirst du festgenommen.</p>
   <p class="keys">Lenken: Pfeiltasten unten oder linke Bildschirmhälfte berühren und seitlich ziehen · Tastatur: WASD, Shift = Nitro, Leertaste = Drift</p>
   <div class="sws" aria-label="Tageszeit"><button class="md sel" data-m="night">Nacht</button><button class="md" data-m="day">Tag</button></div>
-  <div class="sws" aria-label="Lackfarbe"><button class="sw sel" data-c="ff5a0a" style="background:#ff5a0a" aria-label="Orange"></button><button class="sw" data-c="ff2f8f" style="background:#ff2f8f" aria-label="Pink"></button><button class="sw" data-c="1fc8ff" style="background:#1fc8ff" aria-label="Cyan"></button><button class="sw" data-c="8cff3a" style="background:#8cff3a" aria-label="Grün"></button><button class="sw" data-c="1a1a22" style="background:#1a1a22" aria-label="Schwarz"></button></div>
+  <div class="sws" aria-label="Lackfarbe" style="display:none"><button class="sw sel" data-c="ff5a0a" style="background:#ff5a0a" aria-label="Orange"></button><button class="sw" data-c="ff2f8f" style="background:#ff2f8f" aria-label="Pink"></button><button class="sw" data-c="1fc8ff" style="background:#1fc8ff" aria-label="Cyan"></button><button class="sw" data-c="8cff3a" style="background:#8cff3a" aria-label="Grün"></button><button class="sw" data-c="1a1a22" style="background:#1a1a22" aria-label="Schwarz"></button></div>
   <button id="tiltBtn" style="display:none;margin:14px 8px 0;font:700 16px 'Chakra Petch',sans-serif;color:#fff;background:transparent;border:2px solid #ff3fa4;border-radius:30px;padding:11px 22px;min-height:44px">Lenken durch Neigen</button>
-  <button id="go">Losfahren</button>
+  <button id="go">Story starten</button>
+  <button id="goNew" class="mb ghost" style="display:none">Neue Story beginnen</button>
   <div id="rot">Tipp: Handy quer halten</div>
 </div></div>
 
@@ -1239,7 +1248,14 @@ function liveryShader(mat, police) {
       float yb = ${police ? '-1.0' : '0.5 + 0.13 * clamp((vLP.z + 0.8) / 2.6, 0.0, 1.0) + 0.03 * sin(vLP.z * 2.2)'};
       float dd = vLP.y - yb;
       if (uMode > 0.5 && uMode < 1.5 && vLP.y < 1.0) { if (dd < -0.014) diffuseColor.rgb = uAcc; else if (dd < 0.014) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), 0.6); }
-      if (uMode > 1.5 && abs(abs(vLP.x) - 0.24) < 0.09 && vLP.y > 0.6) diffuseColor.rgb = uAcc; // Rennstreifen über Haube, Dach und Heck`);
+      if (uMode > 1.5 && uMode < 2.5 && abs(abs(vLP.x) - 0.24) < 0.09 && vLP.y > 0.6) diffuseColor.rgb = uAcc; // Rennstreifen über Haube, Dach und Heck
+      if (uMode > 2.5) { // Schrottlook: Grundierungs-Tür, Rostflecken, rostige Schweller
+        if (vLP.x > 0.0 && abs(vLP.z + 0.1) < 0.55 && vLP.y < 0.95) diffuseColor.rgb = vec3(0.16, 0.16, 0.15);
+        float n = sin(vLP.x * 7.1 + vLP.z * 3.3) * sin(vLP.z * 5.7 - vLP.y * 9.0) + 0.45 * sin(vLP.z * 13.0 + vLP.y * 21.0 + vLP.x * 4.0) + 0.2 * sin(vLP.z * 41.0 + vLP.x * 37.0);
+        vec3 rust = vec3(0.14, 0.045, 0.012) * (0.75 + 0.5 * fract(sin(dot(floor(vLP * 40.0), vec3(12.9, 78.2, 37.7))) * 43758.5));
+        if (n > 0.62) diffuseColor.rgb = rust;
+        if (vLP.y < 0.4 + 0.05 * sin(vLP.z * 6.0)) diffuseColor.rgb = mix(diffuseColor.rgb, rust, 0.75);
+      }`);
   };
 }
 function carMesh(color, police, rival = false, kind = 'coupe') {
@@ -1284,6 +1300,7 @@ function applyLook(c, L) {
   c.gm.color.copy(lin([0x1c2634, 0x0b111c, 0x030406][L.tint || 0]));
   c.body.position.y = -[0, 0.035, 0.07][L.height || 0];
   const u = c.paint.userData.u; if (u) { u.uMode.value = L.livery; u.uAcc.value.copy(lin(L.accent)); }
+  const junk = L.livery === 3; c.paint.roughness = junk ? 0.72 : 0.26; c.paint.clearcoat = junk ? 0 : 1; c.paint.metalness = junk ? 0.25 : 0.6;
 }
 function makeCar(color, police, rival = false, kind = 'coupe') {
   return { x: 0, z: 0, h: 0, speed: 0, lx: 0, lz: 0, nitro: 1, boost: false, drift: false, thr: 0, steer: 0, hb: false, nos: false,
@@ -1554,7 +1571,7 @@ const PARTS = [
 const PART_COST = [1000, 2500, 5000];
 const PAINTS = [0xff5a0a, 0xd0202a, 0xff2f8f, 0x8a3cff, 0x1f6bff, 0x1fc8ff, 0x2bd46a, 0xffc21a, 0xf2f2f2, 0x8a909c, 0x1a1b20, 0x0d2a4a];
 const LOOK_OPTS = [
-  { k: 'livery', name: 'Folierung', opts: [[0, 'Keine'], [1, 'Flanke'], [2, 'Streifen']] },
+  { k: 'livery', name: 'Folierung', opts: [[0, 'Keine'], [1, 'Flanke'], [2, 'Streifen'], [3, 'Rostlook']] },
   { k: 'wing', name: 'Spoiler', opts: [[0, 'Ohne'], [1, 'Lippe'], [2, 'Flügel']] },
   { k: 'rims', name: 'Felgen', opts: [['silber', 'Silber'], ['schwarz', 'Schwarz'], ['gold', 'Gold'], ['bronze', 'Bronze'], ['weiss', 'Weiß']] },
   { k: 'tint', name: 'Scheiben', opts: [[0, 'Hell'], [1, 'Getönt'], [2, 'Schwarz']] },
@@ -1562,20 +1579,21 @@ const LOOK_OPTS = [
 ];
 const defLook = (color, kind) => ({ paint: color, accent: 0x18181c, livery: 1, wing: kind === 'coupe' || kind === 'super' ? 2 : kind === 'muscle' ? 1 : 0, rims: 'silber', tint: 1, height: 0 });
 const newEntry = (kind, car, color, max, acc) => ({ kind, car, max, acc, tune: { eng: 0, turbo: 0, nos: 0, tires: 0, susp: 0 }, look: defLook(color, kind) });
-const SAVE = { beaten: 0, owned: ['start'], sel: 'start', money: 0, cars: {} };
+const SAVE = { beaten: 0, owned: ['start'], sel: 'start', money: 0, cars: {}, story: false, seen: {}, sw: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('heatline_save') || '{}')); } catch (e) {}
-SAVE.cars = SAVE.cars || {};
+SAVE.cars = SAVE.cars || {}; SAVE.seen = SAVE.seen || {}; SAVE.sw = SAVE.sw || {};
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
   let e = null;
   if (id === 'start') e = newEntry('coupe', 'Heatline Coupé', 0xff5a0a, 55, 1);
+  if (id === 'junk') { e = newEntry('hatch', 'Kröte', 0x5f6e4c, 42, 0.8); e.tk = { eng: 2.6, turbo: 1.8 }; Object.assign(e.look, { livery: 3, wing: 0, rims: 'schwarz', tint: 0 }); }
   const rv = RIVALS.find(r => 'r' + r.n === id); if (rv) { e = newEntry(rv.kind, rv.car, rv.color, rv.max + 1, rv.acc + 0.02); Object.assign(e.look, { accent: rv.accent, livery: rv.livery, wing: rv.wing }); }
   const d = DEALER.find(x => x.id === id); if (d) e = newEntry(d.kind, d.car, d.color, d.max, d.acc);
   if (e) SAVE.cars[id] = e; return e;
 }
 function save() { SAVE.money = G.money; try { localStorage.setItem('heatline_save', JSON.stringify(SAVE)); } catch (e) {} }
 G.money = SAVE.money || 0;
-const statsOf = e => ({ max: e.max * (1 + 0.04 * e.tune.eng), acc: e.acc * (1 + 0.08 * e.tune.turbo), nosK: 1 + 0.3 * e.tune.nos, grip: 1 + 0.07 * e.tune.tires + 0.04 * e.tune.susp, stab: 1 - 0.15 * e.tune.susp });
+const statsOf = e => ({ max: e.max * (1 + 0.04 * e.tune.eng * (e.tk ? e.tk.eng : 1)), acc: e.acc * (1 + 0.08 * e.tune.turbo * (e.tk ? e.tk.turbo : 1)), nosK: 1 + 0.3 * e.tune.nos, grip: 1 + 0.07 * e.tune.tires + 0.04 * e.tune.susp, stab: 1 - 0.15 * e.tune.susp });
 const kmh = m => Math.round(m * 3.6 * 1.35);
 function swapMesh(c, kind) {
   scene.remove(c.g); mirror.remove(c.mg);
@@ -1629,7 +1647,7 @@ function startRace(rv) {
   while (police.length) removeCop(police[0]); endPursuit(); G.spawnT = 1e9;
   const route = makeRoute(14 + Math.floor(Math.random() * 6));
   if (route.cps.length < 3) { flash('Keine Strecke gefunden, fahr ein Stück weiter'); G.spawnT = 2; return; }
-  const c = makeCar(rv.color, false, true, rv.kind); applyLook(c, Object.assign(defLook(rv.color, rv.kind), { accent: rv.accent, livery: rv.livery, wing: rv.wing, rims: rv.n < 4 ? 'schwarz' : 'silber' })); c.max = rv.max; c.base = rv.max; c.acc = rv.acc; c.state = 'race'; c.ci = 0;
+  const c = makeCar(rv.color, false, true, rv.kind); applyLook(c, Object.assign(defLook(rv.color, rv.kind), { accent: rv.accent, livery: rv.livery, wing: rv.wing, rims: rv.rims || (rv.n < 4 ? 'schwarz' : 'silber') })); c.max = rv.max; c.base = rv.max; c.acc = rv.acc; c.state = 'race'; c.ci = 0;
   shadowCar(c);
   // Startaufstellung: Rivale neben dem Spieler, beide in Fahrtrichtung zum ersten Checkpoint
   const [sx, sz] = route.nodes[0], [nx, nz] = route.nodes[1], h = Math.atan2(-(nx - sx), -(nz - sz)), side = [Math.cos(h), -Math.sin(h)];
@@ -1645,10 +1663,17 @@ function endRace(win) {
   if (R.rival) { scene.remove(R.rival.g); mirror.remove(R.rival.mg); R.rival = null; }
   G.spawnT = 3;
   if (win === null) { flash('Rennen abgebrochen'); return; }
+  if (rv.street) {
+    if (!win) { save(); flash(rv.nick + ' war schneller. Versuch es nochmal!'); return; }
+    const won = SAVE.sw[rv.t] = SAVE.sw[rv.t] || [], again = won.includes(rv.id), pay = again ? Math.round(rv.reward / 2) : rv.reward;
+    if (!again) won.push(rv.id); G.money += pay; save(); flash('SIEG! +' + pay + ' $');
+    setTimeout(storyCheck, 1500); return;
+  }
   if (win) {
     G.money += rv.reward; if (SAVE.beaten < 9 - rv.n) SAVE.beaten = 9 - rv.n;
     const id = 'r' + rv.n; if (!SAVE.owned.includes(id)) SAVE.owned.push(id);
     save(); flash('SIEG! +' + rv.reward + ' $ · ' + rv.car + ' gewonnen');
+    setTimeout(() => story('beat' + rv.n), 1500);
   } else { save(); flash(rv.nick + ' war schneller. Versuch es nochmal!'); }
 }
 const raceProg = (c, idx) => { const k = Math.min(idx, R.cps.length - 1), [x, z] = R.cps[k]; return idx * 1000 - Math.hypot(c.x - x, c.z - z); };
@@ -1671,27 +1696,119 @@ function raceStep(dt) {
   c.max = R.rv.max * (gap < -120 ? 1.07 : gap > 220 ? 0.94 : 1);
 }
 
+// ---------------------------------------------------------------- Story-Modus: aus der Haft zurück an die Spitze der Heatlist
+const QUAL_N = 2;
+const DRIVERS = [['Benno', 'Kurbel'], ['Sina', 'Funkel'], ['Darius', 'Blech'], ['Nele', 'Kupplung'], ['Ole', 'Rampe'], ['Yara', 'Glut'], ['Mats', 'Zylinder'], ['Ilka', 'Schlitz'],
+  ['Kemal', 'Drehzahl'], ['Paula', 'Asphalt'], ['Rico', 'Querstand'], ['Dana', 'Leitplanke'], ['Ferhat', 'Kickdown'], ['Juna', 'Laterne'], ['Sven', 'Ölspur'], ['Merve', 'Blitzer'],
+  ['Lukas', 'Abgas'], ['Ayla', 'Kreisel'], ['Tim', 'Kolben'], ['Rabia', 'Spurwechsel'], ['Noah', 'Zündung'], ['Lina', 'Nachtschicht'], ['Can', 'Gully'], ['Greta', 'Brücke']];
+const SPOTS = ['Hafenrunde', 'Lagerhallen-Sprint', 'Tunnelstrecke', 'Brückenduell', 'Industriering', 'Nachtmarkt-Runde', 'Kanal-Sprint', 'Bahnhofsschleife'];
+const SKINDS = ['hatch', 'sedan', 'coupe', 'muscle', 'suv', 'hatch', 'coupe', 'sedan'];
+function streetRaces(t) {
+  const out = [];
+  for (let i = 0; i < 3; i++) { const [name, nick] = DRIVERS[(t * 3 + i) % DRIVERS.length], k = (t * 3 + i) % 8;
+    out.push({ street: true, t, id: 's' + t + '_' + i, spot: SPOTS[(t + i * 3) % SPOTS.length], name, nick, kind: SKINDS[k], color: PAINTS[(t * 5 + i * 7) % PAINTS.length],
+      accent: 0x18181c, livery: i % 3, wing: i === 2 ? 2 : 0, rims: 'silber', max: 40.5 + t * 2.9 + i * 1.3, acc: 0.8 + t * 0.05 + i * 0.025, reward: 500 + t * 450 + i * 200, car: CAR_KINDS[SKINDS[k]].name }); }
+  return out;
+}
+const curRival = () => RIVALS[Math.min(SAVE.beaten, 7)];
+function qualOf() {
+  const rv = curRival(), wins = (SAVE.sw[SAVE.beaten] || []).length, have = player.max, need = rv.max - 2;
+  return { rv, wins, have, need, fast: have >= need - 0.01, ready: wins >= QUAL_N && have >= need - 0.01 };
+}
+function goalText() {
+  if (!SAVE.story) return '';
+  if (SAVE.beaten >= 8) return '<b>Ziel erreicht:</b> Du bist die Nummer 1 der Heatlist.';
+  const q = qualOf();
+  if (q.wins < QUAL_N) return `<b>Nächstes Ziel:</b> ${QUAL_N - q.wins} Straßenrennen gewinnen, um ${q.rv.name} (#${q.rv.n}) herausfordern zu dürfen.`;
+  if (!q.fast) return `<b>Nächstes Ziel:</b> Auto auf ${kmh(q.need)} km/h bringen (jetzt ${kmh(q.have)}). Garage → Tuning, oder ein schnelleres Auto kaufen.`;
+  return `<b>Nächstes Ziel:</b> ${q.rv.name} „${q.rv.nick}“ (#${q.rv.n}) in der Heatlist herausfordern.`;
+}
+function renderStreet() {
+  const t = Math.min(SAVE.beaten, 7), L = $('stList'); L.innerHTML = ''; const won = SAVE.sw[t] || [], q = qualOf();
+  $('stInfo').textContent = SAVE.beaten >= 8 ? 'Die Heatlist gehört dir. Straßenrennen bringen weiter Geld.' : `Quali für ${q.rv.name} (#${q.rv.n}): ${Math.min(q.wins, QUAL_N)}/${QUAL_N} Siege. Wiederholte Siege bringen die Hälfte des Preisgelds.`;
+  for (const r of streetRaces(t)) { const w = won.includes(r.id);
+    const row = document.createElement('div'); row.className = 'hr' + (w ? ' won' : '');
+    row.innerHTML = `<i class="dot" style="background:#${r.color.toString(16).padStart(6, '0')}"></i><span class="nm">${r.spot}<small>gegen ${r.name} „${r.nick}“ · ${r.car} · ${kmh(r.max)} km/h · ${w ? Math.round(r.reward / 2) + ' $ (Wiederholung)' : r.reward + ' $'}</small></span>`;
+    const b = document.createElement('button'); b.className = 'mb sm'; b.textContent = w ? 'Nochmal ✓' : 'Starten';
+    b.addEventListener('click', () => startRace(r)); row.appendChild(b); L.appendChild(row); }
+}
+// Zwischenszenen: Sprecher, Text, Weiter
+const STORY = {
+  intro: [['', 'Fünf Jahre. Heute geht das Tor der Haftanstalt auf. Draußen regnet es, und genau eine Person wartet.'],
+    ['Rosa', 'Da bist du ja. Die Stadt hat sich verändert, die Heatlist nicht. Der Graf steht immer noch ganz oben.'],
+    ['Du', 'Der Graf hat mich damals stehen lassen, als die Polizei kam. Er ist abgehauen, ich hab gesessen. Ich hol mir zurück, was mir gehört.'],
+    ['Rosa', 'Mit leeren Taschen? Ich hab dir was besorgt. Die Kröte. Rostig, laut, aber sie fährt.'],
+    ['Rosa', 'Fahr kleine Straßenrennen für Geld (☰ → Straßenrennen). In meiner Werkstatt (☰ → Garage → Tuning) bauen wir die Kiste auf.'],
+    ['Rosa', 'Wenn du dich qualifiziert hast und die Kröte schnell genug ist, forderst du Tarik heraus. Nummer 8. Dann arbeitest du dich nach oben.']],
+  firstWin: [['Rosa', 'Nicht schlecht für eine Rostlaube. Steck das Geld in Motor und Turbo, sonst lacht dich Tarik aus.']],
+  slow: [['Rosa', 'Die Quali hast du. Aber mit dieser Kiste hängen sie dich auf der Geraden ab. Rüste in der Garage auf, dann darfst du ran.']],
+  ready8: [['Tarik', 'Du bist der Typ aus dem Knast? In der grünen Rostbüchse? Na komm, das wird schnell gehen.']],
+  beat8: [['Tarik', 'Okay … okay. Nimm den Funke R. Aber Kobalt wird dich nicht so nett behandeln.'], ['Rosa', 'Einer weg, sieben noch. Für Lea brauchst du wieder zwei Siege in Straßenrennen.']],
+  ready7: [['Lea', 'Ich hab gehört, du fährst wieder. Hoffentlich hast du im Knast nicht verlernt, wie man bremst.']],
+  beat7: [['Lea', 'Respekt. Jonas wird nicht so leicht. Der fährt nur geradeaus, aber das richtig schnell.']],
+  ready6: [['Jonas', 'Acht Zylinder gegen deinen Schrott. Ich freu mich drauf.']],
+  beat6: [['Rosa', 'Die Leute reden über dich. Der Graf hat deinen Namen schon gehört, glaub mir.']],
+  ready5: [['Mira', 'Du bist jetzt also das Gesprächsthema der Stadt. Mal sehen, ob du auch durch die Kurven kommst.']],
+  beat5: [['Mira', 'Gut gefahren. Pass auf Emre auf, der fährt dir ins Heck, wenn du ihn lässt.']],
+  ready4: [['Emre', 'Halbe Heatlist geschafft und schon so wichtig? Ich hol dich zurück auf den Boden.']],
+  beat4: [['Rosa', 'Noch drei. Kaja, Viktor und dann er. Bleib ruhig.']],
+  ready3: [['Kaja', 'Kalt bleiben gewinnt Rennen. Zeig mir, dass du das kannst.']],
+  beat3: [['Kaja', 'Viktor hat damals mit dem Grafen gefahren. Frag ihn mal, wer die Polizei gerufen hat.']],
+  ready2: [['Viktor', 'Du willst die alte Geschichte wissen? Schlag mich, dann erzähl ich sie dir.']],
+  beat2: [['Viktor', 'Der Graf hat die Polizei selbst gerufen. Du warst ihm zu schnell geworden. So einfach war das.'], ['Du', 'Dann wird es Zeit, dass er mich wieder sieht.']],
+  ready1: [['Der Graf', 'Fünf Jahre, und du kommst zurück, als wäre nichts gewesen. Gut. Ein letztes Rennen, dann verschwindest du wieder.']],
+  beat1: [['Der Graf', '…'], ['Rosa', 'Das war’s. Du bist die Nummer 1. Die ganze Stadt hat es gesehen.'], ['Du', 'Fünf Jahre gegen ein Rennen. Jetzt sind wir quitt.'],
+    ['', 'Ende der Geschichte. Du kannst weiter frei fahren, Rennen gewinnen und deine Autos tunen.']],
+};
+let storyQ = null, storyWasRunning = false;
+function story(key, force) {
+  if (!SAVE.story || !STORY[key] || (SAVE.seen[key] && !force)) return false;
+  SAVE.seen[key] = 1; save(); storyQ = STORY[key].slice(); storyWasRunning = running && !R.active; running = false;
+  $('story').style.display = 'grid'; document.body.classList.add('paused'); storyNext(); return true;
+}
+function storyNext() {
+  if (!storyQ || !storyQ.length) { $('story').style.display = 'none'; storyQ = null;
+    if ($('menu').style.display !== 'grid') { document.body.classList.remove('paused'); running = true; last = performance.now(); }
+    setTimeout(storyCheck, 300); return; }
+  const [who, txt] = storyQ.shift(); $('stWho').textContent = who; $('stWho').style.display = who ? '' : 'none'; $('stTxt').textContent = txt;
+  $('stTxt').classList.toggle('narr', !who);
+}
+// prüft nach Rennen, Tuning oder Kauf, ob ein Story-Ereignis fällig ist
+function storyCheck() {
+  if (!SAVE.story || storyQ || R.active || SAVE.beaten >= 8) return;
+  const q = qualOf();
+  if (q.wins >= 1 && story('firstWin')) return;
+  if (q.wins >= QUAL_N && !q.fast && story('slow')) return;
+  if (q.ready && story('ready' + q.rv.n)) { flash(q.rv.name + ' wartet: ☰ → Heatlist'); return; }
+}
+function newStory() {
+  for (const k of Object.keys(SAVE)) delete SAVE[k];
+  Object.assign(SAVE, { beaten: 0, owned: ['junk'], sel: 'junk', money: 0, cars: {}, story: true, seen: {}, sw: {} });
+  G.money = 0; useCar('junk'); save();
+}
+
 // Menü (Pause), Heatlist und Garage
 function openMenu() { if (!$('start').style.display || $('start').style.display !== 'none') return; running = false; $('menu').style.display = 'grid'; document.body.classList.add('paused'); $('mQuit').style.display = R.active ? '' : 'none'; showPanel('mMain');
   document.querySelectorAll('.md2').forEach(x => x.classList.toggle('sel', (x.dataset.m === 'day') === DAY));
   document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x.dataset.q === QUAL)); }
 function closeMenus() { $('menu').style.display = 'none'; document.body.classList.remove('paused'); }
-function resume() { closeMenus(); running = true; last = performance.now(); }
-function showPanel(id) { for (const p of ['mMain', 'mHeat', 'mGar', 'mTune', 'mShop']) $(p).style.display = p === id ? 'block' : 'none';
+function resume() { closeMenus(); running = true; last = performance.now(); setTimeout(storyCheck, 600); }
+function showPanel(id) { for (const p of ['mMain', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet']) $(p).style.display = p === id ? 'block' : 'none';
   $('menu').classList.toggle('side', id === 'mTune' || id === 'mGar' || id === 'mShop');
-  if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
+  if (id === 'mMain') $('goal').innerHTML = goalText(); if (id === 'mStreet') renderStreet(); if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
 function renderHeat() {
   const L = $('hlList'); L.innerHTML = '';
   for (const rv of RIVALS) {
-    const beaten = SAVE.beaten >= 9 - rv.n, open = SAVE.beaten === 8 - rv.n;
+    const beaten = SAVE.beaten >= 9 - rv.n, open = SAVE.beaten === 8 - rv.n, q = open && qualOf(), ok = q && q.ready;
     const row = document.createElement('div'); row.className = 'hr' + (beaten ? ' won' : open ? ' open' : '');
-    row.innerHTML = `<b>#${rv.n}</b><span class="nm">${rv.name} „${rv.nick}“<small>${rv.car} (${CAR_KINDS[rv.kind].name}) · ${kmh(rv.max)} km/h · Preis ${rv.reward} $</small></span>`;
+    row.innerHTML = `<b>#${rv.n}</b><span class="nm">${rv.name} „${rv.nick}“<small>${rv.car} (${CAR_KINDS[rv.kind].name}) · ${kmh(rv.max)} km/h · Preis ${rv.reward} $</small>` +
+      (open && !ok ? `<small class="req">Quali-Siege ${q.wins}/${QUAL_N} ${q.wins >= QUAL_N ? '✓' : '(☰ → Straßenrennen)'} · Dein Auto ${kmh(q.have)}/${kmh(q.need)} km/h ${q.fast ? '✓' : '(Garage → Tuning)'}</small>` : '') + `</span>`;
     const b = document.createElement('button'); b.className = 'mb sm';
-    b.textContent = beaten ? 'Besiegt ✓' : open ? 'Herausfordern' : 'Gesperrt'; b.disabled = !open;
-    if (open) b.addEventListener('click', () => startRace(rv));
+    b.textContent = beaten ? 'Besiegt ✓' : ok ? 'Herausfordern' : open ? 'Nicht qualifiziert' : 'Gesperrt'; b.disabled = !ok;
+    if (ok) b.addEventListener('click', () => startRace(rv));
     row.appendChild(b); L.appendChild(row);
   }
-  $('hlInfo').textContent = SAVE.beaten >= 8 ? 'Du bist die Nummer 1 der Heatlist!' : `Besiege die Fahrer von unten nach oben. Jeder Sieg bringt Geld und das Auto des Rivalen.`;
+  $('hlInfo').textContent = SAVE.beaten >= 8 ? 'Du bist die Nummer 1 der Heatlist!' : `Besiege die Fahrer von unten nach oben. Vor jeder Herausforderung: ${QUAL_N} Straßenrennen gewinnen und ein ausreichend schnelles Auto fahren. Jeder Sieg bringt Geld und das Auto des Rivalen.`;
 }
 function renderGarage() {
   const L = $('garList'); L.innerHTML = '';
@@ -2071,7 +2188,11 @@ for (const b of document.querySelectorAll('.md')) b.addEventListener('click', ()
 loadHdri(); setMode(false);
 for (const b of document.querySelectorAll('.q2')) b.addEventListener('click', () => { applyQuality(b.dataset.q); document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x === b)); });
 { let q = isMobile ? 'mittel' : 'hoch'; try { q = localStorage.getItem('heatline_q') || q; } catch (e) {} applyQuality(q); }
-$('go').addEventListener('click', () => { $('start').style.display = 'none'; running = true; last = performance.now(); startAudio(); flash('Fahr los!'); });
+function goPlay(fresh) { if (fresh || !SAVE.story) newStory(); $('start').style.display = 'none'; running = true; last = performance.now(); startAudio();
+  if (!story('intro')) { flash('Fahr los!'); setTimeout(storyCheck, 800); } }
+$('go').addEventListener('click', () => goPlay(false)); $('goNew').addEventListener('click', () => goPlay(true));
+if (SAVE.story) { $('go').textContent = 'Weiterfahren'; $('goNew').style.display = ''; }
+$('stNext').addEventListener('click', storyNext); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
 $('pause').addEventListener('click', openMenu);
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { $('menu').style.display === 'grid' ? resume() : openMenu(); } });
 $('mResume').addEventListener('click', resume);
