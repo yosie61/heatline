@@ -1,0 +1,5 @@
+Heatline – Prototyp
+
+Umgebungsbild (HDRI) "Potsdamer Platz": Poly Haven, CC0 (gemeinfrei), über das npm-Paket @pmndrs/assets.
+three.js r128: MIT-Lizenz.
+Alle anderen Texturen und Modelle werden im Spiel selbst erzeugt.
