@@ -62,6 +62,22 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow
 @media (orientation:portrait) and (max-width:600px){#rot{display:block}}
 @media (max-height:420px){#map{width:80px;height:80px}#money{font-size:20px}}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
+#pause{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:48px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(11,6,24,.55);color:#fff;font-size:22px;z-index:4;cursor:pointer}
+#race{display:none;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);background:rgba(11,6,24,.65);padding:5px 14px;border-radius:14px;font-size:15px;white-space:nowrap;pointer-events:none}
+#menu{display:none;position:fixed;inset:0;place-items:center;background:rgba(8,4,18,.72);backdrop-filter:blur(4px);z-index:6;padding:16px;overflow:auto}
+#menu .box{width:min(560px,100%);text-align:center}
+#menu h2{font-size:32px;margin:0 0 10px;text-shadow:0 0 18px var(--pink)}
+#menu p{margin:4px 0 10px;opacity:.85;font-size:14px}
+.mb{font:700 17px "Chakra Petch",sans-serif;color:#fff;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.4);border-radius:24px;padding:10px 22px;min-height:44px;cursor:pointer;margin:6px}
+.mb.big{background:var(--cyan);color:#0b0618;border-color:var(--cyan);min-width:220px}
+.mb.ghost{background:transparent;opacity:.85}.mb.sm{font-size:14px;padding:6px 14px;margin:0;white-space:nowrap}.mb:disabled{opacity:.45;cursor:default}
+.row{display:flex;justify-content:center;flex-wrap:wrap}
+.md2{min-width:96px;min-height:44px;border-radius:22px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:700 16px 'Chakra Petch',sans-serif;cursor:pointer}.md2.sel{background:#fff;color:#0b0618}
+.list{max-height:52vh;overflow:auto;text-align:left;margin-bottom:6px}
+.hr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);margin:5px 0}
+.hr b{font-size:20px;width:40px;color:var(--pink)}.hr .nm{flex:1;font-weight:700}.hr small{display:block;font-weight:400;opacity:.75;font-size:12px}
+.hr.won b{color:#7dffa8}.hr.open{outline:2px solid var(--cyan)}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);flex:none}
 </style>
 </head>
 <body>
@@ -81,6 +97,18 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow
   <div class="spd"><div id="kmh">0</div><div class="lbl">km/h · Nitro</div><div class="bar"><b id="nitro"></b></div></div>
 </div>
 <div id="msg"></div>
+<button id="pause" aria-label="Menü">☰</button>
+<div id="race"></div>
+<div id="menu"><div class="box">
+  <div id="mMain"><h2>PAUSE</h2>
+    <button class="mb big" id="mResume">Weiter fahren</button>
+    <div class="row"><button class="mb" id="mHeatB">Heatlist</button><button class="mb" id="mGarB">Garage</button></div>
+    <div class="sws"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div>
+    <button class="mb ghost" id="mQuit">Rennen aufgeben</button>
+  </div>
+  <div id="mHeat"><h2>HEATLIST</h2><p id="hlInfo"></p><div id="hlList" class="list"></div><button class="mb ghost back">Zurück</button></div>
+  <div id="mGar"><h2>GARAGE</h2><div id="garList" class="list"></div><button class="mb ghost back">Zurück</button></div>
+</div></div>
 <div id="rotHint">Für mehr Sicht: Handy quer halten und Vollbild antippen</div>
 <div id="err" style="display:none;position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9;max-width:90vw;background:rgba(20,0,10,.9);color:#ff9090;padding:12px 16px;border-radius:10px;font-size:14px;text-align:center"></div>
 <div class="btn" id="bL" data-k="left"><svg viewBox="0 0 10 10"><path d="M7 1 2 5l5 4z" fill="#fff"/></svg></div>
@@ -91,7 +119,7 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow
 <div class="btn" id="bD" data-k="drift">DRIFT</div>
 <div id="start"><div class="box">
   <h1>HEATLINE</h1>
-  <p>Fahr nachts durch die Neon-Stadt. Zu schnell an einer Streife vorbei, und die Jagd beginnt.</p>
+  <p>Fahr durch die Stadt, häng die Polizei ab und steig in der <b>Heatlist</b> auf: Besiege acht Rivalen im Rennen und gewinn ihre Autos. Menü jederzeit über ☰ oben.</p>
   <p>Bleib außer Sicht, um zu entkommen und das Kopfgeld zu kassieren. Bleibst du neben der Polizei stehen, wirst du festgenommen.</p>
   <p class="keys">Lenken: Pfeiltasten unten oder linke Bildschirmhälfte berühren und seitlich ziehen · Tastatur: WASD, Shift = Nitro, Leertaste = Drift</p>
   <div class="sws" aria-label="Tageszeit"><button class="md sel" data-m="night">Nacht</button><button class="md" data-m="day">Tag</button></div>
@@ -1174,7 +1202,7 @@ function liveryShader(mat, police) {
       if (vLP.y < 1.0) { if (dd < -0.014) diffuseColor.rgb = vec3(0.028, 0.029, 0.033); else if (dd < 0.014) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), 0.6); }`);
   };
 }
-function carMesh(color, police) {
+function carMesh(color, police, rival = false) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const CAR = police ? CAR_SED : CAR_COUPE;
   const paint = new THREE.MeshPhysicalMaterial({ color: lin(color), metalness: 0.6, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5 });
@@ -1193,17 +1221,19 @@ function carMesh(color, police) {
     r.pool = new THREE.Mesh(new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2), poolMat.clone()); r.pool.position.y = 0.05; r.pool.material.color.set(0); r.pool.renderOrder = 2; r.pool.userData.noMirror = true; g.add(r.pool);
   } else {
     const ug = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 6.8).rotateX(-Math.PI / 2), poolMat.clone()); ug.material.color.setRGB(0.25, 1.0, 1.4); ug.position.y = 0.06; ug.renderOrder = 2; ug.userData.noMirror = true; g.add(ug);
+    if (!rival) {
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(8, 26).rotateX(-Math.PI / 2), poolMat.clone()); beam.material.color.setRGB(0.55, 0.5, 0.42); beam.position.set(0, 0.06, -15); beam.renderOrder = 2; beam.userData.noMirror = true; g.add(beam);
     const spot = new THREE.SpotLight(0xfff1dc, 3.5, 60, 0.55, 0.6, 1.2); spot.position.set(0, 1, -2); spot.target.position.set(0, 0, -20); spot.userData.noMirror = true; spot.target.userData.noMirror = true; g.add(spot); g.add(spot.target); r.spot = spot;
+    }
     r.paint = paint; r.ug = ug;
   }
   scene.add(g);
   const mg = g.clone(); const drop = []; mg.traverse(o => { if (o.userData.noMirror) drop.push(o); }); drop.forEach(o => o.parent.remove(o)); mirror.add(mg);
   return { g, mg, ...r };
 }
-function makeCar(color, police) {
+function makeCar(color, police, rival = false) {
   return { x: 0, z: 0, h: 0, speed: 0, lx: 0, lz: 0, nitro: 1, boost: false, drift: false, thr: 0, steer: 0, hb: false, nos: false,
-    max: 55, lean: 0, pitch: 0, police, ...carMesh(color, police), state: 'patrol', tx: 0, tz: 0, wx: 0, wz: 0, rep: 0, stuck: 0, rev: 0, revS: 0, px: -999, pz: -999 };
+    max: 55, lean: 0, pitch: 0, police, ...carMesh(color, police, rival), state: 'patrol', tx: 0, tz: 0, wx: 0, wz: 0, rep: 0, stuck: 0, rev: 0, revS: 0, px: -999, pz: -999 };
 }
 
 const fwd = c => [-Math.sin(c.h), -Math.cos(c.h)];
@@ -1216,7 +1246,7 @@ function drive(c, dt) {
   c.drift = Math.abs(c.steer) > 0.3 && c.speed > 14 && (c.hb || c.thr < 0);
   if (c.thr > 0) {
     if (c.speed < -0.5) c.speed += 38 * dt;
-    else c.speed += 20 * (1 - Math.min(Math.max(c.speed / top, 0), 1) * 0.55) * (c.boost ? 1.9 : 1) * c.thr * dt;
+    else c.speed += 20 * (c.acc || 1) * (1 - Math.min(Math.max(c.speed / top, 0), 1) * 0.55) * (c.boost ? 1.9 : 1) * c.thr * dt;
   } else if (c.thr < 0) {
     if (c.speed > 0.5) c.speed -= 38 * (c.drift ? 0.25 : 1) * dt * -c.thr; else c.speed -= 10 * dt * -c.thr;
   } else c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 4 * dt);
@@ -1272,7 +1302,7 @@ function hit(c, nx, nz, fx, fz, other) {
   if (c === player && impact > 1) onCrash(other, impact);
 }
 function carPairs() {
-  const all = [player, ...police];
+  const all = R.active ? [player, R.rival, ...police] : [player, ...police];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j]; let dx = a.x - b.x, dz = a.z - b.z; const d = Math.hypot(dx, dz);
     if (d > 2.6 || d < 1e-4) continue; dx /= d; dz /= d; const p = (2.6 - d) / 2;
@@ -1350,7 +1380,16 @@ function spawnAway(x, z, a, b) {
 }
 function aiControl(c, dt) {
   if (c.rev > 0) { c.rev -= dt; c.thr = -1; c.steer = -c.revS; return; }
-  if (c.state === 'chase') {
+  if (c.state === 'race') {
+    c.rep -= dt; const [tx, tz] = R.cps[Math.min(c.ci, R.cps.length - 1)];
+    if (c.rep <= 0) { c.rep = 0.25; [c.wx, c.wz] = nextWaypoint(c.x, c.z, tx, tz); }
+    c.nos = c.speed > 25 && Math.random() < 0.02 ? true : c.nos && c.nitro > 0.2;
+    // vor Kurven rechtzeitig bremsen
+    c.slow = 1; const nxt = R.cps[c.ci + 1], dcp = Math.hypot(tx - c.x, tz - c.z);
+    if (nxt && dcp < 45) { const ax1 = tx - c.x, az1 = tz - c.z, ax2 = nxt[0] - tx, az2 = nxt[1] - tz;
+      const cosT = (ax1 * ax2 + az1 * az2) / (Math.hypot(ax1, az1) * Math.hypot(ax2, az2) + 1e-6);
+      if (cosT < 0.7) c.slow = 0.42 + 0.58 * Math.min(1, dcp / 45); }
+  } else if (c.state === 'chase') {
     c.rep -= dt;
     if (c.rep <= 0) { c.rep = 0.25; const [px, pz] = fwd(player); [c.wx, c.wz] = nextWaypoint(c.x, c.z, player.x + px * player.speed * 0.35, player.z + pz * player.speed * 0.35); }
   } else {
@@ -1371,7 +1410,7 @@ function aiControl(c, dt) {
     const ddx = mx - c.x, ddz = mz - c.z, a2 = Math.atan2(fx * ddz - fz * ddx, fx * ddx + fz * ddz);
     c.steer = Math.abs(a2) < 0.05 ? (Math.random() < 0.5 ? 1 : -1) : Math.sign(a2); avoid = true;
   }
-  const want = (avoid ? 8 : c.state === 'chase' ? c.max : 15) * (1 - Math.min(Math.abs(ang) / Math.PI, 1) * 0.75);
+  const want = (avoid ? 8 : c.state === 'race' ? c.max * (c.slow || 1) : c.state === 'chase' ? c.max : 15) * (1 - Math.min(Math.abs(ang) / Math.PI, 1) * 0.75);
   c.thr = c.speed < want ? 1 : c.speed > want + 4 ? -0.6 : 0;
   c.stuck = c.thr > 0 && Math.abs(c.speed) < 1.5 ? c.stuck + dt : 0;
   if (c.stuck > 0.8) { c.stuck = 0; c.rev = 1.6; c.revS = Math.abs(c.steer) > 0.2 ? c.steer : 1; }
@@ -1410,7 +1449,9 @@ function step(dt) {
   player.nos = keys.nitro; player.hb = keys.drift;
   drive(player, dt);
   for (const c of police) { aiControl(c, dt); drive(c, dt); }
+  if (R.active) { if (R.count <= 0) aiControl(R.rival, dt); drive(R.rival, dt); }
   carPairs();
+  if (R.active) { raceStep(dt); return; }
 
   if (!G.heat) {
     for (const c of police) if (Math.hypot(c.x - player.x, c.z - player.z) < 45 && Math.abs(player.speed) > 25 && los(c.x, c.z, player.x, player.z)) { startPursuit(); break; }
@@ -1432,6 +1473,140 @@ function step(dt) {
 function busted() {
   const f = Math.min(G.money, 200 * G.heat); G.money -= f; flash('GESCHNAPPT! -' + f + ' $'); endPursuit(); resetPlayer();
   for (const c of police) { [c.x, c.z] = spawnAway(player.x, player.z, 80, 200); c.speed = 0; setState(c, 'patrol'); }
+}
+// ---------------------------------------------------------------- Karriere: Heatlist (eigene Rivalen, Rennen, Autos gewinnen)
+const RIVALS = [
+  { n: 8, name: 'Tarik', nick: 'Zündfunke', color: 0x2bd46a, max: 51, acc: 0.98, reward: 1500, car: 'Funke R' },
+  { n: 7, name: 'Lea', nick: 'Kobalt', color: 0x1f6bff, max: 54, acc: 1.02, reward: 2500, car: 'Kobalt S' },
+  { n: 6, name: 'Jonas', nick: 'Bolzen', color: 0xffc21a, max: 56, acc: 1.05, reward: 3500, car: 'Bolzen GT' },
+  { n: 5, name: 'Mira', nick: 'Neon', color: 0xff2f8f, max: 58, acc: 1.08, reward: 5000, car: 'Neon RS' },
+  { n: 4, name: 'Emre', nick: 'Sturmfront', color: 0x8a909c, max: 60, acc: 1.11, reward: 7000, car: 'Sturm GTR' },
+  { n: 3, name: 'Kaja', nick: 'Frost', color: 0xe6f2ff, max: 62, acc: 1.14, reward: 9000, car: 'Frost SR' },
+  { n: 2, name: 'Viktor', nick: 'Schatten', color: 0x1a1b20, max: 64, acc: 1.17, reward: 12000, car: 'Schatten X' },
+  { n: 1, name: 'Anton', nick: 'Der Graf', color: 0x9a0f1a, max: 67, acc: 1.2, reward: 20000, car: 'Graf Spezial' },
+];
+const START_CAR = { id: 'start', car: 'Heatline Coupé', color: 0xff5a0a, max: 55, acc: 1 };
+const SAVE = { beaten: 0, owned: ['start'], sel: 'start', money: 0 };
+try { Object.assign(SAVE, JSON.parse(localStorage.getItem('heatline_save') || '{}')); } catch (e) {}
+function save() { SAVE.money = G.money; try { localStorage.setItem('heatline_save', JSON.stringify(SAVE)); } catch (e) {} }
+G.money = SAVE.money || 0;
+const carById = id => id === 'start' ? START_CAR : (r => r && { id, car: r.car, color: r.color, max: r.max + 1, acc: r.acc + 0.02 })(RIVALS.find(r => 'r' + r.n === id));
+function useCar(id) {
+  const c = carById(id); if (!c) return; SAVE.sel = id; player.max = c.max; player.acc = c.acc;
+  player.paint.color.copy(lin(c.color)); save();
+}
+useCar(SAVE.sel);
+
+// Strecke: Fahrt über das Straßennetz, möglichst geradeaus, ohne Knoten doppelt zu befahren
+function makeRoute(len) {
+  let [i, j] = nearestNode(player.x, player.z); const seen = new Set([i * 100 + j]), nodes = [[i, j]];
+  const [fx, fz] = fwd(player); let di = Math.abs(fx) > Math.abs(fz) ? Math.sign(fx) : 0, dj = di ? 0 : Math.sign(fz) || 1;
+  for (let k = 0; k < len; k++) {
+    const opts = edgesOf(i, j).filter(([a, b]) => !seen.has(a * 100 + b) && edgesOf(a, b).length > 1);
+    if (!opts.length) break;
+    const straight = opts.find(([a, b]) => a - i === di && b - j === dj);
+    const [a, b] = straight && Math.random() < 0.7 ? straight : opts[Math.floor(Math.random() * opts.length)];
+    di = a - i; dj = b - j; i = a; j = b; seen.add(i * 100 + j); nodes.push([i, j]);
+  }
+  // Checkpoints an Kurven und spätestens alle drei Kreuzungen
+  const cps = []; let lastK = 0;
+  for (let k = 1; k < nodes.length; k++) {
+    const last = k === nodes.length - 1, turn = !last && (nodes[k + 1][0] - nodes[k][0] !== nodes[k][0] - nodes[k - 1][0]);
+    if (last || turn || k - lastK >= 3) { cps.push(inter(...nodes[k])); lastK = k; }
+  }
+  return { nodes: nodes.map(n => inter(...n)), cps };
+}
+// Tor am Checkpoint: zwei leuchtende Säulen und ein Banner, im Ziel kariert
+const gate = new THREE.Group(); gate.visible = false; scene.add(gate);
+{
+  const pm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 2.2), toneMapped: false });
+  const flag = canvasTex(256, 64, (g, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 16; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); } });
+  gate.userData.pm = pm; gate.userData.bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 2.2), toneMapped: false, transparent: true, opacity: 0.85 });
+  gate.userData.fm = new THREE.MeshBasicMaterial({ map: flag, toneMapped: false });
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 6, 10), pm); p.position.set(s * (ROAD / 2 + 0.6), 3, 0); gate.add(p); }
+  const ban = new THREE.Mesh(new THREE.BoxGeometry(ROAD + 1.6, 0.9, 0.2), gate.userData.bm); ban.position.y = 6; gate.add(ban); gate.userData.ban = ban;
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(ROAD + 4, 6).rotateX(-Math.PI / 2), poolMat.clone()); pool.material.color.setRGB(0.2, 0.9, 1.3); pool.position.y = 0.06; pool.renderOrder = 2; gate.add(pool);
+}
+const R = { active: false };
+function placeGate() {
+  const k = R.pi, [x, z] = R.cps[k], [px, pz] = k ? R.cps[k - 1] : [player.x, player.z];
+  gate.position.set(x, 0, z); gate.rotation.y = Math.abs(x - px) > Math.abs(z - pz) ? Math.PI / 2 : 0; gate.visible = true;
+  gate.userData.ban.material = k === R.cps.length - 1 ? gate.userData.fm : gate.userData.bm;
+}
+function startRace(rv) {
+  closeMenus();
+  while (police.length) removeCop(police[0]); endPursuit(); G.spawnT = 1e9;
+  const route = makeRoute(14 + Math.floor(Math.random() * 6));
+  if (route.cps.length < 3) { flash('Keine Strecke gefunden, fahr ein Stück weiter'); G.spawnT = 2; return; }
+  const c = makeCar(rv.color, false, true); c.max = rv.max; c.base = rv.max; c.acc = rv.acc; c.state = 'race'; c.ci = 0;
+  shadowCar(c);
+  // Startaufstellung: Rivale neben dem Spieler, beide in Fahrtrichtung zum ersten Checkpoint
+  const [sx, sz] = route.nodes[0], [nx, nz] = route.nodes[1], h = Math.atan2(-(nx - sx), -(nz - sz)), side = [Math.cos(h), -Math.sin(h)];
+  player.x = sx - side[0] * 2.6; player.z = sz - side[1] * 2.6; player.h = h; player.speed = player.lx = player.lz = 0; player.nitro = 1;
+  c.x = sx + side[0] * 2.6; c.z = sz + side[1] * 2.6; c.h = h;
+  Object.assign(R, { active: true, rv, rival: c, cps: route.cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false });
+  camera.position.set(player.x - Math.sin(h) * -6, 2, player.z - Math.cos(h) * -6);
+  placeGate(); running = true; last = performance.now();
+  $('race').style.display = 'block';
+}
+function endRace(win) {
+  const rv = R.rv; R.active = false; gate.visible = false; $('race').style.display = 'none';
+  if (R.rival) { scene.remove(R.rival.g); mirror.remove(R.rival.mg); R.rival = null; }
+  G.spawnT = 3;
+  if (win === null) { flash('Rennen abgebrochen'); return; }
+  if (win) {
+    G.money += rv.reward; if (SAVE.beaten < 9 - rv.n) SAVE.beaten = 9 - rv.n;
+    const id = 'r' + rv.n; if (!SAVE.owned.includes(id)) SAVE.owned.push(id);
+    save(); flash('SIEG! +' + rv.reward + ' $ · ' + rv.car + ' gewonnen');
+  } else { save(); flash(rv.nick + ' war schneller. Versuch es nochmal!'); }
+}
+const raceProg = (c, idx) => { const k = Math.min(idx, R.cps.length - 1), [x, z] = R.cps[k]; return idx * 1000 - Math.hypot(c.x - x, c.z - z); };
+function raceStep(dt) {
+  const c = R.rival;
+  if (R.count > 0) { const before = Math.ceil(R.count); R.count -= dt; const now = Math.ceil(R.count);
+    if (now !== before) flash(now > 0 ? String(now) : 'LOS!'); player.thr = 0; player.speed = 0; c.speed = 0; return; }
+  R.t += dt;
+  const [px, pz] = R.cps[R.pi]; if (Math.hypot(player.x - px, player.z - pz) < 16) { R.pi++; sfx.thud(2);
+    if (R.pi >= R.cps.length) { R.done = true; return endRace(c.ci < R.cps.length); } placeGate(); }
+  if (c.ci < R.cps.length) { const [rx, rz] = R.cps[c.ci], d = Math.hypot(c.x - rx, c.z - rz);
+    if (d < 16) { c.ci++; c.bestD = 1e9; c.noProg = 0; }
+    else if (d < (c.bestD || 1e9) - 2) { c.bestD = d; c.noProg = 0; }
+    else if ((c.noProg = (c.noProg || 0) + dt) > 5 && Math.hypot(c.x - player.x, c.z - player.z) > 50) {
+      // festgefahren und außer Sicht: Rivale wird wie im Rennspiel auf die Strecke zurückgesetzt
+      const prev = c.ci ? R.cps[c.ci - 1] : [c.x, c.z]; c.x = prev[0]; c.z = prev[1]; c.h = Math.atan2(-(rx - c.x), -(rz - c.z)); c.speed = c.lx = c.lz = 0; c.rev = 0; c.noProg = 0; c.bestD = 1e9; } }
+  if (c.ci >= R.cps.length && !R.done) { R.done = true; return endRace(false); }
+  // Gummiband: knapp hinter dem Spieler wird der Rivale etwas schneller, weit vorn etwas langsamer
+  const gap = raceProg(c, c.ci) - raceProg(player, R.pi);
+  c.max = R.rv.max * (gap < -120 ? 1.07 : gap > 220 ? 0.94 : 1);
+}
+
+// Menü (Pause), Heatlist und Garage
+function openMenu() { if (!$('start').style.display || $('start').style.display !== 'none') return; running = false; $('menu').style.display = 'grid'; $('mQuit').style.display = R.active ? '' : 'none'; showPanel('mMain');
+  document.querySelectorAll('.md2').forEach(x => x.classList.toggle('sel', (x.dataset.m === 'day') === DAY)); }
+function closeMenus() { $('menu').style.display = 'none'; }
+function resume() { closeMenus(); running = true; last = performance.now(); }
+function showPanel(id) { for (const p of ['mMain', 'mHeat', 'mGar']) $(p).style.display = p === id ? 'block' : 'none'; if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); }
+function renderHeat() {
+  const L = $('hlList'); L.innerHTML = '';
+  for (const rv of RIVALS) {
+    const beaten = SAVE.beaten >= 9 - rv.n, open = SAVE.beaten === 8 - rv.n;
+    const row = document.createElement('div'); row.className = 'hr' + (beaten ? ' won' : open ? ' open' : '');
+    row.innerHTML = `<b>#${rv.n}</b><span class="nm">${rv.name} „${rv.nick}“<small>${rv.car} · ${Math.round(rv.max * 3.6 * 1.35)} km/h · Preis ${rv.reward} $</small></span>`;
+    const b = document.createElement('button'); b.className = 'mb sm';
+    b.textContent = beaten ? 'Besiegt ✓' : open ? 'Herausfordern' : 'Gesperrt'; b.disabled = !open;
+    if (open) b.addEventListener('click', () => startRace(rv));
+    row.appendChild(b); L.appendChild(row);
+  }
+  $('hlInfo').textContent = SAVE.beaten >= 8 ? 'Du bist die Nummer 1 der Heatlist!' : `Besiege die Fahrer von unten nach oben. Jeder Sieg bringt Geld und das Auto des Rivalen.`;
+}
+function renderGarage() {
+  const L = $('garList'); L.innerHTML = '';
+  for (const id of SAVE.owned) { const c = carById(id); if (!c) continue;
+    const row = document.createElement('div'); row.className = 'hr' + (SAVE.sel === id ? ' open' : '');
+    row.innerHTML = `<i class="dot" style="background:#${c.color.toString(16).padStart(6, '0')}"></i><span class="nm">${c.car}<small>Spitze ${Math.round(c.max * 3.6 * 1.35)} km/h · Beschleunigung ${Math.round(c.acc * 100)} %</small></span>`;
+    const b = document.createElement('button'); b.className = 'mb sm'; b.textContent = SAVE.sel === id ? 'Gewählt' : 'Fahren'; b.disabled = SAVE.sel === id;
+    b.addEventListener('click', () => { useCar(id); renderGarage(); });
+    row.appendChild(b); L.appendChild(row); }
 }
 
 // ---------------------------------------------------------------- Eingabe
@@ -1516,7 +1691,14 @@ function hud() {
   mapC.strokeStyle = 'rgba(200,180,255,0.4)'; mapC.beginPath(); for (const r of roadSegs) if (!r[4]) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
   mapC.strokeStyle = 'rgba(255,90,190,0.85)'; mapC.beginPath(); for (const r of roadSegs) if (r[4]) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
   for (const c of police) { mapC.fillStyle = c.state === 'chase' ? (blink ? '#ff2040' : '#3050ff') : '#ffffff'; mapC.beginPath(); mapC.arc(c.x, c.z, 4, 0, 7); mapC.fill(); }
+  if (R.active) {
+    mapC.strokeStyle = 'rgba(63,224,255,0.9)'; mapC.lineWidth = 5; mapC.beginPath(); R.route.forEach(([x, z], k) => k ? mapC.lineTo(x, z) : mapC.moveTo(x, z)); mapC.stroke();
+    const [gx, gz] = R.cps[Math.min(R.pi, R.cps.length - 1)]; mapC.fillStyle = '#3fe0ff'; mapC.beginPath(); mapC.arc(gx, gz, 8, 0, 7); mapC.fill();
+    mapC.fillStyle = '#' + R.rv.color.toString(16).padStart(6, '0'); mapC.beginPath(); mapC.arc(R.rival.x, R.rival.z, 5, 0, 7); mapC.fill();
+  }
   mapC.restore();
+  if (R.active) { const pos = raceProg(player, R.pi) >= raceProg(R.rival, R.rival.ci) ? 1 : 2;
+    $('race').innerHTML = `<b>${R.rv.name} „${R.rv.nick}“</b> · Checkpoint ${Math.min(R.pi + 1, R.cps.length)}/${R.cps.length} · <span style="color:${pos === 1 ? '#7dffa8' : '#ff5060'}">Platz ${pos}</span> · ${R.t.toFixed(1)} s`; }
   mapC.fillStyle = '#ff7a1a'; mapC.beginPath(); mapC.moveTo(W / 2, W / 2 - 9); mapC.lineTo(W / 2 + 6, W / 2 + 7); mapC.lineTo(W / 2 - 6, W / 2 + 7); mapC.fill();
 }
 
@@ -1749,6 +1931,13 @@ shadowCar(player);
 for (const b of document.querySelectorAll('.md')) b.addEventListener('click', () => { document.querySelectorAll('.md').forEach(x => x.classList.toggle('sel', x === b)); setMode(b.dataset.m === 'day'); });
 loadHdri(); setMode(false);
 $('go').addEventListener('click', () => { $('start').style.display = 'none'; running = true; last = performance.now(); startAudio(); flash('Fahr los!'); });
+$('pause').addEventListener('click', openMenu);
+addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { $('menu').style.display === 'grid' ? resume() : openMenu(); } });
+$('mResume').addEventListener('click', resume);
+$('mHeatB').addEventListener('click', () => showPanel('mHeat')); $('mGarB').addEventListener('click', () => showPanel('mGar'));
+for (const b of document.querySelectorAll('.back')) b.addEventListener('click', () => showPanel('mMain'));
+$('mQuit').addEventListener('click', () => { endRace(null); resume(); });
+for (const b of document.querySelectorAll('.md2')) b.addEventListener('click', () => { setMode(b.dataset.m === 'day'); document.querySelectorAll('.md2,.md').forEach(x => x.classList.toggle('sel', x.dataset.m === b.dataset.m)); });
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -1765,7 +1954,7 @@ function frame(now) {
   waterNormal.offset.set((now / 40000) % 1, (now / 55000) % 1);
   if (running && (G.distT = (G.distT || 0) - dt) <= 0) { G.distT = 0.5; const d = districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', water: 'Brücke' };
     if (d !== 'water' && d !== 'out' && d !== G.dist) { if (G.dist) flash(names[d]); G.dist = d; } }
-  syncMesh(player); police.forEach(syncMesh); updateCopLights(); updateParts(dt);
+  syncMesh(player); police.forEach(syncMesh); if (R.active) { syncMesh(R.rival); if (R.rival.drift) carEffects(R.rival, dt); } updateCopLights(); updateParts(dt);
   if (rain.visible) updateRain(dt);
   if (running) updateCamera(dt); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
   hud();
