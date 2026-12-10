@@ -8,3 +8,7 @@ Fototexturen und Himmel (CC0, Poly Haven, polyhaven.com):
 - asphalt_02 (Straße), concrete_floor_02 (Gehweg), red_brick_03 (Klinker), concrete_wall_008 (Sichtbeton)
 - kloofendal_48d_partly_cloudy_puresky (Himmel)
 Für das Spiel auf 1024/512 Pixel verkleinert, Normal-Maps aus den Höhenkarten abgeleitet.
+
+Polizeiwagen: "Saba V12 '95 Interceptor - Low poly model" von Daniel Zhabotinsky,
+https://sketchfab.com/3d-models/saba-v12-95-interceptor-low-poly-model-63aa215521334cef9c4d8c4c391252ad
+Lizenz: CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Geändert: Logos und Aufdrucke entfernt, eigene Folie, Geometrie zusammengefasst.
