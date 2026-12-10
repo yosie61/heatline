@@ -1519,9 +1519,10 @@ function loadGlbCar(kind) {
       sh.vertexShader = 'varying vec3 vLP; varying vec3 vLN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLP = position; vLN = normal;');
       if (!lt) return; const hd = lt.head, tl = lt.tail;
       sh.fragmentShader = 'varying vec3 vLP; varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float ax = abs(vLP.x), y = vLP.y, z = vLP.z;
-        if (z < ${hd[0].toFixed(3)} && y > ${hd[1].toFixed(3)} && y < ${hd[2].toFixed(3)} && ax > ${hd[3].toFixed(3)} && ax < ${hd[4].toFixed(3)} && vLN.z < -0.2) totalEmissiveRadiance += vec3(3.0, 3.0, 3.3);
-        if (z > ${tl[0].toFixed(3)} && y > ${tl[1].toFixed(3)} && y < ${tl[2].toFixed(3)} && ax > ${tl[3].toFixed(3)} && vLN.z > 0.2) totalEmissiveRadiance += vec3(3.0, 0.05, 0.1);`);
+        float ax = abs(vLP.x), y = vLP.y, z = vLP.z; vec3 dc = diffuseColor.rgb; float dmx = max(dc.r, max(dc.g, dc.b)), dmn = min(dc.r, min(dc.g, dc.b));
+        float mRed = smoothstep(0.012, 0.06, dc.r - 1.5 * max(dc.g, dc.b)) * (1.0 - smoothstep(0.1, 0.18, max(dc.g, dc.b) / max(dc.r, 0.001))), mWht = smoothstep(0.25, 0.55, dmx) * (1.0 - smoothstep(0.35, 0.6, (dmx - dmn) / max(dmx, 0.001)));
+        if (z < ${(hd[0] + 0.35).toFixed(3)} && y > ${(hd[1] - 0.15).toFixed(3)} && y < ${(hd[2] + 0.15).toFixed(3)} && ax > 0.2 && vLN.z < 0.3) totalEmissiveRadiance += vec3(3.0, 3.0, 3.3) * mWht;
+        if (z > ${(tl[0] - 0.35).toFixed(3)} && y > ${(tl[1] - 0.15).toFixed(3)} && y < ${(tl[2] + 0.15).toFixed(3)} && ax > 0.15 && vLN.z > -0.3) totalEmissiveRadiance += vec3(4.0, 0.08, 0.12) * mRed;`);
     };
     D.geo = geo; D.mat = m; D.ready = true;
     // Autos, die noch mit dem Platzhalter fahren, jetzt umbauen
