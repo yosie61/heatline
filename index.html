@@ -92,6 +92,13 @@ body.title .hud,body.title .btn,body.title #pause,body.title #rotHint{display:no
 #guide.now{color:#3dff8a;border-color:rgba(61,255,138,.9);text-shadow:0 0 10px rgba(61,255,138,.9);transform:translateX(-50%) scale(1.18);transition:transform .12s}#guide.now svg{filter:drop-shadow(0 0 8px rgba(61,255,138,1))}
 @keyframes gBlink{50%{background:rgba(120,0,15,.75)}}
 body.paused #guide{display:none!important}
+.evBtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}.evBtns .mb{margin:0;min-width:130px}.evBtns .mb.ghost{min-height:36px;padding:4px 14px;font-size:14px}
+#spotBtn{display:none;position:fixed;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 130px);transform:translateX(-50%);z-index:7;font:700 18px "Chakra Petch",sans-serif;padding:12px 26px;border-radius:26px;border:2px solid #ffb02e;background:rgba(30,14,0,.82);color:#ffcf6e;box-shadow:0 0 18px rgba(255,176,46,.55);cursor:pointer;animation:spotP 1s ease-in-out infinite alternate}
+#spotBtn.shop{border-color:#3dff8a;color:#9dffc4;background:rgba(0,26,12,.82);box-shadow:0 0 18px rgba(61,255,138,.5)}#spotBtn.duel{border-color:#ff3b4e;color:#ff9aa4;background:rgba(30,0,6,.82);box-shadow:0 0 18px rgba(255,59,78,.5)}
+@keyframes spotP{to{transform:translateX(-50%) scale(1.06)}}body.paused #spotBtn{display:none!important}
+.nv{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1)}.nv i{font-style:normal;width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;font-size:18px}.nv .nm{flex:1}.nv small{display:block;opacity:.7;font-size:12px}.nv.on{background:rgba(63,224,255,.12)}.nv .mb{margin:0}
+.navInfo{opacity:.75;font-size:13px;margin:0 0 6px}
+
 #menu{display:none;position:fixed;inset:0;place-items:center;background:rgba(8,4,18,.72);backdrop-filter:blur(4px);z-index:6;padding:16px;overflow:auto}
 #menu .box{width:min(560px,100%);text-align:center}
 #menu h2{font-size:32px;margin:0 0 10px;text-shadow:0 0 18px var(--pink)}
@@ -146,6 +153,33 @@ body.pzmode .hud{display:none}
 #evMap{width:100%;height:auto;max-height:70vh;border-radius:14px;background:radial-gradient(circle at 50% 40%,rgba(40,20,80,.6),rgba(8,4,18,.85));border:1px solid rgba(255,255,255,.12)}
 @media (max-height:440px){.ev{aspect-ratio:1.6}.ev svg{max-height:30px}#menu.wide{padding:8px 12px}.evInfo{padding:6px 10px}.evInfo dl{font-size:12px}}
 .dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);flex:none}
+/* Untermenüs im Stil des Hauptmenüs: Neon-Schriftzug, dunkle Kacheln, Orange als Auswahlfarbe */
+#menu:not(.pzm) h2{font-size:clamp(28px,5vw,44px);margin:0 0 6px;letter-spacing:2px;font-style:italic;transform:skewX(-6deg);transform-origin:left;text-align:left;color:#fff;text-shadow:0 0 24px var(--pink),0 0 4px var(--pink)}
+#menu.wide h2{font-size:clamp(26px,4vw,38px)}
+#menu:not(.pzm) .box{text-align:left}
+#menu:not(.pzm) .box>div>p,#mOpt .tOptBox>p{background:rgba(11,6,24,.55);border-left:3px solid var(--pink);border-radius:0 10px 10px 0;padding:7px 10px;opacity:1;font-size:13px}
+#menu:not(.pzm):not(.wide){place-items:center start;background:linear-gradient(90deg,rgba(11,6,24,.9) 0,rgba(11,6,24,.65) 50%,rgba(11,6,24,0) 78%),linear-gradient(0deg,rgba(11,6,24,.6) 0,rgba(11,6,24,0) 40%);backdrop-filter:none;padding-left:max(22px,env(safe-area-inset-left))}
+#menu:not(.pzm):not(.wide) .box{width:min(500px,62vw)}
+#menu.wide{background:linear-gradient(0deg,rgba(11,6,24,.92) 0,rgba(11,6,24,.75) 100%)}
+#menu .hr,#menu .nv{background:rgba(11,6,24,.55);border:2px solid rgba(255,255,255,.18);border-radius:16px;margin:6px 0;padding:8px 12px}
+#menu .hr.open,#menu .nv.on{border-color:#ffb02e;box-shadow:0 0 16px rgba(255,176,46,.4);background:rgba(255,176,46,.1);outline:none}
+#menu .hr.won{border-color:rgba(125,255,168,.45)}#menu .hr b{color:#ffb02e}
+#menu .mb{border-radius:14px;background:rgba(11,6,24,.55);border:2px solid rgba(255,255,255,.3);letter-spacing:.5px}
+#menu .mb:not(:disabled):hover{border-color:rgba(255,255,255,.6)}
+#menu .mb.big{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 18px rgba(255,176,46,.45)}
+#menu .mb.ghost{background:rgba(11,6,24,.4)}
+#menu .chip,#menu .md2,#menu .q2{border-radius:12px;background:rgba(11,6,24,.55)}
+#menu .chip.sel,#menu .md2.sel,#menu .q2.sel{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 12px rgba(255,176,46,.5)}
+#menu h3{color:#ffb02e;text-transform:uppercase;font-size:13px;letter-spacing:2px;opacity:.9}
+#menu .row{justify-content:flex-start}#mOpt .sws{justify-content:flex-start}
+#menu .lv{color:#ffb02e}
+body.paused .hud{display:none}
+#menu:not(.pzm):not(.wide) .list{max-height:calc(100vh - 230px)}#mHeat .list{max-height:calc(100vh - 250px)}
+#mOpt .tOptBox{margin:0;text-align:left}#mOpt .mb.big{min-width:160px}
+.gTiles{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.gTile{width:118px;border:0;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 15px "Chakra Petch",sans-serif;padding:0}
+.gTile svg{width:46px;height:46px;padding:12px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(11,6,24,.55);box-sizing:content-box;transition:all .15s}
+.gTile:hover svg,.gTile:focus-visible svg{color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 18px rgba(255,176,46,.55);background:rgba(255,176,46,.15)}.gTile:hover{color:#ffb02e}
 </style>
 </head>
 <body>
@@ -168,6 +202,7 @@ body.pzmode .hud{display:none}
 <button id="pause" aria-label="Menü">☰</button>
 <div id="race"></div>
 <div id="guide"><svg viewBox="0 0 48 48" id="gArrow"><path id="gPath" d="" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="gDist"></b><small id="gText"></small><i id="gBar"><i id="gFill"></i></i></div></div>
+<button id="spotBtn"></button>
 <div id="menu"><div class="box">
   <div id="mMain">
     <div class="pzHead"><h1 class="pzLogo">PAUSE</h1><p id="goal"></p></div>
@@ -176,6 +211,7 @@ body.pzmode .hud{display:none}
         <button class="tItem" data-a="resume"><svg viewBox="0 0 48 48"><path d="M16 9l24 15-24 15z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Weiterfahren</b><small>Zurück auf die Straße</small></button>
         <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Rundkurs, Blitzer, Zeitjagd</small></button>
         <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die acht Gefürchtetsten der Stadt</small></button>
+        <button class="tItem" data-a="nav"><svg viewBox="0 0 48 48"><path d="M24 44s-14-14-14-25a14 14 0 0 1 28 0c0 11-14 25-14 25z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="19" r="5" fill="currentColor"/></svg><b>Navi</b><small>Zur Werkstatt oder zu einem Rennen</small></button>
         <button class="tItem" data-a="garage"><svg viewBox="0 0 48 48"><path d="M5 22L24 8l19 14v20H5z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M13 42V28h22v14M13 34h22" stroke="currentColor" stroke-width="3.5"/></svg><b>Garage</b><small>Tuning, Lack, Autohändler</small></button>
         <button class="tItem" data-a="opts"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>Optionen</b><small>Tageszeit und Grafik</small></button>
         <button class="tItem" data-a="quit"><svg viewBox="0 0 48 48"><path d="M10 44V6M10 8h26l-5 8 5 8H10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Aufgeben</b><small>Laufendes Rennen abbrechen</small></button>
@@ -189,9 +225,10 @@ body.pzmode .hud{display:none}
     <div class="sws"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div>
     <div class="sws" aria-label="Grafik"><span class="lbl" style="align-self:center">Grafik</span><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div>
     <button class="mb big back">Fertig</button></div></div>
+  <div id="mNav"><h2>NAVI</h2><p class="navInfo">Wähle ein Ziel. Die Zielführung bringt dich hin, vor Ort tippst du auf den Knopf.</p><div id="navList" class="list"></div><div class="row"><button class="mb ghost" id="navOff">Navi aus</button><button class="mb ghost back">Zurück</button></div></div>
   <div id="mHeat"><h2>HEATLIST</h2><p id="hlInfo"></p><div id="hlList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mGar"><h2>GARAGE</h2><div id="garList" class="list"></div>
-    <div class="row"><button class="mb" id="mTuneB">Tuning</button><button class="mb" id="mShopB">Autohändler</button><button class="mb ghost back">Zurück</button></div></div>
+    <div class="gTiles"><button class="gTile" id="mTuneB"><svg viewBox="0 0 48 48"><path d="M30 6a10 10 0 0 0-9 14L6 35l7 7 15-15a10 10 0 0 0 14-9l-6 6-6-2-2-6z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg>Tuning</button><button class="gTile" id="mShopB"><svg viewBox="0 0 48 48"><path d="M6 30l5-12h26l5 12v8H6z M6 30h36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="14" cy="38" r="4" fill="currentColor"/><circle cx="34" cy="38" r="4" fill="currentColor"/></svg>Autohändler</button><button class="gTile back"><svg viewBox="0 0 48 48"><path d="M28 10L14 24l14 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button></div></div>
   <div id="mTune"><h2 id="tuneTitle">TUNING</h2><p id="tuneStats"></p><div class="list">
     <h3>Leistung</h3><div id="tuneParts"></div><h3>Optik</h3><div id="tuneLook"></div></div>
     <button class="mb ghost" id="tuneBack">Zur Garage</button></div>
@@ -201,7 +238,7 @@ body.pzmode .hud{display:none}
       <div id="evRival"></div><div class="evTrack"><b id="evBar"></b></div>
       <div class="evGridWrap"><button class="evArr" id="evPrev" aria-label="Vorige Seite">‹</button><div id="evGrid"></div><button class="evArr" id="evNext" aria-label="Nächste Seite">›</button></div>
       <div class="evPager"><span id="evPage"></span> · Wischen oder antippen, zweimal tippen startet</div>
-      <div class="evInfo"><h3 id="evName"></h3><dl id="evRows"></dl><button class="mb big" id="evGo">Starten</button></div>
+      <div class="evInfo"><h3 id="evName"></h3><dl id="evRows"></dl><div class="evBtns"><button class="mb ghost" id="evNav">Hinfahren</button><button class="mb big" id="evGo">Starten</button></div></div>
     </div>
     <div class="evR"><canvas id="evMap" width="520" height="560"></canvas></div>
   </div></div>
@@ -1757,7 +1794,7 @@ function step(dt) {
 }
 function busted() {
   if (R.active) endRace(false);
-  const f = Math.min(G.money, 200 * G.heat); G.money -= f; flash('GESCHNAPPT! -' + f + ' $'); endPursuit(); resetPlayer();
+  const f = Math.min(G.money, 300); G.money -= f; flash('GESCHNAPPT! Geldstrafe -' + f + ' $'); endPursuit(); resetPlayer();
   for (const c of police) { [c.x, c.z] = spawnAway(player.x, player.z, 80, 200); c.speed = 0; setState(c, 'patrol'); }
 }
 // ---------------------------------------------------------------- Karriere: Heatlist (eigene Rivalen, Rennen, Autos gewinnen)
@@ -1930,14 +1967,83 @@ function placeTurnMark(a, b, c, kind, col, now) {
     const wave = 0.5 + 0.5 * Math.sin(now / 90 - i * 0.9); m.material.color.setRGB(...col); m.material.opacity = 0.35 + 0.6 * wave; });
 }
 function hideTurnMark() { turnMark.visible = false; turnMark.userData.trail.forEach(m => m.visible = false); }
+// Navi in der freien Fahrt: feste Orte für Werkstatt und Rennen, Leuchtsäulen in der Stadt, Zielführung dorthin
+const NAV = { on: false, laps: 1, route: null, ni: null, hold: null, beep: null, spot: null, chk: 0 };
+let SPOT_NODES = null;
+function spotNodes() {
+  if (SPOT_NODES) return SPOT_NODES;
+  const D = distField(6, 6), c = [];
+  for (let i = 1; i < NX; i++) for (let j = 1; j < NZ; j++) if (validNode(i, j) && edgesOf(i, j).length >= 3 && D.has(i * 100 + j) && !(i === 6 && j === 6)) c.push([i, j]);
+  return SPOT_NODES = c;
+}
+const hashStr = t => { let h = 2166136261; for (const ch of t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+function spotList() {
+  const C = spotNodes(), used = new Set(), pick = key => { let k = hashStr(key) % C.length; while (used.has(k)) k = (k + 7) % C.length; used.add(k); return inter(...C[k]); };
+  const shopN = nearestNode(inter(6, 6)[0] + CELL * 2, inter(6, 6)[1] - CELL); used.add(C.findIndex(n => n[0] === shopN[0] && n[1] === shopN[1]));
+  const out = [{ kind: 'shop', label: 'Tuning-Werkstatt', pos: inter(...shopN) }];
+  for (const e of eventList()) { const id = e.duel ? 'duel' : e.id; out.push({ kind: e.duel ? 'duel' : 'ev', e: Object.assign(e, { id }), label: e.duel ? 'Heatlist-Duell #' + e.n : TYPE_NAME[e.type] + ' · ' + e.spot, pos: pick(id) }); }
+  return out;
+}
+function navPath(tx, tz) {
+  const [ti, tj] = nearestNode(tx, tz), D = distField(ti, tj), fx = -Math.sin(player.h), fz = -Math.cos(player.h);
+  // Startknoten: in Fahrtrichtung bevorzugt, damit die Führung nicht sofort „wenden“ sagt
+  const [i0, j0] = nearestNode(player.x, player.z); let st = [i0, j0], bc = Infinity;
+  for (const [a, b] of [[i0, j0], ...edgesOf(i0, j0)]) { const k = a * 100 + b; if (!D.has(k)) continue; const [x, z] = inter(a, b), dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz);
+    const cost = d + D.get(k) * CELL + (d > 6 && (dx * fx + dz * fz) / d < 0.3 ? 60 : 0); if (cost < bc) { bc = cost; st = [a, b]; } }
+  const nodes = [[player.x, player.z]]; let [i, j] = st;
+  for (let g = 0; g < 200; g++) { nodes.push(inter(i, j)); const d = D.get(i * 100 + j); if (!d) break; const nx = edgesOf(i, j).find(([a, b]) => D.get(a * 100 + b) === d - 1); if (!nx) break; [i, j] = nx; }
+  return nodes;
+}
+function setNav(sp) { if (!sp) { NAV.on = false; NAV.spot = null; return; } Object.assign(NAV, { on: true, spot: sp, route: navPath(...sp.pos), ni: null, hold: null, beep: null, chk: 0 }); flash('Navi: ' + sp.label); }
+function renderNav() {
+  const L = $('navList'); L.innerHTML = ''; const ic = { shop: ['🔧', 'rgba(61,255,138,.2)'], ev: ['🏁', 'rgba(255,176,46,.2)'], duel: ['🔥', 'rgba(255,59,78,.2)'] };
+  for (const sp of spotList()) { const d = Math.round(Math.hypot(sp.pos[0] - player.x, sp.pos[1] - player.z) * 1.35 / 10) * 10, row = document.createElement('div');
+    const on = NAV.on && NAV.spot && NAV.spot.label === sp.label; row.className = 'nv' + (on ? ' on' : '');
+    const sub = sp.kind === 'shop' ? 'Leistung und Optik' : sp.kind === 'duel' ? (qualOf().ready ? 'Bereit zum Duell' : 'Noch nicht qualifiziert') : 'Preisgeld ' + sp.e.reward + ' $';
+    row.innerHTML = `<i style="background:${ic[sp.kind][1]}">${ic[sp.kind][0]}</i><span class="nm">${sp.label}<small>${sub} · ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'}</small></span>`;
+    const b = document.createElement('button'); b.className = 'mb sm'; b.textContent = on ? 'Aktiv' : 'Hinfahren'; b.addEventListener('click', () => { setNav(sp); resume(); }); row.appendChild(b); L.appendChild(row); }
+}
+// Leuchtsäulen über den Orten (nur in der freien Fahrt)
+const SPOT_COL = { shop: [0.25, 1.8, 0.6], ev: [1.9, 1.0, 0.15], duel: [1.9, 0.2, 0.3] };
+const beacons = [];
+{ const cg = new THREE.CylinderGeometry(2.2, 2.2, 70, 20, 1, true).translate(0, 35, 0), rg = new THREE.RingGeometry(3.2, 4.2, 32).rotateX(-Math.PI / 2);
+  const grad = canvasTex(4, 64, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.75, 'rgba(255,255,255,.35)'); l.addColorStop(1, 'rgba(255,255,255,.9)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+  for (let k = 0; k < 11; k++) { const g = new THREE.Group(); g.visible = false;
+    const col = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: grad, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.position.y = 0.3; ring.renderOrder = 3;
+    g.add(col, ring); g.userData = { col, ring }; scene.add(g); beacons.push(g); } }
+let SPOTS_NOW = [], spotT = 0;
+function updateSpots(now, dt) {
+  const free = running && !R.active && !document.body.classList.contains('title');
+  if (!free) { beacons.forEach(b => b.visible = false); $('spotBtn').style.display = 'none'; return; }
+  if ((spotT -= dt) <= 0) { spotT = 1; try { SPOTS_NOW = spotList(); } catch (e) { SPOTS_NOW = []; } }
+  let near = null;
+  beacons.forEach((b, k) => { const sp = SPOTS_NOW[k]; b.visible = !!sp; if (!sp) return; const c = SPOT_COL[sp.kind], tgt = NAV.on && NAV.spot && NAV.spot.label === sp.label;
+    b.position.set(sp.pos[0], 0, sp.pos[1]); b.userData.col.material.color.setRGB(...c.map(v => v * (tgt ? 1 : 0.55))); b.userData.col.scale.set(tgt ? 1.3 : 1, 1, tgt ? 1.3 : 1);
+    b.userData.ring.material.color.setRGB(...c); b.userData.ring.material.opacity = 0.5 + 0.4 * Math.sin(now / 200); b.userData.ring.scale.setScalar(1 + 0.15 * Math.sin(now / 300));
+    if (Math.hypot(sp.pos[0] - player.x, sp.pos[1] - player.z) < 16) near = sp; });
+  const B = $('spotBtn');
+  if (near) { B.style.display = 'block'; B.className = near.kind; B.textContent = near.kind === 'shop' ? '🔧 Werkstatt betreten' : near.kind === 'duel' ? '🔥 Duell starten' : '🏁 ' + near.label + ' starten'; B.onclick = () => spotAction(near);
+    if (NAV.on && NAV.spot && NAV.spot.label === near.label) { NAV.on = false; flash('Ziel erreicht: ' + near.label); } }
+  else B.style.display = 'none';
+  // vom Weg abgekommen: neu berechnen
+  if (NAV.on && (NAV.chk -= dt) <= 0) { NAV.chk = 1; const N = NAV.route, k = Math.min(NAV.ni || 1, N.length - 1), a = N[k - 1], b = N[k];
+    const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((player.x - a[0]) * vx + (player.z - a[1]) * vz) / L2));
+    if (Math.hypot(player.x - a[0] - vx * t, player.z - a[1] - vz * t) > 20) Object.assign(NAV, { route: navPath(...NAV.spot.pos), ni: null, hold: null }); }
+}
+function spotAction(sp) { $('spotBtn').style.display = 'none'; NAV.on = false;
+  if (sp.kind === 'shop') { openMenu(); showPanel('mTune'); return; }
+  if (sp.kind === 'duel' && !qualOf().ready) { flash('Noch nicht qualifiziert: erst Quali-Rennen gewinnen'); return; }
+  startEvent(sp.e); }
+addEventListener('keydown', e => { if (e.code === 'KeyE' && $('spotBtn').style.display === 'block') $('spotBtn').click(); });
 function updateGuide(now) {
-  const show = R.active && running && R.count <= 0; $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = show; if (!show) { hideTurnMark(); R.hold = null; return; }
-  const N = R.route, loop = R.laps > 1, n = N.length;
-  if (R.ni == null) R.ni = 1;
-  for (let t = 0; t < 3; t++) { const [x, z] = N[R.ni % n]; if (Math.hypot(player.x - x, player.z - z) < 15 && (loop || R.ni < n - 1)) R.ni++; else break; }
+  const S = R.active ? R : NAV, show = running && (R.active ? R.count <= 0 : NAV.on && !!NAV.route); $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = show; if (!show) { hideTurnMark(); R.hold = NAV.hold = null; return; }
+  const N = S.route, loop = S.laps > 1, n = N.length;
+  if (S.ni == null) S.ni = 1;
+  for (let t = 0; t < 3; t++) { const [x, z] = N[S.ni % n]; if (Math.hypot(player.x - x, player.z - z) < 15 && (loop || S.ni < n - 1)) S.ni++; else break; }
   const at = k => N[loop ? ((k % (n - 1)) + (n - 1)) % (n - 1) : Math.min(k, n - 1)];
-  let dist = Math.hypot(at(R.ni)[0] - player.x, at(R.ni)[1] - player.z), kind = 'straight', ta = null, tb = null, tc = null;
-  for (let k = R.ni; k < R.ni + 12; k++) {
+  let dist = Math.hypot(at(S.ni)[0] - player.x, at(S.ni)[1] - player.z), kind = 'straight', ta = null, tb = null, tc = null;
+  for (let k = S.ni; k < S.ni + 12; k++) {
     if (!loop && k >= n - 1) { kind = 'finish'; break; }
     const a = at(k - 1), b = at(k), c = at(k + 1), d1x = b[0] - a[0], d1z = b[1] - a[1], d2x = c[0] - b[0], d2z = c[1] - b[1];
     const cr = d1x * d2z - d1z * d2x; if (Math.abs(cr) > 1) { kind = cr > 0 ? 'right' : 'left'; ta = a; tb = b; tc = c; break; }
@@ -1946,16 +2052,16 @@ function updateGuide(now) {
   if (kind === 'finish') { const e = N[n - 1]; dist = Math.hypot(e[0] - player.x, e[1] - player.z); }
   // Kurve, die gerade gefahren wird, festhalten, bis das Auto in die neue Richtung zeigt
   const fx = -Math.sin(player.h), fz = -Math.cos(player.h), v = Math.max(0, player.speed);
-  if (R.hold) { const H = R.hold, L = Math.hypot(H.c[0] - H.b[0], H.c[1] - H.b[1]) || 1, al = (fx * (H.c[0] - H.b[0]) + fz * (H.c[1] - H.b[1])) / L;
-    if (al > 0.93 || Math.hypot(player.x - H.b[0], player.z - H.b[1]) > 30) R.hold = null; else { kind = H.kind; ta = H.a; tb = H.b; tc = H.c; dist = 0; } }
+  if (S.hold) { const H = S.hold, L = Math.hypot(H.c[0] - H.b[0], H.c[1] - H.b[1]) || 1, al = (fx * (H.c[0] - H.b[0]) + fz * (H.c[1] - H.b[1])) / L;
+    if (al > 0.93 || Math.hypot(player.x - H.b[0], player.z - H.b[1]) > 30) S.hold = null; else { kind = H.kind; ta = H.a; tb = H.b; tc = H.c; dist = 0; } }
   let state = kind === 'straight' ? '' : 'near', vs = 0;
   if (tb) {
-    dist = R.hold ? 0 : Math.hypot(tb[0] - player.x, tb[1] - player.z);
+    dist = S.hold ? 0 : Math.hypot(tb[0] - player.x, tb[1] - player.z);
     const L1 = Math.hypot(tb[0] - ta[0], tb[1] - ta[1]) || 1, L2 = Math.hypot(tc[0] - tb[0], tc[1] - tb[1]) || 1;
     const cosT = ((tb[0] - ta[0]) * (tc[0] - tb[0]) + (tb[1] - ta[1]) * (tc[1] - tb[1])) / (L1 * L2);
     vs = 21 + Math.max(0, cosT) * 24; // ca. 75 km/h für 90°, mehr bei flachen Kurven
     const brakeD = Math.max(0, (v * v - vs * vs) / (2 * 18)) + v * 0.8;
-    if (dist < 19 || R.hold) { state = 'now'; if (!R.hold) R.hold = { a: ta, b: tb, c: tc, kind }; }
+    if (dist < 19 || S.hold) { state = 'now'; if (!S.hold) S.hold = { a: ta, b: tb, c: tc, kind }; }
     else if (v > vs + 1.5 && dist - 10 < brakeD) state = 'brake';
     else if (dist > 160) state = '';
   }
@@ -1964,16 +2070,16 @@ function updateGuide(now) {
   const turnTxt = kind === 'left' ? 'links' : 'rechts';
   if (state === 'now') { $('gDist').textContent = 'JETZT ' + turnTxt.toUpperCase(); $('gText').textContent = 'Einlenken!'; }
   else if (state === 'brake') { $('gDist').textContent = 'BREMSEN'; $('gText').textContent = 'auf ' + Math.round(vs * 3.6 / 5) * 5 + ' km/h · ' + turnTxt + ' in ' + m + ' m'; }
-  else { $('gDist').textContent = m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m'; $('gText').textContent = { straight: 'Geradeaus', left: 'Links abbiegen', right: 'Rechts abbiegen', finish: 'Ziel' }[kind]; }
+  else { $('gDist').textContent = m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m'; $('gText').textContent = { straight: 'Geradeaus', left: 'Links abbiegen', right: 'Rechts abbiegen', finish: R.active ? 'Ziel' : NAV.spot.label }[kind]; }
   G2.classList.toggle('near', state === 'near'); G2.classList.toggle('brake', state === 'brake'); G2.classList.toggle('now', state === 'now');
   // Balken zählt die letzten 150 m bis zum Abbiegepunkt herunter
   $('gFill').style.width = (tb ? (state === 'now' ? 100 : Math.max(0, Math.min(100, 100 - dist / 1.5))) : 0) + '%';
   const col = state === 'now' ? [0.3, 1.8, 0.6] : state === 'brake' ? [1.9, 0.25, 0.3] : [1.8, 1.0, 0.2];
   if (tb && dist < 170) placeTurnMark(ta, tb, tc, kind, col, now); else hideTurnMark();
-  if (state === 'brake' && !R.beep || state === 'now' && R.beep !== 'now') { R.beep = state; try { sfx.tick && sfx.tick(state === 'now'); } catch (e) {} } else if (state !== 'brake' && state !== 'now') R.beep = null;
+  if (state === 'brake' && !S.beep || state === 'now' && S.beep !== 'now') { S.beep = state; try { sfx.tick && sfx.tick(state === 'now'); } catch (e) {} } else if (state !== 'brake' && state !== 'now') S.beep = null;
   // 3D-Pfeil vor dem Auto: zeigt kurz vor der Kurve schon in die neue Richtung
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, gx = -Math.sin(ph), gz = -Math.cos(ph);
-  const ax = px + gx * 17, az = pz + gz * 17, [tx, tz] = tb && dist < 45 ? tc : at(R.ni);
+  const ax = px + gx * 17, az = pz + gz * 17, [tx, tz] = tb && dist < 45 ? tc : at(S.ni);
   guideArrow.visible = !(tb && dist < 30);
   guideArrow.position.set(ax, 0.35 + Math.sin(now / 250) * 0.06, az); guideArrow.rotation.y = Math.atan2(-(tx - ax), -(tz - az));
   const pulse = 0.55 + 0.3 * (0.5 + 0.5 * Math.sin(now / 160)), ac = state ? col : [0.25, 1.4, 1.8]; guideArrow.userData.m.forEach((mm, k) => { mm.opacity = pulse * (1 - k * 0.25); mm.color.setRGB(...ac); });
@@ -2113,6 +2219,7 @@ function renderStreet() {
   $('evRows').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   $('evGo').textContent = e.duel ? (q.ready ? 'Herausfordern' : 'Gesperrt') : 'Starten'; $('evGo').disabled = e.duel && !q.ready;
   $('evGo').onclick = () => startEvent(e);
+  $('evNav').style.display = R.active ? 'none' : ''; $('evNav').onclick = () => { const sp = spotList().find(x => x.e && x.e.id === (e.duel ? 'duel' : e.id)); if (sp) { setNav(sp); resume(); } };
 }
 function startEvent(e) { if (e.duel) { if (qualOf().ready) startRace(curRival()); return; } startRace(e); }
 function drawEvMap(r) {
@@ -2188,9 +2295,9 @@ function openMenu() { if (!$('start').style.display || $('start').style.display 
   document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x.dataset.q === QUAL)); }
 function closeMenus() { document.body.classList.remove('pzmode'); $('menu').style.display = 'none'; document.body.classList.remove('paused'); }
 function resume() { closeMenus(); running = true; last = performance.now(); setTimeout(storyCheck, 600); }
-function showPanel(id) { for (const p of ['mMain', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet', 'mOpt']) $(p).style.display = p === id ? 'block' : 'none';
+function showPanel(id) { for (const p of ['mMain', 'mNav', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet', 'mOpt']) $(p).style.display = p === id ? 'block' : 'none';
   $('menu').classList.toggle('side', id === 'mTune' || id === 'mGar' || id === 'mShop'); $('menu').classList.toggle('wide', id === 'mStreet'); $('menu').classList.toggle('pzm', id === 'mMain'); document.body.classList.toggle('pzmode', id === 'mMain'); if (id === 'mMain') renderPause();
-  if (id === 'mMain') $('goal').innerHTML = goalText(); if (id === 'mStreet') renderStreet(); if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
+  if (id === 'mMain') $('goal').innerHTML = goalText(); if (id === 'mStreet') renderStreet(); if (id === 'mNav') renderNav(); if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
 function renderHeat() {
   const L = $('hlList'); L.innerHTML = '';
   for (const rv of RIVALS) {
@@ -2337,6 +2444,8 @@ function hud() {
     const [gx, gz] = R.cps[Math.min(R.pi, R.cps.length - 1)]; mapC.fillStyle = '#3fe0ff'; mapC.beginPath(); mapC.arc(gx, gz, 8, 0, 7); mapC.fill();
     if (R.rival) { mapC.fillStyle = '#' + R.rv.color.toString(16).padStart(6, '0'); mapC.beginPath(); mapC.arc(R.rival.x, R.rival.z, 5, 0, 7); mapC.fill(); }
   }
+  if (!R.active) { for (const sp of SPOTS_NOW) { const c = SPOT_COL[sp.kind]; mapC.fillStyle = `rgb(${Math.min(255, c[0] * 140)},${Math.min(255, c[1] * 140)},${Math.min(255, c[2] * 140)})`; mapC.beginPath(); mapC.arc(sp.pos[0], sp.pos[1], 7, 0, 7); mapC.fill(); }
+    if (NAV.on && NAV.route) { mapC.strokeStyle = 'rgba(63,224,255,0.9)'; mapC.lineWidth = 5; mapC.beginPath(); NAV.route.forEach(([x, z], k) => k ? mapC.lineTo(x, z) : mapC.moveTo(x, z)); mapC.stroke(); } }
   mapC.restore();
   if (R.active) $('race').innerHTML = raceHud();
   mapC.fillStyle = '#ff7a1a'; mapC.beginPath(); mapC.moveTo(W / 2, W / 2 - 9); mapC.lineTo(W / 2 + 6, W / 2 + 7); mapC.lineTo(W / 2 - 6, W / 2 + 7); mapC.fill();
@@ -2611,14 +2720,14 @@ function swipeable(track, step) { let sx = null, swiped = false;
 // Pausenmenü: gleiches Karussell wie das Titelbild
 const P_ALL = [...document.querySelectorAll('#pTrack .tItem')]; let P_SEL = 0, P_ITEMS = P_ALL;
 function renderPause() {
-  P_ALL.forEach(el => el.style.display = el.dataset.a === 'quit' && !R.active ? 'none' : '');
+  P_ALL.forEach(el => el.style.display = (el.dataset.a === 'quit' && !R.active) || (el.dataset.a === 'nav' && R.active) ? 'none' : '');
   P_ITEMS = P_ALL.filter(el => el.style.display !== 'none'); P_SEL = Math.min(P_SEL, P_ITEMS.length - 1);
   layoutCar(P_ITEMS, P_SEL, $('pDots'));
 }
 function pauseStep(d) { P_SEL = (P_SEL + d + P_ITEMS.length) % P_ITEMS.length; renderPause(); }
 function pauseAction(a) {
   if (a === 'resume') return resume(); if (a === 'opts') return showPanel('mOpt');
-  if (a === 'races') return showPanel('mStreet'); if (a === 'heat') return showPanel('mHeat'); if (a === 'garage') return showPanel('mGar');
+  if (a === 'nav') return showPanel('mNav'); if (a === 'races') return showPanel('mStreet'); if (a === 'heat') return showPanel('mHeat'); if (a === 'garage') return showPanel('mGar');
   if (a === 'quit') { endRace(null); return resume(); }
   if (a === 'title') { if (R.active) endRace(null); closeMenus(); $('start').style.display = ''; document.body.classList.add('title'); T_SEL = 0; renderTitle(); }
 }
@@ -2651,6 +2760,7 @@ swipeable($('tTrack'), titleStep);
 addEventListener('keydown', e => { if (!document.body.classList.contains('title') || $('tOpts').classList.contains('open')) return;
   if (e.code === 'ArrowRight') titleStep(1); if (e.code === 'ArrowLeft') titleStep(-1); if (e.code === 'Enter') titleAction(T_ITEMS[T_SEL].dataset.a); });
 $('stNext').addEventListener('click', storyNext); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
+$('navOff').addEventListener('click', () => { setNav(null); renderNav(); });
 $('evPrev').addEventListener('click', () => evPage(-1)); $('evNext').addEventListener('click', () => evPage(1));
 { let sx = null; const gw = document.querySelector('.evGridWrap');
   gw.addEventListener('pointerdown', e => { sx = e.clientX; }); gw.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 50) evPage(e.clientX < sx ? 1 : -1); sx = null; }); }
@@ -2686,7 +2796,7 @@ function frame(now) {
   syncMesh(player); police.forEach(syncMesh); if (R.active && R.rival) { syncMesh(R.rival); if (R.rival.drift) carEffects(R.rival, dt); } updateCopLights(); updateParts(dt);
   if (rain.visible) updateRain(dt);
   if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm')) showcaseCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
-  hud(); updateGuide(now);
+  hud(); updateGuide(now); updateSpots(now, dt);
   if (composer) {
     grade.uniforms.speed.value = Math.min(1, Math.abs(player.speed) / 60); grade.uniforms.time.value = now / 1000 % 100;
     grade.uniforms.boost.value += ((player.boost ? 1 : 0) - grade.uniforms.boost.value) * Math.min(1, dt * 5);
