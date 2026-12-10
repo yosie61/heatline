@@ -91,6 +91,24 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
 #stTxt{font-size:clamp(17px,2.6vw,22px);line-height:1.4;margin:10px 0 6px;text-shadow:0 1px 4px #000}#stTxt.narr{font-style:italic;opacity:.92}
 #story .mb.big{min-width:160px;margin:6px 0}
 #goal{font-size:14px;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px}#goal:empty{display:none}.req{color:#ffc46a;opacity:1!important}
+#menu.wide .box{width:min(1100px,100%)}
+.evWrap{display:flex;gap:14px;align-items:stretch;text-align:left}.evL{flex:1.25;min-width:0}.evR{flex:1;min-width:0;display:flex;align-items:center}
+.evHead{display:flex;justify-content:space-between;align-items:center}.evHead h2{margin:0}
+#evRival{display:flex;flex-direction:column;font-size:14px;margin-top:6px}#evRival span{font-size:12px;opacity:.75}
+.evTrack{height:8px;border-radius:4px;background:rgba(255,255,255,.12);margin:5px 0 8px;overflow:hidden}#evBar{display:block;height:100%;background:linear-gradient(90deg,var(--pink),#ffb02e);box-shadow:0 0 10px var(--pink)}
+.evGridWrap{display:flex;align-items:center;gap:6px;touch-action:pan-y}#evGrid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.ev{position:relative;aspect-ratio:1.25;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));color:#e9e4ff;cursor:pointer;padding:6px;display:grid;place-items:center}
+.ev svg{width:58%;height:auto;max-height:44px}.ev.sel{border-color:#ffb02e;color:#ffb02e;box-shadow:0 0 14px rgba(255,176,46,.6);background:rgba(255,176,46,.12)}
+.ev.done{opacity:.6}.ev i{position:absolute;right:5px;top:2px;font-style:normal;color:#7dffa8;font-size:13px}.ev.duel{color:var(--pink);border-color:rgba(255,63,164,.5)}.ev.duel.sel{color:#fff;background:rgba(255,63,164,.3);border-color:var(--pink)}
+.ev em{position:absolute;left:6px;top:3px;font-style:normal;font-size:12px;font-weight:700}.ev.lock{filter:grayscale(1);opacity:.5}
+.evArr{width:34px;height:64px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font-size:26px;cursor:pointer}
+.evPager{font-size:12px;opacity:.65;margin:4px 2px 6px}
+.evInfo{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px}
+.evInfo h3{grid-column:1/3;margin:0 0 4px!important;font-size:17px!important;opacity:1!important;color:#ffb02e}
+.evInfo dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:13px}.evInfo dt{opacity:.65}.evInfo dd{margin:0;font-weight:700}
+.evInfo .mb.big{min-width:130px;margin:0}
+#evMap{width:100%;height:auto;max-height:70vh;border-radius:14px;background:radial-gradient(circle at 50% 40%,rgba(40,20,80,.6),rgba(8,4,18,.85));border:1px solid rgba(255,255,255,.12)}
+@media (max-height:440px){.ev{aspect-ratio:1.6}.ev svg{max-height:30px}#menu.wide{padding:8px 12px}.evInfo{padding:6px 10px}.evInfo dl{font-size:12px}}
 .dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);flex:none}
 </style>
 </head>
@@ -116,7 +134,7 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
 <div id="menu"><div class="box">
   <div id="mMain"><h2>PAUSE</h2><p id="goal"></p>
     <button class="mb big" id="mResume">Weiter fahren</button>
-    <div class="row"><button class="mb" id="mStreetB">Straßenrennen</button><button class="mb" id="mHeatB">Heatlist</button><button class="mb" id="mGarB">Garage</button></div>
+    <div class="row"><button class="mb" id="mStreetB">Rennen</button><button class="mb" id="mHeatB">Heatlist</button><button class="mb" id="mGarB">Garage</button></div>
     <div class="sws"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div>
     <div class="sws" aria-label="Grafik"><span class="lbl" style="align-self:center">Grafik</span><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div>
     <button class="mb ghost" id="mQuit">Rennen aufgeben</button>
@@ -127,7 +145,16 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
   <div id="mTune"><h2 id="tuneTitle">TUNING</h2><p id="tuneStats"></p><div class="list">
     <h3>Leistung</h3><div id="tuneParts"></div><h3>Optik</h3><div id="tuneLook"></div></div>
     <button class="mb ghost" id="tuneBack">Zur Garage</button></div>
-  <div id="mStreet"><h2>STRASSENRENNEN</h2><p id="stInfo"></p><div id="stList" class="list"></div><button class="mb ghost back">Zurück</button></div>
+  <div id="mStreet"><div class="evWrap">
+    <div class="evL">
+      <div class="evHead"><h2>RENNEN</h2><button class="mb ghost sm back">Zurück</button></div>
+      <div id="evRival"></div><div class="evTrack"><b id="evBar"></b></div>
+      <div class="evGridWrap"><button class="evArr" id="evPrev" aria-label="Vorige Seite">‹</button><div id="evGrid"></div><button class="evArr" id="evNext" aria-label="Nächste Seite">›</button></div>
+      <div class="evPager"><span id="evPage"></span> · Wischen oder antippen, zweimal tippen startet</div>
+      <div class="evInfo"><h3 id="evName"></h3><dl id="evRows"></dl><button class="mb big" id="evGo">Starten</button></div>
+    </div>
+    <div class="evR"><canvas id="evMap" width="520" height="560"></canvas></div>
+  </div></div>
   <div id="mShop"><h2>AUTOHÄNDLER</h2><p id="shopMoney"></p><div id="shopList" class="list"></div><button class="mb ghost" id="shopBack">Zur Garage</button></div>
 </div></div>
 <div id="story"><div class="sbox"><div id="stWho"></div><p id="stTxt"></p><button class="mb big" id="stNext">Weiter</button></div></div>
@@ -1496,7 +1523,7 @@ function hit(c, nx, nz, fx, fz, other) {
   if (c === player && impact > 1) onCrash(other, impact);
 }
 function carPairs() {
-  const all = R.active ? [player, R.rival, ...police] : [player, ...police];
+  const all = R.active && R.rival ? [player, R.rival, ...police] : [player, ...police];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j]; let dx = a.x - b.x, dz = a.z - b.z; const d = Math.hypot(dx, dz);
     if (d > 2.6 || d < 1e-4) continue; dx /= d; dz /= d; const p = (2.6 - d) / 2;
@@ -1643,7 +1670,7 @@ function step(dt) {
   player.nos = keys.nitro; player.hb = keys.drift;
   drive(player, dt);
   for (const c of police) { aiControl(c, dt); drive(c, dt); }
-  if (R.active) { if (R.count <= 0) aiControl(R.rival, dt); drive(R.rival, dt); }
+  if (R.active && R.rival) { if (R.count <= 0) aiControl(R.rival, dt); drive(R.rival, dt); }
   carPairs();
   if (R.active) { raceStep(dt); return; }
 
@@ -1661,10 +1688,11 @@ function step(dt) {
   }
   if (player.drift) G.driftS += dt * Math.abs(player.speed) * 2;
   else if (G.driftS > 0) { const g = Math.floor(G.driftS); if (g >= 20) { G.money += g; flash('Drift +' + g + ' $'); } G.driftS = 0; }
-  const want = G.heat ? Math.min(2 + G.heat, 7) : 3;
+  const want = G.heat ? Math.min(2 + G.heat, 7) : R.active ? (G.raceRisk || 0) * 2 : 3;
   if ((G.spawnT -= dt) <= 0 && police.length < want) { G.spawnT = 2; spawnCop(G.heat > 0); }
 }
 function busted() {
+  if (R.active) endRace(false);
   const f = Math.min(G.money, 200 * G.heat); G.money -= f; flash('GESCHNAPPT! -' + f + ' $'); endPursuit(); resetPlayer();
   for (const c of police) { [c.x, c.z] = spawnAway(player.x, player.z, 80, 200); c.speed = 0; setState(c, 'patrol'); }
 }
@@ -1766,29 +1794,62 @@ function placeGate() {
   gate.position.set(x, 0, z); gate.rotation.y = Math.abs(x - px) > Math.abs(z - pz) ? Math.PI / 2 : 0; gate.visible = true;
   gate.userData.ban.material = k === R.cps.length - 1 ? gate.userData.fm : gate.userData.bm;
 }
+// Rundkurs: Schleife um einen Block-Verbund, zurück zum Start
+function loopRoute() {
+  const [i0, j0] = nearestNode(player.x, player.z);
+  for (let t = 0; t < 40; t++) {
+    const a = (Math.random() < 0.5 ? 1 : -1) * (2 + Math.floor(Math.random() * 2)), b = (Math.random() < 0.5 ? 1 : -1) * (2 + Math.floor(Math.random() * 2));
+    const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
+    for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
+      while ((ci !== ti || cj !== tj) && ok) { const ni = ci + Math.sign(ti - ci), nj = ci === ti ? cj + Math.sign(tj - cj) : cj;
+        if (!edgesOf(ci, cj).some(([x, y]) => x === ni && y === nj)) ok = false; else { ci = ni; cj = nj; nodes.push([ci, cj]); } } }
+    if (!ok) continue;
+    const cps = []; for (let k = 1; k < nodes.length; k++) { const turn = corners.some(([x, y]) => x === nodes[k][0] && y === nodes[k][1]); if (turn || k % 2 === 0) cps.push(inter(...nodes[k])); }
+    return { nodes: nodes.map(n => inter(...n)), cps };
+  }
+  return makeRoute(14);
+}
+const routeLen = r => { let L = 0; for (let k = 1; k < r.nodes.length; k++) L += Math.hypot(r.nodes[k][0] - r.nodes[k - 1][0], r.nodes[k][1] - r.nodes[k - 1][1]); return L; };
+function routeFor(rv) {
+  if (rv.route && rv.routeAt && Math.hypot(rv.routeAt[0] - player.x, rv.routeAt[1] - player.z) < 5) return rv.route;
+  const r = rv.type === 'circuit' ? loopRoute() : makeRoute(rv.len || 14 + Math.floor(Math.random() * 6));
+  rv.route = r; rv.routeAt = [player.x, player.z]; return r;
+}
 function startRace(rv) {
   closeMenus();
-  while (police.length) removeCop(police[0]); endPursuit(); G.spawnT = 1e9;
-  const route = makeRoute(14 + Math.floor(Math.random() * 6));
+  while (police.length) removeCop(police[0]); endPursuit(); G.raceRisk = rv.risk || 0; G.spawnT = G.raceRisk ? 4 : 1e9;
+  const type = rv.type || 'sprint', route = routeFor(rv); rv.route = null;
   if (route.cps.length < 3) { flash('Keine Strecke gefunden, fahr ein Stück weiter'); G.spawnT = 2; return; }
-  const c = makeCar(rv.color, false, true, rv.kind); applyLook(c, Object.assign(defLook(rv.color, rv.kind), { accent: rv.accent, livery: rv.livery, wing: rv.wing, rims: rv.rims || (rv.n < 4 ? 'schwarz' : 'silber') })); c.max = rv.max; c.base = rv.max; c.acc = rv.acc; c.state = 'race'; c.ci = 0;
-  shadowCar(c);
-  // Startaufstellung: Rivale neben dem Spieler, beide in Fahrtrichtung zum ersten Checkpoint
+  const laps = type === 'circuit' ? 2 : 1, cps = laps === 2 ? route.cps.concat(route.cps) : route.cps;
   const [sx, sz] = route.nodes[0], [nx, nz] = route.nodes[1], h = Math.atan2(-(nx - sx), -(nz - sz)), side = [Math.cos(h), -Math.sin(h)];
-  player.x = sx - side[0] * 2.6; player.z = sz - side[1] * 2.6; player.h = h; player.speed = player.lx = player.lz = 0; player.nitro = 1;
-  c.x = sx + side[0] * 2.6; c.z = sz + side[1] * 2.6; c.h = h;
-  Object.assign(R, { active: true, rv, rival: c, cps: route.cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false });
+  let c = null;
+  if (type === 'sprint' || type === 'circuit') {
+    c = makeCar(rv.color, false, true, rv.kind); applyLook(c, Object.assign(defLook(rv.color, rv.kind), { accent: rv.accent, livery: rv.livery, wing: rv.wing, rims: rv.rims || (rv.n < 4 ? 'schwarz' : 'silber') })); c.max = rv.max; c.base = rv.max; c.acc = rv.acc; c.state = 'race'; c.ci = 0;
+    shadowCar(c); c.x = sx + side[0] * 2.6; c.z = sz + side[1] * 2.6; c.h = h;
+  }
+  // Startaufstellung in Fahrtrichtung zum ersten Checkpoint
+  player.x = c ? sx - side[0] * 2.6 : sx; player.z = c ? sz - side[1] * 2.6 : sz; player.h = h; player.speed = player.lx = player.lz = 0; player.nitro = 1;
+  Object.assign(R, { active: true, rv, type, laps, rival: c, cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false, speeds: [], tl: type === 'time' ? 14 : 0 });
   camera.position.set(player.x - Math.sin(h) * -6, 2, player.z - Math.cos(h) * -6);
   placeGate(); running = true; last = performance.now();
   $('race').style.display = 'block';
+}
+const TYPE_NAME = { sprint: 'Sprint', circuit: 'Rundkurs', speed: 'Blitzer-Jagd', time: 'Zeitjagd' };
+function raceHud() {
+  const rv = R.rv, cp = `Tor ${Math.min(R.pi + 1, R.cps.length)}/${R.cps.length}`;
+  if (R.type === 'speed') { const avg = R.speeds.length ? Math.round(R.speeds.reduce((a, b) => a + b, 0) / R.speeds.length) : 0; return `<b>Blitzer-Jagd</b> · ${cp} · Schnitt <span style="color:${avg >= rv.target ? '#7dffa8' : '#ffc46a'}">${avg} km/h</span> · Ziel ${rv.target}`; }
+  if (R.type === 'time') return `<b>Zeitjagd</b> · ${cp} · <span style="color:${R.tl > 5 ? '#7dffa8' : '#ff5060'}">${Math.max(0, R.tl).toFixed(1)} s</span>`;
+  const pos = raceProg(player, R.pi) >= raceProg(R.rival, R.rival.ci) ? 1 : 2, lap = R.laps > 1 ? ` · Runde ${Math.min(2, 1 + Math.floor(R.pi / (R.cps.length / 2)))}/2` : '';
+  return `<b>${rv.name} „${rv.nick}“</b>${lap} · ${cp} · <span style="color:${pos === 1 ? '#7dffa8' : '#ff5060'}">Platz ${pos}</span> · ${R.t.toFixed(1)} s`;
 }
 function endRace(win) {
   const rv = R.rv; R.active = false; gate.visible = false; $('race').style.display = 'none';
   if (R.rival) { scene.remove(R.rival.g); mirror.remove(R.rival.mg); R.rival = null; }
   G.spawnT = 3;
+  G.raceRisk = 0;
   if (win === null) { flash('Rennen abgebrochen'); return; }
   if (rv.street) {
-    if (!win) { save(); flash(rv.nick + ' war schneller. Versuch es nochmal!'); return; }
+    if (!win) { save(); flash(R.type === 'speed' ? 'Zu langsam an den Blitzern. Nochmal!' : R.type === 'time' ? 'Zeit abgelaufen. Nochmal!' : rv.nick + ' war schneller. Versuch es nochmal!'); return; }
     const won = SAVE.sw[rv.t] = SAVE.sw[rv.t] || [], again = won.includes(rv.id), pay = again ? Math.round(rv.reward / 2) : rv.reward;
     if (!again) won.push(rv.id); G.money += pay; save(); flash('SIEG! +' + pay + ' $');
     setTimeout(storyCheck, 1500); return;
@@ -1804,35 +1865,50 @@ const raceProg = (c, idx) => { const k = Math.min(idx, R.cps.length - 1), [x, z]
 function raceStep(dt) {
   const c = R.rival;
   if (R.count > 0) { const before = Math.ceil(R.count); R.count -= dt; const now = Math.ceil(R.count);
-    if (now !== before) flash(now > 0 ? String(now) : 'LOS!'); player.thr = 0; player.speed = 0; c.speed = 0; return; }
+    if (now !== before) flash(now > 0 ? String(now) : 'LOS!'); player.thr = 0; player.speed = 0; if (c) c.speed = 0; return; }
   R.t += dt;
-  const [px, pz] = R.cps[R.pi]; if (Math.hypot(player.x - px, player.z - pz) < 16) { R.pi++; sfx.thud(2);
-    if (R.pi >= R.cps.length) { R.done = true; return endRace(c.ci < R.cps.length); } placeGate(); }
+  if (R.type === 'time' && (R.tl -= dt) <= 0) { R.done = true; return endRace(false); }
+  const [px, pz] = R.cps[R.pi]; if (Math.hypot(player.x - px, player.z - pz) < 16) {
+    if (R.type === 'speed') { const v = kmh(Math.abs(player.speed)); R.speeds.push(v); flash('Blitzer: ' + v + ' km/h'); sfx.thud(1); }
+    else sfx.thud(2);
+    R.pi++;
+    if (R.type === 'time' && R.pi < R.cps.length) { const [qx, qz] = R.cps[R.pi], d = Math.hypot(qx - px, qz - pz); R.tl += d / R.rv.pace; }
+    if (R.pi >= R.cps.length) { R.done = true;
+      if (R.type === 'speed') return endRace(R.speeds.reduce((a, b) => a + b, 0) / R.speeds.length >= R.rv.target);
+      if (R.type === 'time') return endRace(true);
+      return endRace(c.ci < R.cps.length); }
+    placeGate(); }
+  if (!c) return;
   if (c.ci < R.cps.length) { const [rx, rz] = R.cps[c.ci], d = Math.hypot(c.x - rx, c.z - rz);
     if (d < 16) { c.ci++; c.bestD = 1e9; c.noProg = 0; }
     else if (d < (c.bestD || 1e9) - 2) { c.bestD = d; c.noProg = 0; }
     else if ((c.noProg = (c.noProg || 0) + dt) > 5 && Math.hypot(c.x - player.x, c.z - player.z) > 50) {
-      // festgefahren und außer Sicht: Rivale wird wie im Rennspiel auf die Strecke zurückgesetzt
       const prev = c.ci ? R.cps[c.ci - 1] : [c.x, c.z]; c.x = prev[0]; c.z = prev[1]; c.h = Math.atan2(-(rx - c.x), -(rz - c.z)); c.speed = c.lx = c.lz = 0; c.rev = 0; c.noProg = 0; c.bestD = 1e9; } }
   if (c.ci >= R.cps.length && !R.done) { R.done = true; return endRace(false); }
-  // Gummiband: knapp hinter dem Spieler wird der Rivale etwas schneller, weit vorn etwas langsamer
   const gap = raceProg(c, c.ci) - raceProg(player, R.pi);
   c.max = R.rv.max * (gap < -120 ? 1.07 : gap > 220 ? 0.94 : 1);
 }
 
 // ---------------------------------------------------------------- Story-Modus: aus der Haft zurück an die Spitze der Heatlist
-const QUAL_N = 2;
+const QUAL_N = 3;
 const DRIVERS = [['Benno', 'Kurbel'], ['Sina', 'Funkel'], ['Darius', 'Blech'], ['Nele', 'Kupplung'], ['Ole', 'Rampe'], ['Yara', 'Glut'], ['Mats', 'Zylinder'], ['Ilka', 'Schlitz'],
   ['Kemal', 'Drehzahl'], ['Paula', 'Asphalt'], ['Rico', 'Querstand'], ['Dana', 'Leitplanke'], ['Ferhat', 'Kickdown'], ['Juna', 'Laterne'], ['Sven', 'Ölspur'], ['Merve', 'Blitzer'],
   ['Lukas', 'Abgas'], ['Ayla', 'Kreisel'], ['Tim', 'Kolben'], ['Rabia', 'Spurwechsel'], ['Noah', 'Zündung'], ['Lina', 'Nachtschicht'], ['Can', 'Gully'], ['Greta', 'Brücke']];
 const SPOTS = ['Hafenrunde', 'Lagerhallen-Sprint', 'Tunnelstrecke', 'Brückenduell', 'Industriering', 'Nachtmarkt-Runde', 'Kanal-Sprint', 'Bahnhofsschleife'];
 const SKINDS = ['hatch', 'sedan', 'coupe', 'muscle', 'suv', 'hatch', 'coupe', 'sedan'];
+const EV_TYPES = ['sprint', 'circuit', 'speed', 'time', 'sprint', 'circuit', 'speed', 'sprint'];
+const EV_CACHE = {};
 function streetRaces(t) {
+  if (EV_CACHE[t]) return EV_CACHE[t];
   const out = [];
-  for (let i = 0; i < 3; i++) { const [name, nick] = DRIVERS[(t * 3 + i) % DRIVERS.length], k = (t * 3 + i) % 8;
-    out.push({ street: true, t, id: 's' + t + '_' + i, spot: SPOTS[(t + i * 3) % SPOTS.length], name, nick, kind: SKINDS[k], color: PAINTS[(t * 5 + i * 7) % PAINTS.length],
-      accent: 0x18181c, livery: i % 3, wing: i === 2 ? 2 : 0, rims: 'silber', max: 40.5 + t * 2.9 + i * 1.3, acc: 0.8 + t * 0.05 + i * 0.025, reward: 500 + t * 450 + i * 200, car: CAR_KINDS[SKINDS[k]].name }); }
-  return out;
+  for (let i = 0; i < 8; i++) { const [name, nick] = DRIVERS[(t * 8 + i) % DRIVERS.length], k = (t * 3 + i) % 8, type = EV_TYPES[i], risk = (t + i) % 3;
+    const e = { street: true, t, id: 's' + t + '_' + i, type, risk, spot: SPOTS[(t + i * 3) % SPOTS.length], name, nick, kind: SKINDS[k], color: PAINTS[(t * 5 + i * 7) % PAINTS.length],
+      accent: 0x18181c, livery: i % 3, wing: i % 3 === 2 ? 2 : 0, rims: 'silber', max: 40.5 + t * 2.9 + (i % 3) * 1.3, acc: 0.8 + t * 0.05 + (i % 3) * 0.025,
+      reward: Math.round((500 + t * 450 + (i % 4) * 150) * (type === 'circuit' ? 1.3 : 1) * (1 + risk * 0.15) / 50) * 50, car: CAR_KINDS[SKINDS[k]].name,
+      len: type === 'sprint' ? 22 + (i % 3) * 4 : type === 'time' ? 20 : 16, target: 0, pace: 24 + t * 2.2 };
+    if (type === 'speed') e.target = kmh(25 + t * 2.6); // Durchschnitt an allen Blitzern
+    out.push(e); }
+  return EV_CACHE[t] = out;
 }
 const curRival = () => RIVALS[Math.min(SAVE.beaten, 7)];
 function qualOf() {
@@ -1847,27 +1923,78 @@ function goalText() {
   if (!q.fast) return `<b>Nächstes Ziel:</b> Auto auf ${kmh(q.need)} km/h bringen (jetzt ${kmh(q.have)}). Garage → Tuning, oder ein schnelleres Auto kaufen.`;
   return `<b>Nächstes Ziel:</b> ${q.rv.name} „${q.rv.nick}“ (#${q.rv.n}) in der Heatlist herausfordern.`;
 }
-function renderStreet() {
-  const t = Math.min(SAVE.beaten, 7), L = $('stList'); L.innerHTML = ''; const won = SAVE.sw[t] || [], q = qualOf();
-  $('stInfo').textContent = SAVE.beaten >= 8 ? 'Die Heatlist gehört dir. Straßenrennen bringen weiter Geld.' : `Quali für ${q.rv.name} (#${q.rv.n}): ${Math.min(q.wins, QUAL_N)}/${QUAL_N} Siege. Wiederholte Siege bringen die Hälfte des Preisgelds.`;
-  for (const r of streetRaces(t)) { const w = won.includes(r.id);
-    const row = document.createElement('div'); row.className = 'hr' + (w ? ' won' : '');
-    row.innerHTML = `<i class="dot" style="background:#${r.color.toString(16).padStart(6, '0')}"></i><span class="nm">${r.spot}<small>gegen ${r.name} „${r.nick}“ · ${r.car} · ${kmh(r.max)} km/h · ${w ? Math.round(r.reward / 2) + ' $ (Wiederholung)' : r.reward + ' $'}</small></span>`;
-    const b = document.createElement('button'); b.className = 'mb sm'; b.textContent = w ? 'Nochmal ✓' : 'Starten';
-    b.addEventListener('click', () => startRace(r)); row.appendChild(b); L.appendChild(row); }
+// Renn-Menü: Rivalen-Fortschritt, Event-Raster nach Typ (wischbar, Seiten), Detailbox, Stadtkarte mit Strecke
+const EV_ICON = {
+  sprint: '<svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg>',
+  circuit: '<svg viewBox="0 0 48 48"><rect x="7" y="11" width="34" height="26" rx="13" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 5l7 6-7 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>',
+  speed: '<svg viewBox="0 0 48 48"><path d="M8 34a16 16 0 1 1 32 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 34l9-11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="34" r="3.5" fill="currentColor"/><path d="M38 6l-5 8h5l-5 8" fill="none" stroke="currentColor" stroke-width="3"/></svg>',
+  time: '<svg viewBox="0 0 48 48"><circle cx="24" cy="27" r="15" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 27V18M20 5h8M24 5v7" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
+  duel: '<svg viewBox="0 0 48 48"><path d="M8 34l4-20 8 9 4-13 4 13 8-9 4 20z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M10 40h28" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>'
+};
+const RISK = ['gering', 'mittel', 'hoch'];
+let EV_SEL = 0, EV_PAGE = 0;
+function eventList() {
+  const t = Math.min(SAVE.beaten, 7), list = streetRaces(t).slice();
+  if (SAVE.beaten < 8) list.push(Object.assign({ duel: true }, curRival()));
+  return list;
 }
+function renderStreet() {
+  const t = Math.min(SAVE.beaten, 7), won = SAVE.sw[t] || [], q = qualOf(), list = eventList(), per = 8, pages = Math.ceil(list.length / per);
+  EV_SEL = Math.min(EV_SEL, list.length - 1); EV_PAGE = Math.floor(EV_SEL / per);
+  // Rivalen-Balken
+  const prog = SAVE.beaten >= 8 ? 1 : Math.min(1, (Math.min(q.wins, QUAL_N) / QUAL_N) * 0.6 + Math.min(1, q.have / q.need) * 0.4);
+  $('evRival').innerHTML = SAVE.beaten >= 8 ? '<b>Heatlist erobert</b><span>Du bist die Nummer 1</span>' :
+    `<b>Nächster Rivale: #${q.rv.n} ${q.rv.name} „${q.rv.nick}“</b><span>Quali-Siege ${Math.min(q.wins, QUAL_N)}/${QUAL_N} · Auto ${kmh(q.have)}/${kmh(q.need)} km/h</span>`;
+  $('evBar').style.width = (prog * 100).toFixed(0) + '%';
+  // Raster
+  const G_ = $('evGrid'); G_.innerHTML = '';
+  list.slice(EV_PAGE * per, EV_PAGE * per + per).forEach((e, k) => { const idx = EV_PAGE * per + k, b = document.createElement('button');
+    const done = !e.duel && won.includes(e.id), lock = e.duel && !q.ready;
+    b.className = 'ev' + (idx === EV_SEL ? ' sel' : '') + (done ? ' done' : '') + (e.duel ? ' duel' : '') + (lock ? ' lock' : '');
+    b.innerHTML = EV_ICON[e.duel ? 'duel' : e.type] + (done ? '<i>✓</i>' : '') + (e.duel ? `<em>#${e.n}</em>` : '');
+    b.setAttribute('aria-label', e.duel ? 'Heatlist-Duell' : TYPE_NAME[e.type]);
+    b.addEventListener('click', () => { if (EV_SEL === idx) return startEvent(e); EV_SEL = idx; renderStreet(); }); G_.appendChild(b); });
+  $('evPage').textContent = `${EV_PAGE + 1}/${pages}`;
+  // Detailbox
+  const e = list[EV_SEL], done = !e.duel && won.includes(e.id);
+  let rows;
+  if (e.duel) rows = [['Gegner', `#${e.n} ${e.name} „${e.nick}“`], ['Auto', `${e.car} · ${kmh(e.max)} km/h`], ['Preis', `${e.reward} $ + ${e.car}`], ['Status', q.ready ? 'Bereit' : 'Noch nicht qualifiziert']];
+  else { const r = routeFor(e), km = (routeLen(r) * 1.35 * (e.type === 'circuit' ? 2 : 1) / 1000).toFixed(1);
+    rows = [['Preisgeld', (done ? Math.round(e.reward / 2) + ' $ (Wiederholung)' : e.reward + ' $')], ['Strecke', km + ' km' + (e.type === 'circuit' ? ' · 2 Runden' : '')],
+      e.type === 'speed' ? ['Ziel', `Schnitt ${e.target} km/h an allen Blitzern`] : e.type === 'time' ? ['Ziel', 'Vor Ablauf der Zeit ins Ziel'] : ['Gegner', `${e.name} „${e.nick}“ · ${e.car}`],
+      ['Polizei', RISK[e.risk]]];
+    drawEvMap(r); }
+  if (e.duel) drawEvMap(null);
+  $('evName').textContent = e.duel ? 'Heatlist-Duell' : TYPE_NAME[e.type] + ' · ' + e.spot;
+  $('evRows').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('evGo').textContent = e.duel ? (q.ready ? 'Herausfordern' : 'Gesperrt') : 'Starten'; $('evGo').disabled = e.duel && !q.ready;
+  $('evGo').onclick = () => startEvent(e);
+}
+function startEvent(e) { if (e.duel) { if (qualOf().ready) startRace(curRival()); return; } startRace(e); }
+function drawEvMap(r) {
+  const cv = $('evMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height, sc = Math.min(W / EXTX, H / EXTZ) * 0.95;
+  g.clearRect(0, 0, W, H); g.save(); g.translate((W - EXTX * sc) / 2, (H - EXTZ * sc) / 2); g.scale(sc, sc);
+  g.lineCap = 'round'; g.lineWidth = ROAD * 0.9; g.strokeStyle = 'rgba(190,175,255,0.28)'; g.beginPath(); for (const q of roadSegs) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
+  g.strokeStyle = 'rgba(80,140,255,0.35)'; g.beginPath(); for (const q of roadSegs) if (q[4]) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
+  if (r) { g.strokeStyle = '#3fe0ff'; g.lineWidth = 9; g.shadowColor = '#3fe0ff'; g.shadowBlur = 12; g.beginPath(); r.nodes.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); g.shadowBlur = 0;
+    const [ex, ez] = r.nodes[r.nodes.length - 1]; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ez, 14, 0, 7); g.fill(); g.fillStyle = '#ff3fa4'; g.beginPath(); g.arc(ex, ez, 8, 0, 7); g.fill(); }
+  g.fillStyle = '#ffb02e'; g.beginPath(); g.arc(player.x, player.z, 16, 0, 7); g.fill();
+  g.restore();
+}
+function evStep(d) { const n = eventList().length; EV_SEL = (EV_SEL + d + n) % n; renderStreet(); }
+function evPage(d) { const n = eventList().length, pages = Math.ceil(n / 8); EV_SEL = Math.min(n - 1, ((EV_PAGE + d + pages) % pages) * 8); renderStreet(); }
 // Zwischenszenen: Sprecher, Text, Weiter
 const STORY = {
   intro: [['', 'Fünf Jahre. Heute geht das Tor der Haftanstalt auf. Draußen regnet es, und genau eine Person wartet.'],
     ['Rosa', 'Da bist du ja. Die Stadt hat sich verändert, die Heatlist nicht. Der Graf steht immer noch ganz oben.'],
     ['Du', 'Der Graf hat mich damals stehen lassen, als die Polizei kam. Er ist abgehauen, ich hab gesessen. Ich hol mir zurück, was mir gehört.'],
     ['Rosa', 'Mit leeren Taschen? Ich hab dir was besorgt. Die Kröte. Rostig, laut, aber sie fährt.'],
-    ['Rosa', 'Fahr kleine Straßenrennen für Geld (☰ → Straßenrennen). In meiner Werkstatt (☰ → Garage → Tuning) bauen wir die Kiste auf.'],
+    ['Rosa', 'Fahr kleine Rennen für Geld (☰ → Rennen). In meiner Werkstatt (☰ → Garage → Tuning) bauen wir die Kiste auf.'],
     ['Rosa', 'Wenn du dich qualifiziert hast und die Kröte schnell genug ist, forderst du Tarik heraus. Nummer 8. Dann arbeitest du dich nach oben.']],
   firstWin: [['Rosa', 'Nicht schlecht für eine Rostlaube. Steck das Geld in Motor und Turbo, sonst lacht dich Tarik aus.']],
   slow: [['Rosa', 'Die Quali hast du. Aber mit dieser Kiste hängen sie dich auf der Geraden ab. Rüste in der Garage auf, dann darfst du ran.']],
   ready8: [['Tarik', 'Du bist der Typ aus dem Knast? In der grünen Rostbüchse? Na komm, das wird schnell gehen.']],
-  beat8: [['Tarik', 'Okay … okay. Nimm den Funke R. Aber Kobalt wird dich nicht so nett behandeln.'], ['Rosa', 'Einer weg, sieben noch. Für Lea brauchst du wieder zwei Siege in Straßenrennen.']],
+  beat8: [['Tarik', 'Okay … okay. Nimm den Funke R. Aber Kobalt wird dich nicht so nett behandeln.'], ['Rosa', 'Einer weg, sieben noch. Für Lea brauchst du wieder drei Siege in Straßenrennen.']],
   ready7: [['Lea', 'Ich hab gehört, du fährst wieder. Hoffentlich hast du im Knast nicht verlernt, wie man bremst.']],
   beat7: [['Lea', 'Respekt. Jonas wird nicht so leicht. Der fährt nur geradeaus, aber das richtig schnell.']],
   ready6: [['Jonas', 'Acht Zylinder gegen deinen Schrott. Ich freu mich drauf.']],
@@ -1918,7 +2045,7 @@ function openMenu() { if (!$('start').style.display || $('start').style.display 
 function closeMenus() { $('menu').style.display = 'none'; document.body.classList.remove('paused'); }
 function resume() { closeMenus(); running = true; last = performance.now(); setTimeout(storyCheck, 600); }
 function showPanel(id) { for (const p of ['mMain', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet']) $(p).style.display = p === id ? 'block' : 'none';
-  $('menu').classList.toggle('side', id === 'mTune' || id === 'mGar' || id === 'mShop');
+  $('menu').classList.toggle('side', id === 'mTune' || id === 'mGar' || id === 'mShop'); $('menu').classList.toggle('wide', id === 'mStreet');
   if (id === 'mMain') $('goal').innerHTML = goalText(); if (id === 'mStreet') renderStreet(); if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
 function renderHeat() {
   const L = $('hlList'); L.innerHTML = '';
@@ -1926,7 +2053,7 @@ function renderHeat() {
     const beaten = SAVE.beaten >= 9 - rv.n, open = SAVE.beaten === 8 - rv.n, q = open && qualOf(), ok = q && q.ready;
     const row = document.createElement('div'); row.className = 'hr' + (beaten ? ' won' : open ? ' open' : '');
     row.innerHTML = `<b>#${rv.n}</b><span class="nm">${rv.name} „${rv.nick}“<small>${rv.car} (${CAR_KINDS[rv.kind].name}) · ${kmh(rv.max)} km/h · Preis ${rv.reward} $</small>` +
-      (open && !ok ? `<small class="req">Quali-Siege ${q.wins}/${QUAL_N} ${q.wins >= QUAL_N ? '✓' : '(☰ → Straßenrennen)'} · Dein Auto ${kmh(q.have)}/${kmh(q.need)} km/h ${q.fast ? '✓' : '(Garage → Tuning)'}</small>` : '') + `</span>`;
+      (open && !ok ? `<small class="req">Quali-Siege ${q.wins}/${QUAL_N} ${q.wins >= QUAL_N ? '✓' : '(☰ → Rennen)'} · Dein Auto ${kmh(q.have)}/${kmh(q.need)} km/h ${q.fast ? '✓' : '(Garage → Tuning)'}</small>` : '') + `</span>`;
     const b = document.createElement('button'); b.className = 'mb sm';
     b.textContent = beaten ? 'Besiegt ✓' : ok ? 'Herausfordern' : open ? 'Nicht qualifiziert' : 'Gesperrt'; b.disabled = !ok;
     if (ok) b.addEventListener('click', () => startRace(rv));
@@ -2063,11 +2190,10 @@ function hud() {
   if (R.active) {
     mapC.strokeStyle = 'rgba(63,224,255,0.9)'; mapC.lineWidth = 5; mapC.beginPath(); R.route.forEach(([x, z], k) => k ? mapC.lineTo(x, z) : mapC.moveTo(x, z)); mapC.stroke();
     const [gx, gz] = R.cps[Math.min(R.pi, R.cps.length - 1)]; mapC.fillStyle = '#3fe0ff'; mapC.beginPath(); mapC.arc(gx, gz, 8, 0, 7); mapC.fill();
-    mapC.fillStyle = '#' + R.rv.color.toString(16).padStart(6, '0'); mapC.beginPath(); mapC.arc(R.rival.x, R.rival.z, 5, 0, 7); mapC.fill();
+    if (R.rival) { mapC.fillStyle = '#' + R.rv.color.toString(16).padStart(6, '0'); mapC.beginPath(); mapC.arc(R.rival.x, R.rival.z, 5, 0, 7); mapC.fill(); }
   }
   mapC.restore();
-  if (R.active) { const pos = raceProg(player, R.pi) >= raceProg(R.rival, R.rival.ci) ? 1 : 2;
-    $('race').innerHTML = `<b>${R.rv.name} „${R.rv.nick}“</b> · Checkpoint ${Math.min(R.pi + 1, R.cps.length)}/${R.cps.length} · <span style="color:${pos === 1 ? '#7dffa8' : '#ff5060'}">Platz ${pos}</span> · ${R.t.toFixed(1)} s`; }
+  if (R.active) $('race').innerHTML = raceHud();
   mapC.fillStyle = '#ff7a1a'; mapC.beginPath(); mapC.moveTo(W / 2, W / 2 - 9); mapC.lineTo(W / 2 + 6, W / 2 + 7); mapC.lineTo(W / 2 - 6, W / 2 + 7); mapC.fill();
 }
 
@@ -2324,6 +2450,10 @@ function goPlay(fresh) { if (fresh || !SAVE.story) newStory(); $('start').style.
 $('go').addEventListener('click', () => goPlay(false)); $('goNew').addEventListener('click', () => goPlay(true));
 if (SAVE.story) { $('go').textContent = 'Weiterfahren'; $('goNew').style.display = ''; }
 $('stNext').addEventListener('click', storyNext); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
+$('evPrev').addEventListener('click', () => evPage(-1)); $('evNext').addEventListener('click', () => evPage(1));
+{ let sx = null; const gw = document.querySelector('.evGridWrap');
+  gw.addEventListener('pointerdown', e => { sx = e.clientX; }); gw.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 50) evPage(e.clientX < sx ? 1 : -1); sx = null; }); }
+addEventListener('keydown', e => { if ($('mStreet').style.display !== 'block') return; if (e.code === 'ArrowRight') evStep(1); if (e.code === 'ArrowLeft') evStep(-1); if (e.code === 'Enter') $('evGo').click(); });
 $('pause').addEventListener('click', openMenu);
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { $('menu').style.display === 'grid' ? resume() : openMenu(); } });
 $('mResume').addEventListener('click', resume);
@@ -2352,7 +2482,7 @@ function frame(now) {
   const al = running ? Math.min(1, acc * 60) : 1;
   for (const c of movers()) { if (c.ix === undefined || Math.hypot(c.x - c.ix, c.z - c.iz) > 8) { c.rx = c.x; c.rz = c.z; c.rh = c.h; continue; }
     c.rx = c.ix + (c.x - c.ix) * al; c.rz = c.iz + (c.z - c.iz) * al; c.rh = c.ih + Math.atan2(Math.sin(c.h - c.ih), Math.cos(c.h - c.ih)) * al; }
-  syncMesh(player); police.forEach(syncMesh); if (R.active) { syncMesh(R.rival); if (R.rival.drift) carEffects(R.rival, dt); } updateCopLights(); updateParts(dt);
+  syncMesh(player); police.forEach(syncMesh); if (R.active && R.rival) { syncMesh(R.rival); if (R.rival.drift) carEffects(R.rival, dt); } updateCopLights(); updateParts(dt);
   if (rain.visible) updateRain(dt);
   if (running) updateCamera(dt); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
   hud();
