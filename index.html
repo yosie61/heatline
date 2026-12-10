@@ -84,6 +84,10 @@ body.title .hud,body.title .btn,body.title #pause,body.title #rotHint{display:no
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 #pause{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:48px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(11,6,24,.55);color:#fff;font-size:22px;z-index:4;cursor:pointer}
 #race{display:none;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);background:rgba(11,6,24,.65);padding:5px 14px;border-radius:14px;font-size:15px;white-space:nowrap;pointer-events:none}
+#guide{display:none;z-index:6;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);align-items:center;gap:10px;padding:6px 16px 6px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(8,22,34,.82),rgba(8,22,34,.62));border:1px solid rgba(63,224,255,.45);color:#3fe0ff;text-shadow:0 0 8px rgba(63,224,255,.8);pointer-events:none;font-family:"Chakra Petch",sans-serif}
+#guide svg{width:44px;height:44px;filter:drop-shadow(0 0 6px rgba(63,224,255,.9))}#guide b{display:block;font-size:24px;line-height:1}#guide small{font-size:12px;opacity:.85;color:#bff4ff}
+#guide.near{color:#ffb02e;border-color:rgba(255,176,46,.6);text-shadow:0 0 8px rgba(255,176,46,.8)}#guide.near svg{filter:drop-shadow(0 0 6px rgba(255,176,46,.9))}
+body.paused #guide{display:none!important}
 #menu{display:none;position:fixed;inset:0;place-items:center;background:rgba(8,4,18,.72);backdrop-filter:blur(4px);z-index:6;padding:16px;overflow:auto}
 #menu .box{width:min(560px,100%);text-align:center}
 #menu h2{font-size:32px;margin:0 0 10px;text-shadow:0 0 18px var(--pink)}
@@ -159,6 +163,7 @@ body.pzmode .hud{display:none}
 <div id="msg"></div>
 <button id="pause" aria-label="Menü">☰</button>
 <div id="race"></div>
+<div id="guide"><svg viewBox="0 0 48 48" id="gArrow"><path id="gPath" d="" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="gDist"></b><small id="gText"></small></div></div>
 <div id="menu"><div class="box">
   <div id="mMain">
     <div class="pzHead"><h1 class="pzLogo">PAUSE</h1><p id="goal"></p></div>
@@ -1884,10 +1889,43 @@ function startRace(rv) {
   }
   // Startaufstellung in Fahrtrichtung zum ersten Checkpoint
   player.x = c ? sx - side[0] * 2.6 : sx; player.z = c ? sz - side[1] * 2.6 : sz; player.h = h; player.speed = player.lx = player.lz = 0; player.nitro = 1;
-  Object.assign(R, { active: true, rv, type, laps, rival: c, cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false, speeds: [], tl: type === 'time' ? 14 : 0 });
+  Object.assign(R, { active: true, ni: null, rv, type, laps, rival: c, cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false, speeds: [], tl: type === 'time' ? 14 : 0 });
   camera.position.set(player.x - Math.sin(h) * -6, 2, player.z - Math.cos(h) * -6);
   placeGate(); running = true; last = performance.now();
   $('race').style.display = 'block';
+}
+// Zielführung wie ein Head-up-Display: Abbiegepfeil mit Entfernung und ein leuchtender Pfeil vor dem Auto
+const GUIDE_PATH = { straight: 'M24 42V8M12 20L24 8l12 12', left: 'M32 42V24a8 8 0 0 0-8-8H10M18 8l-8 8 8 8', right: 'M16 42V24a8 8 0 0 1 8-8h14M30 8l8 8-8 8', finish: 'M12 42V6M12 8h24l-5 7 5 7H12' };
+const guideArrow = new THREE.Group(); guideArrow.visible = false; scene.add(guideArrow);
+{ const sh = new THREE.Shape(); sh.moveTo(0, -1.3); sh.lineTo(0.9, 0.2); sh.lineTo(0.35, 0.2); sh.lineTo(0.35, 1.1); sh.lineTo(-0.35, 1.1); sh.lineTo(-0.35, 0.2); sh.lineTo(-0.9, 0.2); sh.closePath();
+  const geo = new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2).scale(1.5, 1, 1.5), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.4, 1.8), transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  for (let k = 0; k < 3; k++) { const a = new THREE.Mesh(geo, k ? m.clone() : m); a.position.z = -k * 3.6; a.position.y = 0.4 + k * 0.5; a.rotation.x = 0.75; a.scale.setScalar(1 - k * 0.15); a.renderOrder = 3; guideArrow.add(a); } guideArrow.userData.m = guideArrow.children.map(c => c.material); }
+function updateGuide(now) {
+  const show = R.active && running && R.count <= 0; $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = show; if (!show) return;
+  const N = R.route, loop = R.laps > 1, n = N.length;
+  if (R.ni == null) R.ni = 1;
+  // nächsten Routenknoten bestimmen (fortschreiten, sobald nah dran)
+  for (let t = 0; t < 3; t++) { const [x, z] = N[R.ni % n]; if (Math.hypot(player.x - x, player.z - z) < 15 && (loop || R.ni < n - 1)) R.ni++; else break; }
+  const at = k => N[loop ? ((k % (n - 1)) + (n - 1)) % (n - 1) : Math.min(k, n - 1)];
+  let dist = Math.hypot(at(R.ni)[0] - player.x, at(R.ni)[1] - player.z), kind = 'straight';
+  const finishLeft = !loop || R.pi >= R.cps.length - 3;
+  for (let k = R.ni; k < R.ni + 12; k++) {
+    if (!loop && k >= n - 1) { kind = 'finish'; break; }
+    const a = at(k - 1), b = at(k), c = at(k + 1), d1x = b[0] - a[0], d1z = b[1] - a[1], d2x = c[0] - b[0], d2z = c[1] - b[1];
+    const cr = d1x * d2z - d1z * d2x; if (Math.abs(cr) > 1) { kind = cr > 0 ? 'right' : 'left'; break; }
+    dist += Math.hypot(c[0] - b[0], c[1] - b[1]);
+  }
+  // auf dem letzten Stück: Entfernung bis zum Ziel
+  if (kind === 'finish') { const e = N[n - 1]; dist = Math.hypot(e[0] - player.x, e[1] - player.z); }
+  const m = Math.round(dist * 1.35 / 10) * 10;
+  $('gPath').setAttribute('d', GUIDE_PATH[kind]); $('gDist').textContent = m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m';
+  $('gText').textContent = { straight: 'Geradeaus', left: 'Links abbiegen', right: 'Rechts abbiegen', finish: 'Ziel' }[kind];
+  $('guide').classList.toggle('near', m < 120 && kind !== 'straight');
+  // 3D-Pfeil: schwebt knapp über der Straße vor dem Auto und zeigt zum nächsten Knoten
+  const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph);
+  const [tx, tz] = at(R.ni), ax = px + fx * 17, az = pz + fz * 17;
+  guideArrow.position.set(ax, 0.35 + Math.sin(now / 250) * 0.06, az); guideArrow.rotation.y = Math.atan2(-(tx - ax), -(tz - az));
+  const pulse = 0.55 + 0.3 * (0.5 + 0.5 * Math.sin(now / 160)); guideArrow.userData.m.forEach((mm, k) => { mm.opacity = pulse * (1 - k * 0.25); mm.color.setRGB(...(m < 120 && kind !== 'straight' ? [1.8, 1.0, 0.2] : [0.25, 1.4, 1.8])); });
 }
 const TYPE_NAME = { sprint: 'Sprint', circuit: 'Rundkurs', speed: 'Blitzer-Jagd', time: 'Zeitjagd' };
 function raceHud() {
@@ -2596,7 +2634,7 @@ function frame(now) {
   syncMesh(player); police.forEach(syncMesh); if (R.active && R.rival) { syncMesh(R.rival); if (R.rival.drift) carEffects(R.rival, dt); } updateCopLights(); updateParts(dt);
   if (rain.visible) updateRain(dt);
   if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm')) showcaseCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
-  hud();
+  hud(); updateGuide(now);
   if (composer) {
     grade.uniforms.speed.value = Math.min(1, Math.abs(player.speed) / 60); grade.uniforms.time.value = now / 1000 % 100;
     grade.uniforms.boost.value += ((player.boost ? 1 : 0) - grade.uniforms.boost.value) * Math.min(1, dt * 5);
