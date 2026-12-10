@@ -187,7 +187,7 @@ body.paused .hud{display:none}
 img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.35)}
 #stSkip,#stMute{display:none;position:absolute;top:max(4px,env(safe-area-inset-top));max-height:calc(9vh - 6px);min-height:28px;line-height:1;z-index:2;border:2px solid rgba(255,255,255,.3);background:rgba(11,6,24,.6);color:#fff;border-radius:10px;font:600 13px "Chakra Petch",sans-serif;padding:4px 12px;cursor:pointer}
 #stSkip{right:max(16px,env(safe-area-inset-right))}#stMute{left:max(16px,env(safe-area-inset-left));font-size:15px;padding:4px 10px}
-#story.cine{place-items:center;background:radial-gradient(ellipse at 30% 45%,rgba(40,10,60,.55),rgba(5,2,12,.96) 70%);padding:12vh 5vw}
+#story.cine{place-items:center;background:radial-gradient(ellipse at 30% 45%,#24092f,#05020c 70%);padding:12vh 5vw}
 #story.cine::before,#story.cine::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#000;animation:bars .5s ease-out}
 #story.cine::before{top:0}#story.cine::after{bottom:0}@keyframes bars{from{height:0}}
 #story.cine #stSkip,#story.cine #stMute{display:block}
@@ -204,6 +204,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
 #stWave.on i:nth-child(2){animation-delay:-.1s}#stWave.on i:nth-child(3){animation-delay:-.3s}#stWave.on i:nth-child(4){animation-delay:-.2s}#stWave.on i:nth-child(5){animation-delay:-.4s}
 @keyframes wv{from{height:4px}to{height:22px}}
 #stFace video{display:block;width:100%;height:auto}
+#scList .hr{flex-wrap:wrap}#scList .hr .nm{min-width:150px}
 .gTiles{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
 .gTile{width:118px;border:0;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 15px "Chakra Petch",sans-serif;padding:0}
 .gTile svg{width:46px;height:46px;padding:12px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(11,6,24,.55);box-sizing:content-box;transition:all .15s}
@@ -252,7 +253,8 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div id="mOpt"><div class="tOptBox"><h2>OPTIONEN</h2>
     <div class="sws"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div>
     <div class="sws" aria-label="Grafik"><span class="lbl" style="align-self:center">Grafik</span><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div>
-    <button class="mb big back">Fertig</button></div></div>
+    <button class="mb" id="scenesB">🎬 Szenen ansehen</button><button class="mb big back">Fertig</button></div></div>
+  <div id="mScenes"><h2>SZENEN</h2><p>Alle Zwischensequenzen zum Ansehen. 🎬 heißt, dass schon ein Video-Clip drin ist.</p><div id="scList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mNav"><h2>NAVI</h2><p class="navInfo">Wähle ein Ziel. Die Zielführung bringt dich hin, vor Ort tippst du auf den Knopf.</p><div id="navList" class="list"></div><div class="row"><button class="mb ghost" id="navOff">Navi aus</button><button class="mb ghost back">Zurück</button></div></div>
   <div id="mHeat"><h2>HEATLIST</h2><p id="hlInfo"></p><div id="hlList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mGar"><h2>GARAGE</h2><div id="garList" class="list"></div>
@@ -2481,7 +2483,7 @@ function typeText(txt) { const el = $('stTxt'); clearInterval(typeText.t); let i
   typeText.t = setInterval(() => { i += 2; el.textContent = txt.slice(0, i); if (i >= txt.length) { clearInterval(typeText.t); typeText.t = 0; } }, 28); }
 function storyStop() { try { speechSynthesis.cancel(); } catch (e) {} clearInterval(typeText.t); const v = $('stFace').querySelector('video'); if (v) v.pause(); $('stFace').classList.remove('talk'); $('stWave').classList.remove('on'); }
 function story(key, force) {
-  if (!SAVE.story || !STORY[key] || (SAVE.seen[key] && !force)) return false;
+  if ((!SAVE.story && !force) || !STORY[key] || (SAVE.seen[key] && !force)) return false;
   SAVE.seen[key] = 1; save(); storyQ = STORY[key].slice(); storyKey = key; storyLine = 0; $('story').classList.toggle('cine', /^(intro|near|ready|beat)/.test(key)); $('stMute').textContent = SAVE.mute ? '🔇' : '🔊'; storyWasRunning = running && !R.active; running = false;
   $('story').style.display = 'grid'; document.body.classList.add('paused'); storyNext(); return true;
 }
@@ -2516,9 +2518,9 @@ function openMenu() { if (!$('start').style.display || $('start').style.display 
   document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x.dataset.q === QUAL)); }
 function closeMenus() { document.body.classList.remove('pzmode'); $('menu').style.display = 'none'; document.body.classList.remove('paused'); }
 function resume() { closeMenus(); running = true; last = performance.now(); setTimeout(storyCheck, 600); }
-function showPanel(id) { for (const p of ['mMain', 'mNav', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet', 'mOpt']) $(p).style.display = p === id ? 'block' : 'none';
+function showPanel(id) { for (const p of ['mMain', 'mScenes', 'mNav', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet', 'mOpt']) $(p).style.display = p === id ? 'block' : 'none';
   $('menu').classList.toggle('side', id === 'mTune' || id === 'mGar' || id === 'mShop'); $('menu').classList.toggle('wide', id === 'mStreet'); $('menu').classList.toggle('pzm', id === 'mMain'); document.body.classList.toggle('pzmode', id === 'mMain'); if (id === 'mMain') renderPause();
-  if (id === 'mMain') $('goal').innerHTML = goalText(); if (id === 'mStreet') renderStreet(); if (id === 'mNav') renderNav(); if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
+  if (id === 'mMain') $('goal').innerHTML = goalText(); if (id === 'mStreet') renderStreet(); if (id === 'mNav') renderNav(); if (id === 'mScenes') renderScenes(); if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
 function renderHeat() {
   const L = $('hlList'); L.innerHTML = '';
   for (const rv of RIVALS) {
@@ -2981,6 +2983,17 @@ swipeable($('tTrack'), titleStep);
 addEventListener('keydown', e => { if (!document.body.classList.contains('title') || $('tOpts').classList.contains('open')) return;
   if (e.code === 'ArrowRight') titleStep(1); if (e.code === 'ArrowLeft') titleStep(-1); if (e.code === 'Enter') titleAction(T_ITEMS[T_SEL].dataset.a); });
 $('stNext').addEventListener('click', () => { if (typeText.t) { clearInterval(typeText.t); typeText.t = 0; $('stTxt').textContent = typeText.full; return; } storyNext(); });
+function renderScenes() {
+  const L = $('scList'); L.innerHTML = '';
+  const row = (who, title, keys) => { const r = document.createElement('div'); r.className = 'hr';
+    r.innerHTML = `<div class="fc">${faceSvg(who, 'sc' + who.replace(/ /g, ''))}</div><span class="nm">${title}</span>`;
+    for (const [k, lab] of keys) { if (!STORY[k]) continue; const n = STORY[k].length, has = STORY[k].some((_, i) => CLIPS[k + '_' + (i + 1)]);
+      const b = document.createElement('button'); b.className = 'mb sm'; b.style.marginLeft = '6px'; b.textContent = (has ? '🎬 ' : '▶ ') + lab; b.addEventListener('click', () => story(k, true)); r.appendChild(b); }
+    L.appendChild(r); };
+  row('Rosa', 'Karriere-Start<small>Rosa erklärt, wie alles läuft</small>', [['intro', 'Abspielen']]);
+  for (const rv of RIVALS) row(rv.name, `#${rv.n} ${rv.name} „${rv.nick}“<small>Drohung, Herausforderung, Sieg</small>`, [['near' + rv.id, 'Drohung'], ['ready' + rv.id, 'Duell'], ['beat' + rv.id, 'Sieg']]);
+}
+$('scenesB').addEventListener('click', () => showPanel('mScenes'));
 $('stSkip').addEventListener('click', () => { storyQ = []; storyNext(); });
 $('stMute').addEventListener('click', () => { SAVE.mute = !SAVE.mute; save(); $('stMute').textContent = SAVE.mute ? '🔇' : '🔊'; if (SAVE.mute) storyStop(); }); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
 $('navOff').addEventListener('click', () => { setNav(null); renderNav(); });
