@@ -1263,6 +1263,8 @@ const CAR_KINDS = {
   hatch: { name: 'Kompakt-Tuner', S: [0.95, 1.0, 0.84] },
   suv: { name: 'SUV', S: [1.07, 1.3, 1.06] },
   v12: { name: 'V12-Supersportler', S: [1, 1, 1] },
+  proto_lm: { name: 'Langstrecken-Prototyp', S: [1, 1, 1] },
+  proto_sc: { name: 'Supersportwagen', S: [1, 1, 1] },
 };
 function buildCar(LO, kind = 'coupe') {
   const SED = kind === 'sedan' || kind === 'hatch' || kind === 'suv', RS = LO ? 16 : 48, SUB = LO ? 2 : 4;
@@ -1491,9 +1493,51 @@ function copGeo() {
   COP_GEO.blinkMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.45, 0.05), toneMapped: false });
   return COP_GEO;
 }
+// Modell-Autos (aus Meshy erzeugt, als eigene Dateien nachgeladen): Langstreckenrenner „lm“
+const GLB_CARS = { proto_lm: { file: 'cars/lm', light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
+  proto_sc: { file: 'cars/sc', light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] } } };
+const GLB_DATA = {};
+function loadGlbCar(kind) {
+  const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
+  if (D.p) return D.p;
+  const f = GLB_CARS[kind].file;
+  D.p = fetch(f + '.bin').then(r => { if (!r.ok) throw new Error('Modell fehlt'); return r.arrayBuffer(); }).then(buf => {
+    const h = new Uint32Array(buf, 0, 2), nv = h[0], ni = h[1], bb = new Float32Array(buf, 8, 6); let o = 32;
+    const al = n => { o += n; o += (4 - o % 4) % 4; };
+    const pq = new Int16Array(buf, o, nv * 3); al(nv * 6); const nq = new Int8Array(buf, o, nv * 3); al(nv * 3); const uq = new Uint16Array(buf, o, nv * 2); al(nv * 4); const idx = new Uint32Array(buf, o, ni);
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2);
+    for (let i = 0; i < nv * 3; i++) { const k = i % 3; P[i] = bb[k] + (pq[i] + 32768) / 65535 * (bb[k + 3] - bb[k]); N[i] = nq[i] / 127; }
+    for (let i = 0; i < nv * 2; i++) U[i] = uq[i] / 65535;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const L = new THREE.TextureLoader(), T = (u, srgb) => { const t = L.load(u); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
+    const lt = GLB_CARS[kind].light;
+    const m = new THREE.MeshPhysicalMaterial({ map: T(f + '_c.jpg', true), roughnessMap: T(f + '_m.jpg'), metalnessMap: T(f + '_m.jpg'), normalMap: T(f + '_n.jpg'), roughness: 0.85, metalness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 1.0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.5, -0.5) });
+    m.customProgramCacheKey = () => 'glb_' + kind;
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = 'varying vec3 vLP; varying vec3 vLN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLP = position; vLN = normal;');
+      if (!lt) return; const hd = lt.head, tl = lt.tail;
+      sh.fragmentShader = 'varying vec3 vLP; varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float ax = abs(vLP.x), y = vLP.y, z = vLP.z;
+        if (z < ${hd[0].toFixed(3)} && y > ${hd[1].toFixed(3)} && y < ${hd[2].toFixed(3)} && ax > ${hd[3].toFixed(3)} && ax < ${hd[4].toFixed(3)} && vLN.z < -0.2) totalEmissiveRadiance += vec3(3.0, 3.0, 3.3);
+        if (z > ${tl[0].toFixed(3)} && y > ${tl[1].toFixed(3)} && y < ${tl[2].toFixed(3)} && ax > ${tl[3].toFixed(3)} && vLN.z > 0.2) totalEmissiveRadiance += vec3(3.0, 0.05, 0.1);`);
+    };
+    D.geo = geo; D.mat = m; D.ready = true;
+    // Autos, die noch mit dem Platzhalter fahren, jetzt umbauen
+    for (const c of [player, ...police]) if (c && c.kind === kind && c.glbWait) { swapMesh(c, kind); if (c === player) { const e = entryFor(SAVE.sel); if (e) applyLook(c, e.look); } }
+  }).catch(e => { D.err = e; });
+  return D.p;
+}
+function buildGlbCar(kind, body, g, r, add) {
+  const D = GLB_DATA[kind];
+  if (!D || !D.ready) { loadGlbCar(kind); r.glbWait = true; // Platzhalter: dunkle Silhouette, bis das Modell geladen ist
+    const m = new THREE.MeshStandardMaterial({ color: lin(0x2a2c32), roughness: 0.5, metalness: 0.4 }); const b = new THREE.Mesh(roundBox(2.0, 0.8, 4.6, 0.3), m); b.position.y = 0.55; body.add(b); }
+  else { r.glbWait = false; add(D.geo, D.mat); }
+  // Lack, Felgen und Scheiben stecken in der Textur: Tuning-Farben wirken hier (noch) nicht
+  r.gm = new THREE.MeshStandardMaterial(); r.rm = new THREE.MeshStandardMaterial(); r.glb = true;
+}
 function carMesh(color, police, rival = false, kind = 'coupe') {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const CAR = carGeo(police ? 'sedan' : kind === 'v12' ? 'coupe' : kind);
+  const CAR = GLB_CARS[kind] ? null : carGeo(police ? 'sedan' : kind === 'v12' ? 'coupe' : kind);
   const paint = new THREE.MeshPhysicalMaterial({ color: lin(color), metalness: 0.6, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5 });
   liveryShader(paint, police);
   const add = (geo, mat, parent = body) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
@@ -1505,7 +1549,7 @@ function carMesh(color, police, rival = false, kind = 'coupe') {
       add(C3.paint, C3.paintMat); add(C3.barL, r.red); add(C3.barR, r.blue); add(C3.copx, darkMat); }
     else { paint.map = C3.civMap; add(C3.paint, paint); }
     add(C3.dark, darkMat); add(C3.glass, gm); add(C3.head, headMat); add(C3.tail, tailMat); add(C3.blink, C3.blinkMat); add(C3.wheel, C3.wheelMat, g);
-  } else {
+  } else if (GLB_CARS[kind]) buildGlbCar(kind, body, g, r, add); else {
   add(CAR.paint, paint); add(CAR.glass, gm); add(CAR.dark, darkMat); add(CAR.chrome, chromeMat);
   add(CAR.headHouse, houseMat); add(CAR.head, headMat); add(CAR.tail, tailMat); add(CAR.tailGlass, tailGlassMat); add(CAR.plate, plateMat);
   const wingM = add(CAR.wing, darkMat); wingM.name = 'wing'; wingM.visible = !police && (kind === 'coupe' || kind === 'super');
@@ -1853,6 +1897,8 @@ const DEALER = [
   { id: 'd_muscle', kind: 'muscle', car: 'Donner V8', color: 0xc81e1e, price: 9000, max: 59, acc: 1.12 },
   { id: 'd_super', kind: 'super', car: 'Komet SF', color: 0xffc21a, price: 25000, max: 66, acc: 1.2 },
   { id: 'd_v12', kind: 'v12', car: 'Falke V12', color: 0x1f6bff, price: 32000, max: 68, acc: 1.24 },
+  { id: 'd_lm', kind: 'proto_lm', car: 'Prototyp LM (Arbeitstitel)', color: 0x3a3c42, price: 40000, max: 70, acc: 1.27 }, 
+  { id: 'd_sc', kind: 'proto_sc', car: 'Supersportler (Arbeitstitel)', color: 0x3a3c42, price: 36000, max: 69, acc: 1.25 }, // Namen, Preise und Werte sind Platzhalter
 ];
 const PARTS = [
   { k: 'eng', name: 'Motor', info: 'Höchstgeschwindigkeit' }, { k: 'turbo', name: 'Turbo', info: 'Beschleunigung' },
