@@ -1920,7 +1920,10 @@ const LOOK_OPTS = [
 const defLook = (color, kind) => ({ paint: color, accent: 0x18181c, livery: 1, wing: kind === 'coupe' || kind === 'super' ? 2 : kind === 'muscle' ? 1 : 0, rims: 'silber', tint: 1, height: 0 });
 const newEntry = (kind, car, color, max, acc) => ({ kind, car, max, acc, tune: { eng: 0, turbo: 0, nos: 0, tires: 0, susp: 0 }, look: defLook(color, kind) });
 const SAVE = { beaten: 0, owned: ['start'], sel: 'start', money: 0, cars: {}, story: false, seen: {}, sw: {} };
-try { Object.assign(SAVE, JSON.parse(localStorage.getItem('heatline_save') || '{}')); } catch (e) {}
+// Testmodus (Adresse mit ?test): eigener Spielstand, alle Autos in der Garage, viel Geld. Der normale Spielstand bleibt unberührt.
+const TEST = /[?&]test\b/.test(location.search), SAVE_KEY = TEST ? 'heatline_test' : 'heatline_save';
+try { Object.assign(SAVE, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
+if (TEST) { for (const id of [...DEALER.map(d => d.id), ...RIVALS.map(r => 'r' + r.id)]) if (!SAVE.owned.includes(id)) SAVE.owned.push(id); SAVE.money = Math.max(SAVE.money || 0, 999999); }
 // alte Spielstände (Heatlist mit 8 Fahrern) auf 15 umrechnen
 if (SAVE.story && SAVE.hl !== 15) { const pos = [0, 2, 4, 6, 8, 10, 12, 14], b = SAVE.beaten || 0, nb = b >= 8 ? 15 : b ? pos[b - 1] + 1 : 0, sw = {}; if (SAVE.sw && SAVE.sw[b]) sw[nb] = SAVE.sw[b]; SAVE.beaten = nb; SAVE.sw = sw; SAVE.hl = 15; }
 else SAVE.hl = 15;
@@ -1937,7 +1940,7 @@ function entryFor(id) {
   const d = DEALER.find(x => x.id === id); if (d) e = newEntry(d.kind, d.car, d.color, d.max, d.acc);
   if (e) SAVE.cars[id] = e; return e;
 }
-function save() { SAVE.money = G.money; try { localStorage.setItem('heatline_save', JSON.stringify(SAVE)); } catch (e) {} }
+function save() { SAVE.money = G.money; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
 G.money = SAVE.money || 0;
 const statsOf = e => ({ max: e.max * (1 + 0.04 * e.tune.eng * (e.tk ? e.tk.eng : 1)), acc: e.acc * (1 + 0.08 * e.tune.turbo * (e.tk ? e.tk.turbo : 1)), nosK: 1 + 0.3 * e.tune.nos, grip: 1 + 0.07 * e.tune.tires + 0.04 * e.tune.susp, stab: 1 - 0.15 * e.tune.susp });
 const kmh = m => Math.round(m * 3.6 * 1.35);
