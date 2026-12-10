@@ -2460,7 +2460,7 @@ const STORY = {
 let storyQ = null, storyWasRunning = false, storyKey = '', storyLine = 0;
 // Zwischensequenzen: großes Porträt mit Kamerafahrt, Untertitel zum Mitlesen, Stimme per Sprachausgabe.
 // Liegt für eine Zeile ein Videoclip vor (CLIPS['ready8_1'] = 'clips/ready8_1.mp4'), wird stattdessen der Clip abgespielt.
-const CLIPS = {};
+const CLIPS = {intro_2: 'clips/intro_2.mp4'};
 const VOICE = { Rosa: [1.1, 1], Du: [0.75, 0.95], Tarik: [1.15, 1.12], Bea: [1.25, 1.1], Lea: [1.15, 1.02], Okan: [0.9, 1.05], Jonas: [0.65, 0.92], Fenja: [1.3, 1.08],
   Mira: [1.1, 0.98], Bruno: [0.55, 0.88], Emre: [0.85, 1.05], Selin: [1.05, 1], Kaja: [1.0, 0.9], Malik: [0.8, 0.95], Viktor: [0.7, 0.88], Hanna: [0.95, 1], 'Der Graf': [0.6, 0.85] };
 const FEM = new Set(['Rosa', 'Bea', 'Lea', 'Fenja', 'Mira', 'Selin', 'Kaja', 'Hanna']);
