@@ -1265,6 +1265,7 @@ const CAR_KINDS = {
   v12: { name: 'V12-Supersportler', S: [1, 1, 1] },
   proto_lm: { name: 'Langstrecken-Prototyp', S: [1, 1, 1] },
   proto_sc: { name: 'Supersportwagen', S: [1, 1, 1] },
+  proto_wg: { name: 'Sport-Kombi', S: [1, 1, 1] },
 };
 function buildCar(LO, kind = 'coupe') {
   const SED = kind === 'sedan' || kind === 'hatch' || kind === 'suv', RS = LO ? 16 : 48, SUB = LO ? 2 : 4;
@@ -1495,13 +1496,14 @@ function copGeo() {
 }
 // Modell-Autos (aus Meshy erzeugt, als eigene Dateien nachgeladen): Langstreckenrenner „lm“
 const GLB_CARS = { proto_lm: { file: 'cars/lm', light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
-  proto_sc: { file: 'cars/sc', light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] } } };
+  proto_sc: { file: 'cars/sc', light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] }  },
+  proto_wg: { file: 'cars/wg', light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } } };
 const GLB_DATA = {};
 function loadGlbCar(kind) {
   const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
   if (D.p) return D.p;
   const f = GLB_CARS[kind].file;
-  D.p = fetch(f + '.bin').then(r => { if (!r.ok) throw new Error('Modell fehlt'); return r.arrayBuffer(); }).then(buf => {
+  D.p = fetch(f + '.json').then(r => { if (!r.ok) throw new Error('Modell fehlt'); return r.json(); }).then(js => { const s = atob(js.b64), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); const buf = u8.buffer;
     const h = new Uint32Array(buf, 0, 2), nv = h[0], ni = h[1], bb = new Float32Array(buf, 8, 6); let o = 32;
     const al = n => { o += n; o += (4 - o % 4) % 4; };
     const pq = new Int16Array(buf, o, nv * 3); al(nv * 6); const nq = new Int8Array(buf, o, nv * 3); al(nv * 3); const uq = new Uint16Array(buf, o, nv * 2); al(nv * 4); const idx = new Uint32Array(buf, o, ni);
@@ -1898,6 +1900,7 @@ const DEALER = [
   { id: 'd_super', kind: 'super', car: 'Komet SF', color: 0xffc21a, price: 25000, max: 66, acc: 1.2 },
   { id: 'd_v12', kind: 'v12', car: 'Falke V12', color: 0x1f6bff, price: 32000, max: 68, acc: 1.24 },
   { id: 'd_lm', kind: 'proto_lm', car: 'Prototyp LM (Arbeitstitel)', color: 0x3a3c42, price: 40000, max: 70, acc: 1.27 }, 
+  { id: 'd_wg', kind: 'proto_wg', car: 'Sport-Kombi (Arbeitstitel)', color: 0x3a3c42, price: 15000, max: 62, acc: 1.14 },
   { id: 'd_sc', kind: 'proto_sc', car: 'Supersportler (Arbeitstitel)', color: 0x3a3c42, price: 36000, max: 69, acc: 1.25 }, // Namen, Preise und Werte sind Platzhalter
 ];
 const PARTS = [
