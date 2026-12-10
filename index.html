@@ -112,6 +112,14 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
 #story .mb.big{min-width:160px;margin:6px 0}
 #goal{font-size:14px;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px}#goal:empty{display:none}.req{color:#ffc46a;opacity:1!important}
 #menu.wide .box{width:min(1100px,100%)}
+#menu.pzm{background:linear-gradient(90deg,rgba(11,6,24,0) 30%,rgba(11,6,24,.55) 70%),linear-gradient(0deg,rgba(11,6,24,.85) 0,rgba(11,6,24,0) 45%);backdrop-filter:none;padding:0}
+body.pzmode .hud{display:none}
+#menu.pzm .box{width:100%;height:100%;position:relative;text-align:left}
+.pzHead{position:absolute;left:max(22px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));max-width:46vw}
+.pzLogo{font-size:clamp(30px,6vw,52px);margin:0;letter-spacing:2px;font-style:italic;transform:skewX(-6deg);color:#fff;text-shadow:0 0 24px var(--pink),0 0 4px var(--pink)}
+.pzHead #goal{background:rgba(11,6,24,.55);border-left:3px solid var(--pink);border-radius:0 10px 10px 0;margin-top:8px}
+#mOpt .tOptBox{margin:0 auto}
+@media (orientation:portrait){.pCar{width:calc(100% - 32px)}.pzHead{max-width:none;right:16px}}
 .evWrap{display:flex;gap:14px;align-items:stretch;text-align:left}.evL{flex:1.25;min-width:0}.evR{flex:1;min-width:0;display:flex;align-items:center}
 .evHead{display:flex;justify-content:space-between;align-items:center}.evHead h2{margin:0}
 #evRival{display:flex;flex-direction:column;font-size:14px;margin-top:6px}#evRival span{font-size:12px;opacity:.75}
@@ -152,13 +160,26 @@ body.paused .btn,body.paused #pause,body.paused .spd{display:none}
 <button id="pause" aria-label="Menü">☰</button>
 <div id="race"></div>
 <div id="menu"><div class="box">
-  <div id="mMain"><h2>PAUSE</h2><p id="goal"></p>
-    <button class="mb big" id="mResume">Weiter fahren</button>
-    <div class="row"><button class="mb" id="mStreetB">Rennen</button><button class="mb" id="mHeatB">Heatlist</button><button class="mb" id="mGarB">Garage</button></div>
+  <div id="mMain">
+    <div class="pzHead"><h1 class="pzLogo">PAUSE</h1><p id="goal"></p></div>
+    <div class="tCar pCar"><button class="tArr" id="pPrev" aria-label="Vorheriger Punkt">‹</button>
+      <div class="tTrack" id="pTrack">
+        <button class="tItem" data-a="resume"><svg viewBox="0 0 48 48"><path d="M16 9l24 15-24 15z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Weiterfahren</b><small>Zurück auf die Straße</small></button>
+        <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Rundkurs, Blitzer, Zeitjagd</small></button>
+        <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die acht Gefürchtetsten der Stadt</small></button>
+        <button class="tItem" data-a="garage"><svg viewBox="0 0 48 48"><path d="M5 22L24 8l19 14v20H5z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M13 42V28h22v14M13 34h22" stroke="currentColor" stroke-width="3.5"/></svg><b>Garage</b><small>Tuning, Lack, Autohändler</small></button>
+        <button class="tItem" data-a="opts"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>Optionen</b><small>Tageszeit und Grafik</small></button>
+        <button class="tItem" data-a="quit"><svg viewBox="0 0 48 48"><path d="M10 44V6M10 8h26l-5 8 5 8H10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Aufgeben</b><small>Laufendes Rennen abbrechen</small></button>
+        <button class="tItem" data-a="title"><svg viewBox="0 0 48 48"><path d="M6 24L24 8l18 16M11 20v20h26V20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Hauptmenü</b><small>Zurück zum Titelbild</small></button>
+      </div><button class="tArr" id="pNext" aria-label="Nächster Punkt">›</button>
+      <div class="tDots" id="pDots"></div>
+    </div>
+    <div style="display:none"><button id="mResume"></button><button id="mStreetB"></button><button id="mHeatB"></button><button id="mGarB"></button><button id="mQuit"></button></div>
+  </div>
+  <div id="mOpt"><div class="tOptBox"><h2>OPTIONEN</h2>
     <div class="sws"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div>
     <div class="sws" aria-label="Grafik"><span class="lbl" style="align-self:center">Grafik</span><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div>
-    <button class="mb ghost" id="mQuit">Rennen aufgeben</button>
-  </div>
+    <button class="mb big back">Fertig</button></div></div>
   <div id="mHeat"><h2>HEATLIST</h2><p id="hlInfo"></p><div id="hlList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mGar"><h2>GARAGE</h2><div id="garList" class="list"></div>
     <div class="row"><button class="mb" id="mTuneB">Tuning</button><button class="mb" id="mShopB">Autohändler</button><button class="mb ghost back">Zurück</button></div></div>
@@ -2076,10 +2097,10 @@ function newStory() {
 function openMenu() { if (!$('start').style.display || $('start').style.display !== 'none') return; running = false; $('menu').style.display = 'grid'; document.body.classList.add('paused'); $('mQuit').style.display = R.active ? '' : 'none'; showPanel('mMain');
   document.querySelectorAll('.md2').forEach(x => x.classList.toggle('sel', (x.dataset.m === 'day') === DAY));
   document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x.dataset.q === QUAL)); }
-function closeMenus() { $('menu').style.display = 'none'; document.body.classList.remove('paused'); }
+function closeMenus() { document.body.classList.remove('pzmode'); $('menu').style.display = 'none'; document.body.classList.remove('paused'); }
 function resume() { closeMenus(); running = true; last = performance.now(); setTimeout(storyCheck, 600); }
-function showPanel(id) { for (const p of ['mMain', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet']) $(p).style.display = p === id ? 'block' : 'none';
-  $('menu').classList.toggle('side', id === 'mTune' || id === 'mGar' || id === 'mShop'); $('menu').classList.toggle('wide', id === 'mStreet');
+function showPanel(id) { for (const p of ['mMain', 'mHeat', 'mGar', 'mTune', 'mShop', 'mStreet', 'mOpt']) $(p).style.display = p === id ? 'block' : 'none';
+  $('menu').classList.toggle('side', id === 'mTune' || id === 'mGar' || id === 'mShop'); $('menu').classList.toggle('wide', id === 'mStreet'); $('menu').classList.toggle('pzm', id === 'mMain'); document.body.classList.toggle('pzmode', id === 'mMain'); if (id === 'mMain') renderPause();
   if (id === 'mMain') $('goal').innerHTML = goalText(); if (id === 'mStreet') renderStreet(); if (id === 'mHeat') renderHeat(); if (id === 'mGar') renderGarage(); if (id === 'mTune') renderTune(); if (id === 'mShop') renderShop(); }
 function renderHeat() {
   const L = $('hlList'); L.innerHTML = '';
@@ -2486,12 +2507,37 @@ function showcaseCam(now) {
   if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
 }
 // Titelbild: wischbares Karussell (Karriere, Rennen, Heatlist, Garage, Freie Fahrt, Optionen)
-let T_SEL = 0; const T_ITEMS = [...document.querySelectorAll('.tItem')];
-function renderTitle() {
-  const n = T_ITEMS.length;
-  T_ITEMS.forEach((el, k) => { let d = k - T_SEL; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+let T_SEL = 0; const T_ITEMS = [...document.querySelectorAll('#tTrack .tItem')];
+function layoutCar(items, sel, dots) {
+  const n = items.length;
+  items.forEach((el, k) => { let d = k - sel; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
     el.style.transform = `translateX(${d * 125}px) scale(${d ? 0.72 : 1})`; el.style.opacity = Math.abs(d) > 1 ? 0 : d ? 0.55 : 1; el.style.pointerEvents = Math.abs(d) > 1 ? 'none' : ''; el.classList.toggle('on', !d); el.tabIndex = d ? -1 : 0; });
-  $('tDots').innerHTML = T_ITEMS.map((_, k) => `<i class="${k === T_SEL ? 'on' : ''}"></i>`).join('');
+  dots.innerHTML = items.map((_, k) => `<i class="${k === sel ? 'on' : ''}"></i>`).join('');
+}
+function swipeable(track, step) { let sx = null, swiped = false;
+  track.addEventListener('pointerdown', e => { sx = e.clientX; });
+  track.addEventListener('pointerup', e => { swiped = sx != null && Math.abs(e.clientX - sx) > 40; if (swiped) step(e.clientX < sx ? 1 : -1); sx = null; }, true);
+  track.addEventListener('click', e => { if (swiped) { e.stopPropagation(); swiped = false; } }, true); }
+// Pausenmenü: gleiches Karussell wie das Titelbild
+const P_ALL = [...document.querySelectorAll('#pTrack .tItem')]; let P_SEL = 0, P_ITEMS = P_ALL;
+function renderPause() {
+  P_ALL.forEach(el => el.style.display = el.dataset.a === 'quit' && !R.active ? 'none' : '');
+  P_ITEMS = P_ALL.filter(el => el.style.display !== 'none'); P_SEL = Math.min(P_SEL, P_ITEMS.length - 1);
+  layoutCar(P_ITEMS, P_SEL, $('pDots'));
+}
+function pauseStep(d) { P_SEL = (P_SEL + d + P_ITEMS.length) % P_ITEMS.length; renderPause(); }
+function pauseAction(a) {
+  if (a === 'resume') return resume(); if (a === 'opts') return showPanel('mOpt');
+  if (a === 'races') return showPanel('mStreet'); if (a === 'heat') return showPanel('mHeat'); if (a === 'garage') return showPanel('mGar');
+  if (a === 'quit') { endRace(null); return resume(); }
+  if (a === 'title') { if (R.active) endRace(null); closeMenus(); $('start').style.display = ''; document.body.classList.add('title'); T_SEL = 0; renderTitle(); }
+}
+P_ALL.forEach(el => el.addEventListener('click', () => { const k = P_ITEMS.indexOf(el); if (k !== P_SEL) { P_SEL = k; renderPause(); } else pauseAction(el.dataset.a); }));
+$('pPrev').addEventListener('click', () => pauseStep(-1)); $('pNext').addEventListener('click', () => pauseStep(1)); swipeable($('pTrack'), pauseStep);
+addEventListener('keydown', e => { if ($('mMain').style.display !== 'block' || $('menu').style.display !== 'grid') return;
+  if (e.code === 'ArrowRight') pauseStep(1); if (e.code === 'ArrowLeft') pauseStep(-1); if (e.code === 'Enter') pauseAction(P_ITEMS[P_SEL].dataset.a); });
+function renderTitle() {
+  layoutCar(T_ITEMS, T_SEL, $('tDots'));
   const e = SAVE.story ? entryFor(SAVE.sel) : null;
   $('tCareer').textContent = !SAVE.story ? 'Neu: frisch aus der Haft, mit einer Schrottkarre' : SAVE.beaten >= 8 ? 'Du bist die Nummer 1' : `Weiter: Platz ${8 - SAVE.beaten} jagen`;
   $('tStat').innerHTML = SAVE.story ? `<b>${G.money} $</b> · ${e ? e.car : ''}<br>Heatlist: ${SAVE.beaten}/8 besiegt` : 'Neue Karriere: Tippe auf <b>Karriere</b>';
@@ -2511,9 +2557,7 @@ $('go').addEventListener('click', () => goPlay(false)); $('goNew').addEventListe
 document.body.classList.add('title'); renderTitle(); document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x.dataset.q === QUAL));
 T_ITEMS.forEach((el, k) => el.addEventListener('click', () => { if (k !== T_SEL) { T_SEL = k; renderTitle(); } else titleAction(el.dataset.a); }));
 $('tPrev').addEventListener('click', () => titleStep(-1)); $('tNext').addEventListener('click', () => titleStep(1)); $('tOptClose').addEventListener('click', () => $('tOpts').classList.remove('open'));
-{ let sx = null; const tt = $('tTrack'); tt.addEventListener('pointerdown', e => { sx = e.clientX; });
-  let swiped = false; tt.addEventListener('pointerup', e => { swiped = sx != null && Math.abs(e.clientX - sx) > 40; if (swiped) titleStep(e.clientX < sx ? 1 : -1); sx = null; }, true);
-  tt.addEventListener('click', e => { if (swiped) { e.stopPropagation(); swiped = false; } }, true); }
+swipeable($('tTrack'), titleStep);
 addEventListener('keydown', e => { if (!document.body.classList.contains('title') || $('tOpts').classList.contains('open')) return;
   if (e.code === 'ArrowRight') titleStep(1); if (e.code === 'ArrowLeft') titleStep(-1); if (e.code === 'Enter') titleAction(T_ITEMS[T_SEL].dataset.a); });
 $('stNext').addEventListener('click', storyNext); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
@@ -2551,7 +2595,7 @@ function frame(now) {
     c.rx = c.ix + (c.x - c.ix) * al; c.rz = c.iz + (c.z - c.iz) * al; c.rh = c.ih + Math.atan2(Math.sin(c.h - c.ih), Math.cos(c.h - c.ih)) * al; }
   syncMesh(player); police.forEach(syncMesh); if (R.active && R.rival) { syncMesh(R.rival); if (R.rival.drift) carEffects(R.rival, dt); } updateCopLights(); updateParts(dt);
   if (rain.visible) updateRain(dt);
-  if (running) updateCamera(dt); else if (document.body.classList.contains('title')) showcaseCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
+  if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm')) showcaseCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
   hud();
   if (composer) {
     grade.uniforms.speed.value = Math.min(1, Math.abs(player.speed) / 60); grade.uniforms.time.value = now / 1000 % 100;
