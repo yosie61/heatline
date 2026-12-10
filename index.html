@@ -185,6 +185,25 @@ body.paused .hud{display:none}
 @media (max-height:440px){.evInfo .opp .fc{display:none!important}#evRival .fc{width:34px}}
 #story .mb.big{background:rgba(255,176,46,.15);color:#ffb02e;border:2px solid #ffb02e;box-shadow:0 0 18px rgba(255,176,46,.45);border-radius:14px}
 img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.35)}
+#stSkip,#stMute{display:none;position:absolute;top:max(4px,env(safe-area-inset-top));max-height:calc(9vh - 6px);min-height:28px;line-height:1;z-index:2;border:2px solid rgba(255,255,255,.3);background:rgba(11,6,24,.6);color:#fff;border-radius:10px;font:600 13px "Chakra Petch",sans-serif;padding:4px 12px;cursor:pointer}
+#stSkip{right:max(16px,env(safe-area-inset-right))}#stMute{left:max(16px,env(safe-area-inset-left));font-size:15px;padding:4px 10px}
+#story.cine{place-items:center;background:radial-gradient(ellipse at 30% 45%,rgba(40,10,60,.55),rgba(5,2,12,.96) 70%);padding:12vh 5vw}
+#story.cine::before,#story.cine::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#000;animation:bars .5s ease-out}
+#story.cine::before{top:0}#story.cine::after{bottom:0}@keyframes bars{from{height:0}}
+#story.cine #stSkip,#story.cine #stMute{display:block}
+#story.cine .sbox{width:min(1040px,100%);align-items:center;gap:clamp(16px,4vw,44px)}
+#story.cine #stFace{width:clamp(150px,30vw,320px);height:auto;border-radius:18px;overflow:hidden;box-shadow:0 0 40px rgba(255,63,164,.35),0 0 0 2px rgba(255,255,255,.25);filter:none}
+#story.cine #stFace img,#story.cine #stFace svg{animation:kbz 16s ease-in-out infinite alternate;border:0;border-radius:0}
+@keyframes kbz{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2%,-3%)}}
+#story.cine #stFace.talk{animation:talk .17s ease-in-out infinite alternate}@keyframes talk{to{transform:translateY(-1.5px) scale(1.006)}}
+#story.cine #stWho{font-size:clamp(18px,3vw,28px);background:none;color:#fff;padding:0;font-style:italic;transform:skewX(-6deg);text-shadow:0 0 18px var(--pink),0 0 3px var(--pink)}
+#story.cine #stTxt{font-size:clamp(18px,2.8vw,26px);min-height:3.2em}
+.stTop{display:flex;align-items:center;gap:12px}
+#stWave{display:none;gap:3px;align-items:center;height:22px}#stWave i{width:4px;height:6px;border-radius:2px;background:#ffb02e;box-shadow:0 0 6px #ffb02e}
+#story.cine #stWave{display:flex;opacity:.25}#story.cine #stWave.on{opacity:1}#stWave.on i{animation:wv .5s ease-in-out infinite alternate}
+#stWave.on i:nth-child(2){animation-delay:-.1s}#stWave.on i:nth-child(3){animation-delay:-.3s}#stWave.on i:nth-child(4){animation-delay:-.2s}#stWave.on i:nth-child(5){animation-delay:-.4s}
+@keyframes wv{from{height:4px}to{height:22px}}
+#stFace video{display:block;width:100%;height:auto}
 .gTiles{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
 .gTile{width:118px;border:0;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 15px "Chakra Petch",sans-serif;padding:0}
 .gTile svg{width:46px;height:46px;padding:12px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(11,6,24,.55);box-sizing:content-box;transition:all .15s}
@@ -253,7 +272,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   </div></div>
   <div id="mShop"><h2>AUTOHÄNDLER</h2><p id="shopMoney"></p><div id="shopList" class="list"></div><button class="mb ghost" id="shopBack">Zur Garage</button></div>
 </div></div>
-<div id="story"><div class="sbox"><div id="stFace"></div><div class="sCol"><div id="stWho"></div><p id="stTxt"></p><button class="mb big" id="stNext">Weiter</button></div></div></div>
+<div id="story"><button id="stSkip">Szene überspringen ›</button><button id="stMute" aria-label="Stimmen an oder aus">🔊</button><div class="sbox"><div id="stFace"></div><div class="sCol"><div class="stTop"><div id="stWho"></div><div id="stWave"><i></i><i></i><i></i><i></i><i></i></div></div><p id="stTxt"></p><button class="mb big" id="stNext">Weiter</button></div></div></div>
 <div id="rotHint">Für mehr Sicht: Handy quer halten und Vollbild antippen</div>
 <div id="err" style="display:none;position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9;max-width:90vw;background:rgba(20,0,10,.9);color:#ff9090;padding:12px 16px;border-radius:10px;font-size:14px;text-align:center"></div>
 <div class="btn" id="bL" data-k="left"><svg viewBox="0 0 10 10"><path d="M7 1 2 5l5 4z" fill="#fff"/></svg></div>
@@ -2385,53 +2404,95 @@ const STORY = {
     ['Rosa', 'Da bist du ja. Die Stadt hat sich verändert, die Heatlist nicht. Der Graf steht immer noch ganz oben.'],
     ['Du', 'Der Graf hat mich damals stehen lassen, als die Polizei kam. Er ist abgehauen, ich hab gesessen. Ich hol mir zurück, was mir gehört.'],
     ['Rosa', 'Mit leeren Taschen? Ich hab dir was besorgt. Die Kröte. Rostig, laut, aber sie fährt.'],
-    ['Rosa', 'Fahr kleine Rennen für Geld (☰ → Rennen). In meiner Werkstatt (☰ → Garage → Tuning) bauen wir die Kiste auf.'],
+    ['Rosa', 'Hör zu, so läuft das. Du fährst Straßenrennen für Geld. Im Menü unter Rennen, oder du lässt dich mit dem Navi zu den Leuchtsäulen in der Stadt führen.'],
+    ['Rosa', 'Mit dem Geld kommst du in meine Werkstatt. Motor, Turbo, Nitro. Ohne Tuning hast du gegen die Heatlist keine Chance.'],
+    ['Rosa', 'Und lass dich nicht von der Polizei erwischen. Jede Festnahme kostet dich dreihundert Dollar.'],
     ['Rosa', 'Wenn du dich qualifiziert hast und die Kröte schnell genug ist, forderst du Tarik heraus. Nummer 15. Dann arbeitest du dich nach oben.']],
   firstWin: [['Rosa', 'Nicht schlecht für eine Rostlaube. Steck das Geld in Motor und Turbo, sonst lacht dich Tarik aus.']],
   slow: [['Rosa', 'Die Quali hast du. Aber mit dieser Kiste hängen sie dich auf der Geraden ab. Rüste in der Garage auf, dann darfst du ran.']],
-  ready8: [['Tarik', 'Du bist der Typ aus dem Knast? In der grünen Rostbüchse? Na komm, das wird schnell gehen.']],
+  ready8: [['Tarik', 'Du bist der Typ aus dem Knast? In der grünen Rostbüchse? Ich hab in der Zeit, in der du gesessen hast, jede Kurve dieser Stadt gelernt.'], ['Tarik', 'Komm schon. Das wird kurz und peinlich. Für dich.']],
+  near8: [['Tarik', 'Ein Sieg noch, und du darfst gegen mich ran? Ich zitter schon. Nicht.']],
   beat8: [['Tarik', 'Okay … okay. Nimm den Funke R. Aber Kobalt wird dich nicht so nett behandeln.'], ['Rosa', 'Einer weg, vierzehn noch. Für jeden nächsten Gegner brauchst du wieder zwei Siege in Straßenrennen.']],
-  ready7: [['Lea', 'Ich hab gehört, du fährst wieder. Hoffentlich hast du im Knast nicht verlernt, wie man bremst.']],
+  ready7: [['Lea', 'Ich hab gehört, du fährst wieder. Hoffentlich hast du im Knast nicht verlernt, wie man bremst.'], ['Lea', 'Ich bremse nämlich nie. Ich warte nur, bis du es tust.']],
+  near7: [['Lea', 'Du kommst näher. Ich hab deine letzten Rennen gesehen. Du lenkst zu spät ein.']],
   beat7: [['Lea', 'Respekt. Okan und Jonas werden nicht so leicht. Der fährt nur geradeaus, aber das richtig schnell.']],
-  ready6: [['Jonas', 'Acht Zylinder gegen deinen Schrott. Ich freu mich drauf.']],
+  ready6: [['Jonas', 'Acht Zylinder gegen deinen Schrott. Ich hab Autos verschrottet, die mehr wert waren als deins.'], ['Jonas', 'Wenn du neben mir auftauchst, drück ich dich in die Leitplanke. Nichts Persönliches.']],
+  near6: [['Jonas', 'Die Leute sagen, du willst zu mir. Ich hoffe, du hast eine gute Versicherung.']],
   beat6: [['Rosa', 'Die Leute reden über dich. Der Graf hat deinen Namen schon gehört, glaub mir.']],
-  ready5: [['Mira', 'Du bist jetzt also das Gesprächsthema der Stadt. Mal sehen, ob du auch durch die Kurven kommst.']],
+  ready5: [['Mira', 'Du bist jetzt also das Gesprächsthema der Stadt. Wie süß.'], ['Mira', 'Heute Nacht reden sie über was anderes. Darüber, wie ich dich vorgeführt habe.']],
+  near5: [['Mira', 'Ein Sieg fehlt dir noch. Genieß ihn. Es wird dein letzter für eine Weile.']],
   beat5: [['Mira', 'Gut gefahren. Pass auf Emre auf, der fährt dir ins Heck, wenn du ihn lässt.']],
-  ready4: [['Emre', 'Die halbe Heatlist geschafft und schon so wichtig? Ich hol dich zurück auf den Boden.']],
+  ready4: [['Emre', 'Die halbe Heatlist geschafft und schon so wichtig? Ich hol dich zurück auf den Boden.'], ['Emre', 'Ich fahr dir ins Heck, bis dein Kofferraum auf dem Rücksitz liegt.']],
+  near4: [['Emre', 'Ich hab deinen Namen auf meine Motorhaube geschrieben. Damit ich weiß, wen ich gleich überhole.']],
   beat4: [['Rosa', 'Noch sechs. Selin, Kaja, Malik, Viktor, Hanna und dann er. Bleib ruhig.']],
-  ready3: [['Kaja', 'Kalt bleiben gewinnt Rennen. Zeig mir, dass du das kannst.']],
+  ready3: [['Kaja', 'Kalt bleiben gewinnt Rennen. Ich hab noch nie geschwitzt. Nicht ein einziges Mal.'], ['Kaja', 'Deine Hände zittern schon. Ich seh das von hier.']],
+  near3: [['Kaja', 'Du bist fast da. Ich hoffe, du hast warme Sachen dabei. Bei mir wird es kalt.']],
   beat3: [['Kaja', 'Viktor hat damals mit dem Grafen gefahren. Frag ihn mal, wer die Polizei gerufen hat.']],
-  ready2: [['Viktor', 'Du willst die alte Geschichte wissen? Schlag mich, dann erzähl ich sie dir.']],
+  ready2: [['Viktor', 'Du willst die alte Geschichte wissen? Ich kenne sie. Jedes Detail.'], ['Viktor', 'Schlag mich, dann erzähl ich sie dir. Aber du schlägst mich nicht.']],
+  near2: [['Viktor', 'Du willst die Wahrheit? Komm her und hol sie dir. Wenn du dich traust.']],
   beat2: [['Viktor', 'Der Graf hat die Polizei selbst gerufen. Du warst ihm zu schnell geworden. So einfach war das.'], ['Du', 'Dann wird es Zeit, dass er mich wieder sieht.']],
-  readyn14: [['Bea', 'Bordstein nennen sie mich, weil ich keinen auslasse. Deine Felgen tun mir jetzt schon leid.']],
+  readyn14: [['Bea', 'Bordstein nennen sie mich, weil ich keinen auslasse. Weder Kanten noch Gegner.'], ['Bea', 'Deine Felgen tun mir jetzt schon leid. Du dir hoffentlich auch.']],
+  nearn14: [['Bea', 'Ich hab gehört, du willst zu mir. Ich hab schon einen Platz an der Bordsteinkante für dich reserviert.']],
   beatn14: [['Bea', 'Na gut, fahren kannst du. Lea wartet schon auf dich.']],
-  readyn12: [['Okan', 'Mein Turbo pfeift lauter als deine ganze Karre.']],
+  readyn12: [['Okan', 'Hörst du das Pfeifen? Das ist mein Turbo. Das letzte, was du von mir hörst, bevor ich weg bin.'], ['Okan', 'Mach dir keine Sorgen, ich warte im Ziel auf dich. Mit Tee.']],
+  nearn12: [['Okan', 'Noch ein Rennen, dann bist du dran. Ich hab meinen Lader extra für dich hochgedreht.']],
   beatn12: [['Okan', 'Der Lader hat versagt, nicht ich. Merk dir das.']],
-  readyn10: [['Fenja', 'Ich hab Funken unterm Auto und keine Angst vor Kurven. Und du?']],
+  readyn10: [['Fenja', 'Ich hab Funken unterm Auto und keine Angst vor Kurven. Und du?'], ['Fenja', 'Ich seh es in deinen Augen. Du hast Angst. Gut so.']],
+  nearn10: [['Fenja', 'Fast qualifiziert? Schön. Ich mag es, wenn sie sich Hoffnung machen.']],
   beatn10: [['Fenja', 'Saubere Linie. Mira wird dich trotzdem auseinandernehmen.']],
-  readyn8: [['Bruno', 'Mein Wagen wiegt zwei Tonnen. Geh mir einfach aus dem Weg.']],
+  readyn8: [['Bruno', 'Mein Wagen wiegt zwei Tonnen. Deiner wiegt nach dem Rennen gar nichts mehr.'], ['Bruno', 'Geh mir aus dem Weg. Oder ich gehe durch dich durch.']],
+  nearn8: [['Bruno', 'Du kommst? Gut. Ich hab lange nichts mehr plattgefahren.']],
   beatn8: [['Bruno', 'Auf der Geraden hätte ich dich gehabt. Nächstes Mal.']],
-  readyn6: [['Selin', 'Seitenwind kommt immer dann, wenn du nicht damit rechnest.']],
+  readyn6: [['Selin', 'Seitenwind kommt immer dann, wenn du nicht damit rechnest.'], ['Selin', 'Du wirst mich nicht kommen sehen. Nur gehen.']],
+  nearn6: [['Selin', 'Du fährst wie jemand, der was beweisen muss. Solche Fahrer machen Fehler.']],
   beatn6: [['Selin', 'Kaja ist kälter als ich. Viel Glück.']],
-  readyn4: [['Malik', 'Ich zieh die Gegner an wie ein Magnet und lass sie dann hinter mir hängen.']],
+  readyn4: [['Malik', 'Ich zieh die Gegner an wie ein Magnet. Und dann lass ich sie hängen.'], ['Malik', 'Nimm es nicht persönlich. Du bist nur der nächste auf einer langen Liste.']],
+  nearn4: [['Malik', 'Ich beobachte dich schon eine Weile. Du hast eine Schwäche. Ich weiß jetzt welche.']],
   beatn4: [['Malik', 'Viktor weiß mehr über damals, als er zugibt. Frag ihn.']],
-  readyn2: [['Hanna', 'Ich bin die Letzte vor dem Grafen. Durch mich kommst du nicht.']],
+  readyn2: [['Hanna', 'Ich bin die Letzte vor dem Grafen. Und ich bin der Grund, warum keiner bis zu ihm kommt.'], ['Hanna', 'Dreh um, solange du noch fahren kannst.']],
+  nearn2: [['Hanna', 'Der Graf hat mir gesagt, ich soll dich aufhalten. Ich mache immer, was er sagt.']],
   beatn2: [['Hanna', 'Geh. Er wartet schon auf dich.'], ['Rosa', 'Nur noch einer. Der Graf.']],
-  ready1: [['Der Graf', 'Fünf Jahre, und du kommst zurück, als wäre nichts gewesen. Gut. Ein letztes Rennen, dann verschwindest du wieder.']],
+  ready1: [['Der Graf', 'Fünf Jahre. Und du kommst zurück, als wäre nichts gewesen. Bewundernswert. Und dumm.'], ['Der Graf', 'Ein letztes Rennen. Dann verschwindest du wieder. Diesmal für immer.']],
+  near1: [['Der Graf', 'Ich hab dich damals schon einmal verschwinden lassen. Glaubst du wirklich, ich kann das nicht noch mal?']],
   beat1: [['Der Graf', '…'], ['Rosa', 'Das war’s. Du bist die Nummer 1. Die ganze Stadt hat es gesehen.'], ['Du', 'Fünf Jahre gegen ein Rennen. Jetzt sind wir quitt.'],
     ['', 'Ende der Geschichte. Du kannst weiter frei fahren, Rennen gewinnen und deine Autos tunen.']],
 };
-let storyQ = null, storyWasRunning = false;
+let storyQ = null, storyWasRunning = false, storyKey = '', storyLine = 0;
+// Zwischensequenzen: großes Porträt mit Kamerafahrt, Untertitel zum Mitlesen, Stimme per Sprachausgabe.
+// Liegt für eine Zeile ein Videoclip vor (CLIPS['ready8_1'] = 'clips/ready8_1.mp4'), wird stattdessen der Clip abgespielt.
+const CLIPS = {};
+const VOICE = { Rosa: [1.1, 1], Du: [0.75, 0.95], Tarik: [1.15, 1.12], Bea: [1.25, 1.1], Lea: [1.15, 1.02], Okan: [0.9, 1.05], Jonas: [0.65, 0.92], Fenja: [1.3, 1.08],
+  Mira: [1.1, 0.98], Bruno: [0.55, 0.88], Emre: [0.85, 1.05], Selin: [1.05, 1], Kaja: [1.0, 0.9], Malik: [0.8, 0.95], Viktor: [0.7, 0.88], Hanna: [0.95, 1], 'Der Graf': [0.6, 0.85] };
+const FEM = new Set(['Rosa', 'Bea', 'Lea', 'Fenja', 'Mira', 'Selin', 'Kaja', 'Hanna']);
+let deVoices = [];
+function loadVoices() { try { deVoices = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)); } catch (e) {} }
+try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+function voiceFor(who) { if (!deVoices.length) return null; const f = deVoices.filter(v => /anna|petra|helena|katja|marlene|vicki|female|frau|google deutsch/i.test(v.name)), m = deVoices.filter(v => /markus|yannick|hans|stefan|conrad|male|mann/i.test(v.name));
+  return (FEM.has(who) ? f[0] : m[0]) || deVoices[0]; }
+function sayLine(who, txt, done) {
+  try { speechSynthesis.cancel(); } catch (e) {}
+  if (SAVE.mute || !window.speechSynthesis || !who) { done && setTimeout(done, 300); return; }
+  const u = new SpeechSynthesisUtterance(txt), [pi, ra] = VOICE[who] || [1, 1]; u.lang = 'de-DE'; u.pitch = pi; u.rate = ra; const v = voiceFor(who); if (v) u.voice = v;
+  u.onstart = () => { $('stFace').classList.add('talk'); $('stWave').classList.add('on'); };
+  u.onend = u.onerror = () => { $('stFace').classList.remove('talk'); $('stWave').classList.remove('on'); done && done(); };
+  try { speechSynthesis.speak(u); } catch (e) { done && done(); }
+}
+function typeText(txt) { const el = $('stTxt'); clearInterval(typeText.t); let i = 0; el.textContent = ''; typeText.full = txt;
+  typeText.t = setInterval(() => { i += 2; el.textContent = txt.slice(0, i); if (i >= txt.length) { clearInterval(typeText.t); typeText.t = 0; } }, 28); }
+function storyStop() { try { speechSynthesis.cancel(); } catch (e) {} clearInterval(typeText.t); const v = $('stFace').querySelector('video'); if (v) v.pause(); $('stFace').classList.remove('talk'); $('stWave').classList.remove('on'); }
 function story(key, force) {
   if (!SAVE.story || !STORY[key] || (SAVE.seen[key] && !force)) return false;
-  SAVE.seen[key] = 1; save(); storyQ = STORY[key].slice(); storyWasRunning = running && !R.active; running = false;
+  SAVE.seen[key] = 1; save(); storyQ = STORY[key].slice(); storyKey = key; storyLine = 0; $('story').classList.toggle('cine', /^(intro|near|ready|beat)/.test(key)); $('stMute').textContent = SAVE.mute ? '🔇' : '🔊'; storyWasRunning = running && !R.active; running = false;
   $('story').style.display = 'grid'; document.body.classList.add('paused'); storyNext(); return true;
 }
 function storyNext() {
+  storyStop();
   if (!storyQ || !storyQ.length) { $('story').style.display = 'none'; storyQ = null;
     if ($('menu').style.display !== 'grid') { document.body.classList.remove('paused'); running = true; last = performance.now(); }
     setTimeout(storyCheck, 300); return; }
-  const [who, txt] = storyQ.shift(); $('stWho').textContent = who; $('stWho').style.display = who ? '' : 'none'; const fk = who && (FACES[who] ? who : FACES[who.split(' ')[0]] ? who.split(' ')[0] : null); $('stFace').innerHTML = fk ? faceSvg(fk, 'st') : ''; $('stFace').style.display = fk ? '' : 'none'; $('stTxt').textContent = txt;
+  const [who, txt] = storyQ.shift(); $('stWho').textContent = who; $('stWho').style.display = who ? '' : 'none'; const fk = who && (FACES[who] ? who : FACES[who.split(' ')[0]] ? who.split(' ')[0] : null); storyLine++; const clip = CLIPS[storyKey + '_' + storyLine];
+  $('stFace').innerHTML = clip ? `<video src="${clip}" playsinline autoplay></video>` : fk ? faceSvg(fk, 'st') : ''; $('stFace').style.display = clip || fk ? '' : 'none';
+  if ($('story').classList.contains('cine')) { typeText(txt); if (clip) { const v = $('stFace').querySelector('video'); v.muted = !!SAVE.mute; v.play().catch(() => {}); } else sayLine(who === 'Du' ? 'Du' : fk, txt); } else $('stTxt').textContent = txt;
   $('stTxt').classList.toggle('narr', !who);
 }
 // prüft nach Rennen, Tuning oder Kauf, ob ein Story-Ereignis fällig ist
@@ -2440,6 +2501,7 @@ function storyCheck() {
   const q = qualOf();
   if (q.wins >= 1 && story('firstWin')) return;
   if (q.wins >= QUAL_N && !q.fast && story('slow')) return;
+  if (!q.ready && q.wins >= QUAL_N - 1 && story('near' + q.rv.id)) return;
   if (q.ready && story('ready' + q.rv.id)) { flash(q.rv.name + ' wartet: ☰ → Heatlist'); return; }
 }
 function newStory() {
@@ -2918,7 +2980,9 @@ $('tPrev').addEventListener('click', () => titleStep(-1)); $('tNext').addEventLi
 swipeable($('tTrack'), titleStep);
 addEventListener('keydown', e => { if (!document.body.classList.contains('title') || $('tOpts').classList.contains('open')) return;
   if (e.code === 'ArrowRight') titleStep(1); if (e.code === 'ArrowLeft') titleStep(-1); if (e.code === 'Enter') titleAction(T_ITEMS[T_SEL].dataset.a); });
-$('stNext').addEventListener('click', storyNext); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
+$('stNext').addEventListener('click', () => { if (typeText.t) { clearInterval(typeText.t); typeText.t = 0; $('stTxt').textContent = typeText.full; return; } storyNext(); });
+$('stSkip').addEventListener('click', () => { storyQ = []; storyNext(); });
+$('stMute').addEventListener('click', () => { SAVE.mute = !SAVE.mute; save(); $('stMute').textContent = SAVE.mute ? '🔇' : '🔊'; if (SAVE.mute) storyStop(); }); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
 $('navOff').addEventListener('click', () => { setNav(null); renderNav(); });
 $('evPrev').addEventListener('click', () => evPage(-1)); $('evNext').addEventListener('click', () => evPage(1));
 { let sx = null; const gw = document.querySelector('.evGridWrap');
