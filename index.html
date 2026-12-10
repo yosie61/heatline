@@ -87,6 +87,10 @@ body.title .hud,body.title .btn,body.title #pause,body.title #rotHint{display:no
 #guide{display:none;z-index:6;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);align-items:center;gap:10px;padding:6px 16px 6px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(8,22,34,.82),rgba(8,22,34,.62));border:1px solid rgba(63,224,255,.45);color:#3fe0ff;text-shadow:0 0 8px rgba(63,224,255,.8);pointer-events:none;font-family:"Chakra Petch",sans-serif}
 #guide svg{width:44px;height:44px;filter:drop-shadow(0 0 6px rgba(63,224,255,.9))}#guide b{display:block;font-size:24px;line-height:1}#guide small{font-size:12px;opacity:.85;color:#bff4ff}
 #guide.near{color:#ffb02e;border-color:rgba(255,176,46,.6);text-shadow:0 0 8px rgba(255,176,46,.8)}#guide.near svg{filter:drop-shadow(0 0 6px rgba(255,176,46,.9))}
+#guide #gBar{display:block;width:150px;height:5px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#guide #gFill{display:block;height:100%;width:0;background:currentColor;box-shadow:0 0 8px currentColor;border-radius:3px}
+#guide.brake{color:#ff3b4e;border-color:rgba(255,59,78,.8);text-shadow:0 0 10px rgba(255,59,78,.9);animation:gBlink .35s steps(2) infinite}#guide.brake svg{filter:drop-shadow(0 0 8px rgba(255,59,78,1))}
+#guide.now{color:#3dff8a;border-color:rgba(61,255,138,.9);text-shadow:0 0 10px rgba(61,255,138,.9);transform:translateX(-50%) scale(1.18);transition:transform .12s}#guide.now svg{filter:drop-shadow(0 0 8px rgba(61,255,138,1))}
+@keyframes gBlink{50%{background:rgba(120,0,15,.75)}}
 body.paused #guide{display:none!important}
 #menu{display:none;position:fixed;inset:0;place-items:center;background:rgba(8,4,18,.72);backdrop-filter:blur(4px);z-index:6;padding:16px;overflow:auto}
 #menu .box{width:min(560px,100%);text-align:center}
@@ -163,7 +167,7 @@ body.pzmode .hud{display:none}
 <div id="msg"></div>
 <button id="pause" aria-label="Menü">☰</button>
 <div id="race"></div>
-<div id="guide"><svg viewBox="0 0 48 48" id="gArrow"><path id="gPath" d="" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="gDist"></b><small id="gText"></small></div></div>
+<div id="guide"><svg viewBox="0 0 48 48" id="gArrow"><path id="gPath" d="" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="gDist"></b><small id="gText"></small><i id="gBar"><i id="gFill"></i></i></div></div>
 <div id="menu"><div class="box">
   <div id="mMain">
     <div class="pzHead"><h1 class="pzLogo">PAUSE</h1><p id="goal"></p></div>
@@ -1900,32 +1904,79 @@ const guideArrow = new THREE.Group(); guideArrow.visible = false; scene.add(guid
 { const sh = new THREE.Shape(); sh.moveTo(0, -1.3); sh.lineTo(0.9, 0.2); sh.lineTo(0.35, 0.2); sh.lineTo(0.35, 1.1); sh.lineTo(-0.35, 1.1); sh.lineTo(-0.35, 0.2); sh.lineTo(-0.9, 0.2); sh.closePath();
   const geo = new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2).scale(1.5, 1, 1.5), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.4, 1.8), transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
   for (let k = 0; k < 3; k++) { const a = new THREE.Mesh(geo, k ? m.clone() : m); a.position.z = -k * 3.6; a.position.y = 0.4 + k * 0.5; a.rotation.x = 0.75; a.scale.setScalar(1 - k * 0.15); a.renderOrder = 3; guideArrow.add(a); } guideArrow.userData.m = guideArrow.children.map(c => c.material); }
+// Abbiege-Marker an der Kurve: Leuchttafel mit Winkelpfeilen hinter der Kreuzung und Pfeilspur auf der Straße
+const turnMark = new THREE.Group(); turnMark.visible = false; scene.add(turnMark);
+{ const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(10,10,14,.85)'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(3, 3, 506, 122);
+  g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const x = 40 + i * 120; g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 40, 18); g.lineTo(x + 86, 64); g.lineTo(x + 40, 110); g.lineTo(x, 110); g.lineTo(x + 46, 64); g.closePath(); g.fill(); }
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, side: THREE.DoubleSide }));
+  board.position.y = 2.8; turnMark.add(board); turnMark.userData.board = board;
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.3, 0.25), new THREE.MeshBasicMaterial({ color: 0x222228 })); post.position.y = 0.85; post.scale.y = 0.75; turnMark.add(post);
+  const sh = new THREE.Shape(); sh.moveTo(0, 1.1); sh.lineTo(1.3, -0.3); sh.lineTo(0.8, -0.3); sh.lineTo(0, 0.5); sh.lineTo(-0.8, -0.3); sh.lineTo(-1.3, -0.3); sh.closePath();
+  const cg = new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2); turnMark.userData.trail = [];
+  for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); c.renderOrder = 3; scene.add(c); c.visible = false; turnMark.userData.trail.push(c); } }
+function placeTurnMark(a, b, c, kind, col, now) {
+  const L1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, L2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1;
+  const d1x = (b[0] - a[0]) / L1, d1z = (b[1] - a[1]) / L1, d2x = (c[0] - b[0]) / L2, d2z = (c[1] - b[1]) / L2;
+  turnMark.visible = true; turnMark.position.set(b[0] + d1x * 7, 0, b[1] + d1z * 7); turnMark.rotation.y = Math.atan2(-d1x, -d1z);
+  const bd = turnMark.userData.board; bd.scale.x = kind === 'left' ? -1 : 1; bd.material.color.setRGB(...col);
+  // Pfeilspur entlang der Kurvenlinie (Bezier von 12 m davor über die Kreuzung bis 12 m danach)
+  const p0 = [b[0] - d1x * 12, b[1] - d1z * 12], p2 = [b[0] + d2x * 12, b[1] + d2z * 12];
+  turnMark.userData.trail.forEach((m, i) => { const t = i / 8, u = 1 - t;
+    const x = u * u * p0[0] + 2 * u * t * b[0] + t * t * p2[0], z = u * u * p0[1] + 2 * u * t * b[1] + t * t * p2[1];
+    const tx = 2 * u * (b[0] - p0[0]) + 2 * t * (p2[0] - b[0]), tz = 2 * u * (b[1] - p0[1]) + 2 * t * (p2[1] - b[1]);
+    m.visible = true; m.position.set(x, 0.32, z); m.rotation.y = Math.atan2(-tx, -tz);
+    const wave = 0.5 + 0.5 * Math.sin(now / 90 - i * 0.9); m.material.color.setRGB(...col); m.material.opacity = 0.35 + 0.6 * wave; });
+}
+function hideTurnMark() { turnMark.visible = false; turnMark.userData.trail.forEach(m => m.visible = false); }
 function updateGuide(now) {
-  const show = R.active && running && R.count <= 0; $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = show; if (!show) return;
+  const show = R.active && running && R.count <= 0; $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = show; if (!show) { hideTurnMark(); R.hold = null; return; }
   const N = R.route, loop = R.laps > 1, n = N.length;
   if (R.ni == null) R.ni = 1;
-  // nächsten Routenknoten bestimmen (fortschreiten, sobald nah dran)
   for (let t = 0; t < 3; t++) { const [x, z] = N[R.ni % n]; if (Math.hypot(player.x - x, player.z - z) < 15 && (loop || R.ni < n - 1)) R.ni++; else break; }
   const at = k => N[loop ? ((k % (n - 1)) + (n - 1)) % (n - 1) : Math.min(k, n - 1)];
-  let dist = Math.hypot(at(R.ni)[0] - player.x, at(R.ni)[1] - player.z), kind = 'straight';
-  const finishLeft = !loop || R.pi >= R.cps.length - 3;
+  let dist = Math.hypot(at(R.ni)[0] - player.x, at(R.ni)[1] - player.z), kind = 'straight', ta = null, tb = null, tc = null;
   for (let k = R.ni; k < R.ni + 12; k++) {
     if (!loop && k >= n - 1) { kind = 'finish'; break; }
     const a = at(k - 1), b = at(k), c = at(k + 1), d1x = b[0] - a[0], d1z = b[1] - a[1], d2x = c[0] - b[0], d2z = c[1] - b[1];
-    const cr = d1x * d2z - d1z * d2x; if (Math.abs(cr) > 1) { kind = cr > 0 ? 'right' : 'left'; break; }
+    const cr = d1x * d2z - d1z * d2x; if (Math.abs(cr) > 1) { kind = cr > 0 ? 'right' : 'left'; ta = a; tb = b; tc = c; break; }
     dist += Math.hypot(c[0] - b[0], c[1] - b[1]);
   }
-  // auf dem letzten Stück: Entfernung bis zum Ziel
   if (kind === 'finish') { const e = N[n - 1]; dist = Math.hypot(e[0] - player.x, e[1] - player.z); }
-  const m = Math.round(dist * 1.35 / 10) * 10;
-  $('gPath').setAttribute('d', GUIDE_PATH[kind]); $('gDist').textContent = m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m';
-  $('gText').textContent = { straight: 'Geradeaus', left: 'Links abbiegen', right: 'Rechts abbiegen', finish: 'Ziel' }[kind];
-  $('guide').classList.toggle('near', m < 120 && kind !== 'straight');
-  // 3D-Pfeil: schwebt knapp über der Straße vor dem Auto und zeigt zum nächsten Knoten
-  const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph);
-  const [tx, tz] = at(R.ni), ax = px + fx * 17, az = pz + fz * 17;
+  // Kurve, die gerade gefahren wird, festhalten, bis das Auto in die neue Richtung zeigt
+  const fx = -Math.sin(player.h), fz = -Math.cos(player.h), v = Math.max(0, player.speed);
+  if (R.hold) { const H = R.hold, L = Math.hypot(H.c[0] - H.b[0], H.c[1] - H.b[1]) || 1, al = (fx * (H.c[0] - H.b[0]) + fz * (H.c[1] - H.b[1])) / L;
+    if (al > 0.93 || Math.hypot(player.x - H.b[0], player.z - H.b[1]) > 30) R.hold = null; else { kind = H.kind; ta = H.a; tb = H.b; tc = H.c; dist = 0; } }
+  let state = kind === 'straight' ? '' : 'near', vs = 0;
+  if (tb) {
+    dist = R.hold ? 0 : Math.hypot(tb[0] - player.x, tb[1] - player.z);
+    const L1 = Math.hypot(tb[0] - ta[0], tb[1] - ta[1]) || 1, L2 = Math.hypot(tc[0] - tb[0], tc[1] - tb[1]) || 1;
+    const cosT = ((tb[0] - ta[0]) * (tc[0] - tb[0]) + (tb[1] - ta[1]) * (tc[1] - tb[1])) / (L1 * L2);
+    vs = 21 + Math.max(0, cosT) * 24; // ca. 75 km/h für 90°, mehr bei flachen Kurven
+    const brakeD = Math.max(0, (v * v - vs * vs) / (2 * 18)) + v * 0.8;
+    if (dist < 19 || R.hold) { state = 'now'; if (!R.hold) R.hold = { a: ta, b: tb, c: tc, kind }; }
+    else if (v > vs + 1.5 && dist - 10 < brakeD) state = 'brake';
+    else if (dist > 160) state = '';
+  }
+  const m = Math.round(dist * 1.35 / 10) * 10, G2 = $('guide');
+  $('gPath').setAttribute('d', GUIDE_PATH[kind]);
+  const turnTxt = kind === 'left' ? 'links' : 'rechts';
+  if (state === 'now') { $('gDist').textContent = 'JETZT ' + turnTxt.toUpperCase(); $('gText').textContent = 'Einlenken!'; }
+  else if (state === 'brake') { $('gDist').textContent = 'BREMSEN'; $('gText').textContent = 'auf ' + Math.round(vs * 3.6 / 5) * 5 + ' km/h · ' + turnTxt + ' in ' + m + ' m'; }
+  else { $('gDist').textContent = m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m'; $('gText').textContent = { straight: 'Geradeaus', left: 'Links abbiegen', right: 'Rechts abbiegen', finish: 'Ziel' }[kind]; }
+  G2.classList.toggle('near', state === 'near'); G2.classList.toggle('brake', state === 'brake'); G2.classList.toggle('now', state === 'now');
+  // Balken zählt die letzten 150 m bis zum Abbiegepunkt herunter
+  $('gFill').style.width = (tb ? (state === 'now' ? 100 : Math.max(0, Math.min(100, 100 - dist / 1.5))) : 0) + '%';
+  const col = state === 'now' ? [0.3, 1.8, 0.6] : state === 'brake' ? [1.9, 0.25, 0.3] : [1.8, 1.0, 0.2];
+  if (tb && dist < 170) placeTurnMark(ta, tb, tc, kind, col, now); else hideTurnMark();
+  if (state === 'brake' && !R.beep || state === 'now' && R.beep !== 'now') { R.beep = state; try { sfx.tick && sfx.tick(state === 'now'); } catch (e) {} } else if (state !== 'brake' && state !== 'now') R.beep = null;
+  // 3D-Pfeil vor dem Auto: zeigt kurz vor der Kurve schon in die neue Richtung
+  const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, gx = -Math.sin(ph), gz = -Math.cos(ph);
+  const ax = px + gx * 17, az = pz + gz * 17, [tx, tz] = tb && dist < 45 ? tc : at(R.ni);
+  guideArrow.visible = !(tb && dist < 30);
   guideArrow.position.set(ax, 0.35 + Math.sin(now / 250) * 0.06, az); guideArrow.rotation.y = Math.atan2(-(tx - ax), -(tz - az));
-  const pulse = 0.55 + 0.3 * (0.5 + 0.5 * Math.sin(now / 160)); guideArrow.userData.m.forEach((mm, k) => { mm.opacity = pulse * (1 - k * 0.25); mm.color.setRGB(...(m < 120 && kind !== 'straight' ? [1.8, 1.0, 0.2] : [0.25, 1.4, 1.8])); });
+  const pulse = 0.55 + 0.3 * (0.5 + 0.5 * Math.sin(now / 160)), ac = state ? col : [0.25, 1.4, 1.8]; guideArrow.userData.m.forEach((mm, k) => { mm.opacity = pulse * (1 - k * 0.25); mm.color.setRGB(...ac); });
 }
 const TYPE_NAME = { sprint: 'Sprint', circuit: 'Rundkurs', speed: 'Blitzer-Jagd', time: 'Zeitjagd' };
 function raceHud() {
@@ -2247,6 +2298,7 @@ function startAudio() {
       sg.gain.setTargetAtTime(G.heat ? Math.max(0, 0.06 * (1 - near / 120)) : 0, A.currentTime, 0.2);
       so.frequency.setTargetAtTime(Math.sin(G.t * 5) > 0 ? 900 : 650, A.currentTime, 0.03);
     };
+    sfx.tick = (hi) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = hi ? 1320 : 880; g.gain.setValueAtTime(0.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(0.12, A.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + 0.16); o.connect(g); g.connect(master); o.start(); o.stop(A.currentTime + 0.18); };
     sfx.crunch = imp => { const n = A.sampleRate * 0.35 | 0, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5) * (Math.random() < 0.08 ? 2.5 : 1);
       const src = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
