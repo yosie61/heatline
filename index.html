@@ -2093,8 +2093,10 @@ function updateRain(dt) {
 const copLightR = new THREE.PointLight(0xff1030, 0, 26, 1.5), copLightB = new THREE.PointLight(0x2040ff, 0, 26, 1.5);
 scene.add(copLightR, copLightB);
 
+const movers = () => R.active && R.rival ? [player, ...police, R.rival] : [player, ...police];
 function syncMesh(c) {
-  c.g.position.set(c.x, 0, c.z); c.g.rotation.set(0, c.h, 0); c.body.rotation.set(c.pitch, 0, c.lean);
+  const rx = c.rx ?? c.x, rz = c.rz ?? c.z, rh = c.rh ?? c.h;
+  c.g.position.set(rx, 0, rz); c.g.rotation.set(0, rh, 0); c.body.rotation.set(c.pitch, 0, c.lean);
   c.mg.position.copy(c.g.position); c.mg.rotation.copy(c.g.rotation); if (c.mg.children[0]) { c.mg.children[0].rotation.copy(c.body.rotation); c.mg.children[0].position.y = c.body.position.y; }
   c.mg.visible = mirror.visible;
   if (c.police) {
@@ -2115,13 +2117,13 @@ function updateCopLights() {
 
 const camPos = new THREE.Vector3(), look = new THREE.Vector3();
 function updateCamera(dt) {
-  const [fx, fz] = fwd(player), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
+  const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
   const dist = 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
-  camPos.set(player.x - fx * dist - player.lx * 0.25, 1.85 + sf * 0.3, player.z - fz * dist - player.lz * 0.25);
+  camPos.set(px - fx * dist - player.lx * 0.25, 1.85 + sf * 0.3, pz - fz * dist - player.lz * 0.25);
   camera.position.lerp(camPos, 1 - Math.exp(-dt * 8));
   G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.05 : 0);
   if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake, 0));
-  camera.lookAt(look.set(player.x + fx * 12, 1.35, player.z + fz * 12));
+  camera.lookAt(look.set(px + fx * 12, 1.35, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
   const fov = 64 + sf * 15 + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
 }
@@ -2282,7 +2284,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (running) {
-    acc += dt; while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; } sfx.update();
+    acc += dt; while (acc >= 1 / 60) { for (const c of movers()) { c.ix = c.x; c.iz = c.z; c.ih = c.h; } step(1 / 60); acc -= 1 / 60; } sfx.update();
     carEffects(player, dt); for (const c of police) if (c.drift) carEffects(c, dt);
     adaptQuality(dt);
   }
@@ -2294,6 +2296,10 @@ function frame(now) {
   waterNormal.offset.set((now / 40000) % 1, (now / 55000) % 1);
   if (running && (G.distT = (G.distT || 0) - dt) <= 0) { G.distT = 0.5; const d = districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', water: 'Brücke' };
     if (d !== 'water' && d !== 'out' && d !== G.dist) { if (G.dist) flash(names[d]); G.dist = d; } }
+  // Physik läuft fest mit 60 Hz; gezeichnet wird zwischen den letzten beiden Schritten interpoliert (flüssig bei 120 Hz und schwankender Bildrate)
+  const al = running ? Math.min(1, acc * 60) : 1;
+  for (const c of movers()) { if (c.ix === undefined || Math.hypot(c.x - c.ix, c.z - c.iz) > 8) { c.rx = c.x; c.rz = c.z; c.rh = c.h; continue; }
+    c.rx = c.ix + (c.x - c.ix) * al; c.rz = c.iz + (c.z - c.iz) * al; c.rh = c.ih + Math.atan2(Math.sin(c.h - c.ih), Math.cos(c.h - c.ih)) * al; }
   syncMesh(player); police.forEach(syncMesh); if (R.active) { syncMesh(R.rival); if (R.rival.drift) carEffects(R.rival, dt); } updateCopLights(); updateParts(dt);
   if (rain.visible) updateRain(dt);
   if (running) updateCamera(dt); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
