@@ -691,6 +691,9 @@ function buildProps() {
   }
 }
 // Nur Objekte in der Nähe zeichnen (spart auf dem iPhone viel Rechenzeit)
+function propLOD1(name, px, pz) { const p = PROPS[name]; if (!p || !p.mesh) return; const R = p.range * (Q_LEVEL > 1 ? 0.6 : 1) * PROP_K; let k = 0;
+  for (const it of p.list) if (Math.abs(it.x - px) < R && Math.abs(it.z - pz) < R && (!p.min || Math.max(Math.abs(it.x - px), Math.abs(it.z - pz)) >= p.min)) { p.mesh.setMatrixAt(k, it.m); p.mesh.setColorAt(k, it.c); k++; }
+  p.mesh.count = k; p.mesh.instanceMatrix.needsUpdate = true; if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true; }
 function propLOD(px, pz) {
   for (const name in PROPS) {
     const p = PROPS[name]; if (!p.mesh) continue; const R = p.range * (Q_LEVEL > 1 ? 0.6 : 1) * PROP_K; let k = 0;
@@ -982,7 +985,8 @@ for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) {
       const px = alongX ? x0 + t : x0 + sd * 4.4, pz = alongX ? z0 + sd * 4.4 : z0 + t, ry = (alongX ? Math.PI / 2 : 0) + (sd > 0 ? Math.PI : 0);
       const type = dd === 'harbor' ? 'van' : rnd() < 0.55 ? 'sedan' : rnd() < 0.7 ? 'hatch' : 'van';
       addProp(type, px, 0, pz, ry, 1, pick([0xb8bcc4, 0x1d1d22, 0xf2f2f2, 0x7a1d1d, 0x1d3f7a, 0x5c6b4a, 0xc9a227, 0x6a6a72]));
-      solid(alongX ? 5.2 : 2.2, alongX ? 2.2 : 5.2, px, pz, true);
+      solid(alongX ? 5.2 : 2.2, alongX ? 2.2 : 5.2, px, pz, true); const sl = solids[solids.length - 1];
+      sl.car = { it: PROPS[type].list[PROPS[type].list.length - 1], type, ry, hx: (sl.x1 - sl.x0) / 2, hz: (sl.z1 - sl.z0) / 2, vx: 0, vz: 0, spin: 0, roll: 0, rv: 0, dmg: 0 };
     }
     const rect = alongX ? [x0 + ROAD / 2, z0 - ROAD / 2, x1 - ROAD / 2, z0 + ROAD / 2] : [x0 - ROAD / 2, z0 + ROAD / 2, x0 + ROAD / 2, z1 - ROAD / 2];
     if (kind === 'bridge') { waterQuads.push(rect); bridge(rect[0], rect[1], rect[2], rect[3], alongX); } else landQuads.push(rect);
@@ -1437,8 +1441,51 @@ function collide(c, fx, fz) {
     if (d < 1e-4) { const opts = [[c.x - s.x0, -1, 0], [s.x1 - c.x, 1, 0], [c.z - s.z0, 0, -1], [s.z1 - c.z, 0, 1]].sort((a, b) => a[0] - b[0]); dx = opts[0][1]; dz = opts[0][2]; d = 0; }
     else { dx /= d; dz /= d; }
     c.x += dx * (R - d); c.z += dz * (R - d); c.blockedT = G.t;
+    if (s.car) { pushCar(s, c, dx, dz, fx, fz); continue; }
     hit(c, dx, dz, fx, fz, null);
   }
+}
+// Geparkte Autos: werden beim Aufprall weggeschoben, drehen sich, wippen, Funken und Glassplitter
+const movingCars = new Set();
+function pushCar(s, c, nx, nz, fx, fz) {
+  const P = s.car, vx = fx * c.speed + c.lx, vz = fz * c.speed + c.lz, vn = vx * nx + vz * nz;
+  if (vn >= 0) return;
+  const imp = -vn, share = 0.55; // Impuls: geparktes Auto ist etwa so schwer wie das eigene
+  P.vx += -nx * imp * share; P.vz += -nz * imp * share;
+  P.spin += ((c.x - (s.x0 + s.x1) / 2) * -nz + (c.z - (s.z0 + s.z1) / 2) * nx) * imp * 0.05 * (Math.random() < 0.5 ? 1 : -1);
+  P.rv += imp * 0.012 * (Math.random() < 0.5 ? 1 : -1); P.dmg = Math.min(1, P.dmg + imp / 40);
+  const nvx = vx - nx * vn * (1 - 0.35), nvz = vz - nz * vn * (1 - 0.35); // Spieler verliert nur einen Teil
+  const before = c.speed; c.speed = (nvx * fx + nvz * fz) * 0.95; c.lx = (nvx - fx * c.speed) * 0.5; c.lz = (nvz - fz * c.speed) * 0.5;
+  movingCars.add(s);
+  if (c === player && imp > 1.5) {
+    const ix = c.x - nx * 1.4, iz = c.z - nz * 1.4;
+    G.shake = Math.min(0.5, 0.06 + imp * 0.025); sfx.thud(imp * 1.3); sfx.crunch && sfx.crunch(imp);
+    if (imp > 3) { sparks(ix, iz, Math.min(26, imp * 1.6 | 0)); for (let i = 0; i < Math.min(18, imp | 0); i++) emit('glass', ix, 0.9, iz, (Math.random() - 0.5) * 8 - nx * 3, 2 + Math.random() * 4, (Math.random() - 0.5) * 8 - nz * 3); }
+    if (G.heat) { G.bounty += 25; }
+  }
+}
+function updateParkedCars(dt) {
+  if (!movingCars.size) return;
+  const touched = new Set();
+  for (const s of movingCars) {
+    const P = s.car, it = P.it, sp = Math.hypot(P.vx, P.vz);
+    if (sp > 0) { const k = Math.max(0, sp - 9 * dt) / sp; P.vx *= k; P.vz *= k; } // Reifen bremsen
+    P.spin *= Math.exp(-3 * dt);
+    P.rv += (-P.roll * 60 - P.rv * 6) * dt; P.roll += P.rv * dt; // Wippen auf den Federn
+    const dx = P.vx * dt, dz = P.vz * dt;
+    // nicht in Häuser oder andere Hindernisse schieben
+    let blocked = false; const cx = (s.x0 + s.x1) / 2 + dx, cz = (s.z0 + s.z1) / 2 + dz;
+    for (const o of near(cx - 3, cz - 3, cx + 3, cz + 3)) if (o !== s && (!o.small || o.car) && cx + P.hx > o.x0 && cx - P.hx < o.x1 && cz + P.hz > o.z0 && cz - P.hz < o.z1) {
+      if (o.car) { if (!movingCars.has(o) || Math.hypot(o.car.vx, o.car.vz) < sp * 0.5) { o.car.vx += P.vx * 0.6; o.car.vz += P.vz * 0.6; o.car.spin += (Math.random() - 0.5) * 0.6; o.car.rv += 0.05; movingCars.add(o); if (sp > 4) sfx.crunch && sfx.crunch(sp * 0.6); } P.vx *= 0.4; P.vz *= 0.4; }
+      blocked = true; break; }
+    if (blocked) { P.vx *= -0.2; P.vz *= -0.2; } else { s.x0 += dx; s.x1 += dx; s.z0 += dz; s.z1 += dz; it.x += dx; it.z += dz;
+      const k = Math.floor(cx / CELL) * 1000 + Math.floor(cz / CELL); if (!GRID.has(k)) GRID.set(k, []); const a = GRID.get(k); if (!a.includes(s)) a.push(s); }
+    P.ry += P.spin * dt;
+    it.m.compose(V.set(it.x, 0, it.z), Q.setFromEuler(new THREE.Euler(P.roll * 0.4, P.ry, P.roll * (0.6 + P.dmg))), new THREE.Vector3(1, 1, 1));
+    touched.add(P.type);
+    if (Math.hypot(P.vx, P.vz) < 0.05 && Math.abs(P.spin) < 0.02 && Math.abs(P.roll) < 0.003 && Math.abs(P.rv) < 0.01) { P.vx = P.vz = P.spin = 0; movingCars.delete(s); }
+  }
+  for (const t of touched) propLOD1(t, player.x, player.z);
 }
 function hit(c, nx, nz, fx, fz, other) {
   let vx = fx * c.speed + c.lx, vz = fz * c.speed + c.lz; const vn = vx * nx + vz * nz;
@@ -1591,7 +1638,7 @@ function onCrash(other, impact) {
 }
 
 function step(dt) {
-  G.t += dt;
+  G.t += dt; updateParkedCars(dt);
   player.thr = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0); player.steer = Math.max(-1, Math.min(1, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + keys.analog + keys.tilt));
   player.nos = keys.nitro; player.hb = keys.drift;
   drive(player, dt);
@@ -1980,6 +2027,10 @@ function startAudio() {
       sg.gain.setTargetAtTime(G.heat ? Math.max(0, 0.06 * (1 - near / 120)) : 0, A.currentTime, 0.2);
       so.frequency.setTargetAtTime(Math.sin(G.t * 5) > 0 ? 900 : 650, A.currentTime, 0.03);
     };
+    sfx.crunch = imp => { const n = A.sampleRate * 0.35 | 0, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5) * (Math.random() < 0.08 ? 2.5 : 1);
+      const src = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
+      g.gain.value = Math.min(0.5, 0.08 + imp * 0.02); src.connect(f); f.connect(g); g.connect(master); src.start(); };
     sfx.thud = imp => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = 70; g.gain.value = Math.min(0.4, imp * 0.03);
       g.gain.exponentialRampToValueAtTime(0.001, A.currentTime + 0.25); o.connect(g); g.connect(master); o.start(); o.stop(A.currentTime + 0.3); };
   } catch (e) {}
@@ -2043,9 +2094,9 @@ function emit(kind, x, y, z, vx, vy, vz) {
   if (parts.length > (Q_LEVEL > 1 ? 70 : 140)) return;
   const add = kind !== 'smoke';
   const mat = new THREE.SpriteMaterial({ map: add ? softTex : smokeTex, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false });
-  if (kind === 'smoke') mat.color.setRGB(0.55, 0.52, 0.62); else if (kind === 'fire') mat.color.setRGB(0.6, 1.6, 3.5); else mat.color.setRGB(3.5, 1.6, 0.4);
+  if (kind === 'smoke') mat.color.setRGB(0.55, 0.52, 0.62); else if (kind === 'glass') mat.color.setRGB(1.4, 1.8, 2.2); else if (kind === 'fire') mat.color.setRGB(0.6, 1.6, 3.5); else mat.color.setRGB(3.5, 1.6, 0.4);
   const s = new THREE.Sprite(mat); s.position.set(x, y, z); scene.add(s);
-  parts.push({ s, vx, vy, vz, life: kind === 'smoke' ? 1.1 : kind === 'fire' ? 0.25 : 0.5, age: 0, kind, size: kind === 'smoke' ? 1.2 : kind === 'fire' ? 0.7 : 0.18 });
+  parts.push({ s, vx, vy, vz, life: kind === 'smoke' ? 1.1 : kind === 'fire' ? 0.25 : kind === 'glass' ? 0.9 : 0.5, age: 0, kind, size: kind === 'smoke' ? 1.2 : kind === 'fire' ? 0.7 : kind === 'glass' ? 0.09 : 0.18 });
 }
 function smokeCount() { let n = 0; for (const p of parts) if (p.kind === 'smoke') n++; return n; }
 function updateParts(dt) {
@@ -2053,7 +2104,8 @@ function updateParts(dt) {
     const p = parts[i]; p.age += dt; const t = p.age / p.life;
     if (t >= 1) { scene.remove(p.s); p.s.material.dispose(); parts.splice(i, 1); continue; }
     p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt;
-    if (p.kind === 'spark') p.vy -= 18 * dt;
+    if (p.kind === 'spark' || p.kind === 'glass') p.vy -= 18 * dt;
+    if (p.kind === 'glass' && p.s.position.y < 0.05) { p.s.position.y = 0.05; p.vy *= -0.25; p.vx *= 0.5; p.vz *= 0.5; }
     const sz = p.kind === 'smoke' ? p.size * (1 + t * 2.5) : p.size * (1 - t * 0.6);
     p.s.scale.set(sz, sz, sz); const dc = p.s.position.distanceTo(camera.position), near = Math.min(1, Math.max(0, (dc - 2.5) / 5)); // vor der Kamera ausblenden
     p.s.material.opacity = (p.kind === 'smoke' ? 0.3 * (1 - t) : 1 - t) * (p.kind === 'smoke' ? near : 1);
