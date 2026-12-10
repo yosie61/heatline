@@ -2675,19 +2675,19 @@ function setMode(day) {
   scene.fog.color.copy(day ? lin(0xaebdd0) : FOG); scene.fog.density = day ? 0.0014 : 0.0062;
   hemi.color.set(day ? 0xd6e4ff : 0x8a80ff); hemi.groundColor.set(day ? 0x6a5a48 : 0x302040); hemi.intensity = day ? 0.3 : 0.85;
   moon.intensity = day ? 0 : 0.5; sunL.intensity = day ? 2.7 : 0; sunL.castShadow = day && Q_LEVEL === 0 && QUAL !== 'niedrig';
-  mirror.visible = !day && QUAL === 'hoch' && Q_LEVEL < 2;
-  FACADE_MATS.forEach(m => { m.emissiveIntensity = day ? 0.04 : 1.0; m.color.setScalar(day ? 1.15 : 0.5); });
-  shopMat.emissiveIntensity = day ? 0.12 : 0.65; shopMat.color.setScalar(day ? 1.1 : 0.5);
+  mirror.visible = false; // trockene Straße: keine Spiegelwelt mehr unter dem Asphalt
+  FACADE_MATS.forEach(m => { m.emissiveIntensity = day ? 0.04 : 0.85; m.color.setScalar(day ? 1.15 : 0.5); m.envMapIntensity = day ? 1 : 0.25; });
+  shopMat.envMapIntensity = day ? 0.8 : 0.25; walkMat.envMapIntensity = day ? 0.35 : 0.15; shopMat.emissiveIntensity = day ? 0.12 : 0.65; shopMat.color.setScalar(day ? 1.1 : 0.5);
   scene.environment = day && envDayTex ? envDayTex : makeEnv(day);
   glowMat.color.setScalar(day ? 0.04 : 1); signMat.color.setScalar(day ? 0.5 : 2.2); poolMat.color.setScalar(day ? 0.08 : 1);
-  coneMat.visible = !day; rain.visible = !day && Q_LEVEL < 2 && QUAL !== 'niedrig';
-  groundMat.envMapIntensity = day ? 0.3 : 1; groundMat.roughness = day ? 0.85 : 0.6; groundMat.opacity = day ? 1 : 0.94; groundMat.color.setRGB(...(day ? [0.5, 0.5, 0.52] : [0.42, 0.41, 0.46])); groundMat.alphaMap = day ? null : puddleTex; groundMat.transparent = !day; groundMat.needsUpdate = true;
+  coneMat.visible = !day; rain.visible = false;
+  groundMat.envMapIntensity = day ? 0.3 : 0.15; groundMat.roughness = day ? 0.85 : 0.9; groundMat.opacity = 1; groundMat.color.setRGB(...(day ? [0.5, 0.5, 0.52] : [0.46, 0.45, 0.5])); groundMat.alphaMap = null; groundMat.transparent = false; groundMat.needsUpdate = true;
   marksMat.emissive.set(day ? 0x000000 : 0x1e1e1e);
   waterMat.color.copy(day ? lin(0x2c5f86) : lin(0x0a2238)); waterMat.opacity = day ? 0.82 : 0.7;
   scene.userData.mountMat.color.setScalar(day ? 1 : 0.1);
-  if (bloom) { bloom.strength = day ? 0.22 : 0.65; bloom.threshold = day ? 0.97 : 0.85; }
+  if (bloom) { bloom.strength = day ? 0.22 : 0.42; bloom.threshold = day ? 0.97 : 0.9; }
   scene.traverse(o => { if (o.material && o.material.isMeshPhysicalMaterial) o.material.metalness = day ? 0.35 : 0.6; });
-  if (typeof player !== 'undefined' && player.ug) player.ug.material.color.setRGB(...(day ? [0.04, 0.16, 0.22] : [0.25, 1.0, 1.4]));
+  if (typeof player !== 'undefined' && player.ug) player.ug.material.color.setRGB(...(day ? [0.04, 0.16, 0.22] : [0.12, 0.5, 0.7]));
   checkedFrames = 0; badFrames = 0;
 }
 // Schatten: Gebäude, Bäume und Autos werfen, Boden und Gehwege empfangen
