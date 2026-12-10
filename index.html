@@ -253,7 +253,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div id="mOpt"><div class="tOptBox"><h2>OPTIONEN</h2>
     <div class="sws"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div>
     <div class="sws" aria-label="Grafik"><span class="lbl" style="align-self:center">Grafik</span><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div>
-    <button class="mb" id="scenesB">🎬 Szenen ansehen</button><button class="mb big back">Fertig</button></div></div>
+    <button class="mb big back">Fertig</button></div></div>
   <div id="mScenes"><h2>SZENEN</h2><p>Alle Zwischensequenzen zum Ansehen. 🎬 heißt, dass schon ein Video-Clip drin ist.</p><div id="scList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mNav"><h2>NAVI</h2><p class="navInfo">Wähle ein Ziel. Die Zielführung bringt dich hin, vor Ort tippst du auf den Knopf.</p><div id="navList" class="list"></div><div class="row"><button class="mb ghost" id="navOff">Navi aus</button><button class="mb ghost back">Zurück</button></div></div>
   <div id="mHeat"><h2>HEATLIST</h2><p id="hlInfo"></p><div id="hlList" class="list"></div><button class="mb ghost back">Zurück</button></div>
@@ -1875,6 +1875,9 @@ try { Object.assign(SAVE, JSON.parse(localStorage.getItem('heatline_save') || '{
 // alte Spielstände (Heatlist mit 8 Fahrern) auf 15 umrechnen
 if (SAVE.story && SAVE.hl !== 15) { const pos = [0, 2, 4, 6, 8, 10, 12, 14], b = SAVE.beaten || 0, nb = b >= 8 ? 15 : b ? pos[b - 1] + 1 : 0, sw = {}; if (SAVE.sw && SAVE.sw[b]) sw[nb] = SAVE.sw[b]; SAVE.beaten = nb; SAVE.sw = sw; SAVE.hl = 15; }
 else SAVE.hl = 15;
+// Zwischensequenzen neu: Einstieg und die Szenen des aktuellen Gegners einmal erneut zeigen
+if (SAVE.story && SAVE.cineV !== 1) { SAVE.seen = SAVE.seen || {}; const rv = RIVALS[Math.min(SAVE.beaten || 0, RIVALS.length - 1)]; for (const k of ['intro', 'near' + rv.id, 'ready' + rv.id]) delete SAVE.seen[k]; SAVE.cineV = 1; }
+else SAVE.cineV = 1;
 SAVE.cars = SAVE.cars || {}; SAVE.seen = SAVE.seen || {}; SAVE.sw = SAVE.sw || {};
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
@@ -2993,7 +2996,6 @@ function renderScenes() {
   row('Rosa', 'Karriere-Start<small>Rosa erklärt, wie alles läuft</small>', [['intro', 'Abspielen']]);
   for (const rv of RIVALS) row(rv.name, `#${rv.n} ${rv.name} „${rv.nick}“<small>Drohung, Herausforderung, Sieg</small>`, [['near' + rv.id, 'Drohung'], ['ready' + rv.id, 'Duell'], ['beat' + rv.id, 'Sieg']]);
 }
-$('scenesB').addEventListener('click', () => showPanel('mScenes'));
 $('stSkip').addEventListener('click', () => { storyQ = []; storyNext(); });
 $('stMute').addEventListener('click', () => { SAVE.mute = !SAVE.mute; save(); $('stMute').textContent = SAVE.mute ? '🔇' : '🔊'; if (SAVE.mute) storyStop(); }); $('mStreetB').addEventListener('click', () => showPanel('mStreet'));
 $('navOff').addEventListener('click', () => { setNav(null); renderNav(); });
