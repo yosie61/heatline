@@ -184,6 +184,7 @@ body.paused .hud{display:none}
 .evInfo .opp{display:flex;gap:10px;align-items:center}.evInfo .opp .fc{width:40px;flex:none}.evInfo .opp .fc svg{display:block;width:100%;height:auto}
 @media (max-height:440px){.evInfo .opp .fc{display:none!important}#evRival .fc{width:34px}}
 #story .mb.big{background:rgba(255,176,46,.15);color:#ffb02e;border:2px solid #ffb02e;box-shadow:0 0 18px rgba(255,176,46,.45);border-radius:14px}
+img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.35)}
 .gTiles{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
 .gTile{width:118px;border:0;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 15px "Chakra Petch",sans-serif;padding:0}
 .gTile svg{width:46px;height:46px;padding:12px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(11,6,24,.55);box-sizing:content-box;transition:all .15s}
@@ -218,7 +219,7 @@ body.paused .hud{display:none}
       <div class="tTrack" id="pTrack">
         <button class="tItem" data-a="resume"><svg viewBox="0 0 48 48"><path d="M16 9l24 15-24 15z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Weiterfahren</b><small>Zurück auf die Straße</small></button>
         <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Rundkurs, Blitzer, Zeitjagd</small></button>
-        <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die acht Gefürchtetsten der Stadt</small></button>
+        <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die 15 Gefürchtetsten der Stadt</small></button>
         <button class="tItem" data-a="nav"><svg viewBox="0 0 48 48"><path d="M24 44s-14-14-14-25a14 14 0 0 1 28 0c0 11-14 25-14 25z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="19" r="5" fill="currentColor"/></svg><b>Navi</b><small>Zur Werkstatt oder zu einem Rennen</small></button>
         <button class="tItem" data-a="garage"><svg viewBox="0 0 48 48"><path d="M5 22L24 8l19 14v20H5z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M13 42V28h22v14M13 34h22" stroke="currentColor" stroke-width="3.5"/></svg><b>Garage</b><small>Tuning, Lack, Autohändler</small></button>
         <button class="tItem" data-a="opts"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>Optionen</b><small>Tageszeit und Grafik</small></button>
@@ -268,7 +269,7 @@ body.paused .hud{display:none}
     <div class="tTrack" id="tTrack">
       <button class="tItem" data-a="career"><svg viewBox="0 0 48 48"><path d="M6 36l6-22 9 10 3-14 3 14 9-10 6 22z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M9 42h30" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>Karriere</b><small id="tCareer"></small></button>
       <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Rundkurs, Blitzer, Zeitjagd</small></button>
-      <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die acht Gefürchtetsten der Stadt</small></button>
+      <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die 15 Gefürchtetsten der Stadt</small></button>
       <button class="tItem" data-a="garage"><svg viewBox="0 0 48 48"><path d="M5 22L24 8l19 14v20H5z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M13 42V28h22v14M13 34h22" stroke="currentColor" stroke-width="3.5"/></svg><b>Garage</b><small>Tuning, Lack, Autohändler</small></button>
       <button class="tItem" data-a="free"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 11l5 13-5 13-5-13z" fill="currentColor"/></svg><b>Freie Fahrt</b><small>Stadt erkunden, Polizei abhängen</small></button>
       <button class="tItem" data-a="opts"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>Optionen</b><small>Grafik, Tageszeit, Steuerung</small></button>
@@ -1807,15 +1808,23 @@ function busted() {
 }
 // ---------------------------------------------------------------- Karriere: Heatlist (eigene Rivalen, Rennen, Autos gewinnen)
 const RIVALS = [
-  { n: 8, name: 'Tarik', nick: 'Zündfunke', kind: 'hatch', color: 0x2bd46a, accent: 0x111114, livery: 2, wing: 1, max: 51, acc: 0.98, reward: 1500, car: 'Funke R' },
-  { n: 7, name: 'Lea', nick: 'Kobalt', kind: 'coupe', color: 0x1f6bff, accent: 0xf0f0f0, livery: 1, wing: 2, max: 54, acc: 1.02, reward: 2500, car: 'Kobalt S' },
-  { n: 6, name: 'Jonas', nick: 'Bolzen', kind: 'muscle', color: 0xffc21a, accent: 0x111114, livery: 2, wing: 1, max: 56, acc: 1.05, reward: 3500, car: 'Bolzen GT' },
-  { n: 5, name: 'Mira', nick: 'Neon', kind: 'sedan', color: 0xff2f8f, accent: 0x18181c, livery: 1, wing: 2, max: 58, acc: 1.08, reward: 5000, car: 'Neon RS' },
-  { n: 4, name: 'Emre', nick: 'Sturmfront', kind: 'coupe', color: 0x8a909c, accent: 0xd0202a, livery: 1, wing: 2, max: 60, acc: 1.11, reward: 7000, car: 'Sturm GTR' },
-  { n: 3, name: 'Kaja', nick: 'Frost', kind: 'muscle', color: 0xe6f2ff, accent: 0x1f6bff, livery: 2, wing: 1, max: 62, acc: 1.14, reward: 9000, car: 'Frost SR' },
-  { n: 2, name: 'Viktor', nick: 'Schatten', kind: 'super', color: 0x1a1b20, accent: 0xff5a0a, livery: 1, wing: 2, max: 64, acc: 1.17, reward: 12000, car: 'Schatten X' },
-  { n: 1, name: 'Anton', nick: 'Der Graf', kind: 'super', color: 0x9a0f1a, accent: 0x111114, livery: 1, wing: 2, max: 67, acc: 1.2, reward: 20000, car: 'Graf Spezial' },
+  { n: 15, id: 8, name: 'Tarik', nick: 'Zündfunke', kind: 'hatch', color: 0x2bd46a, accent: 0x111114, livery: 2, wing: 1, max: 51, acc: 0.98, reward: 1500, car: 'Funke R' },
+  { n: 14, id: 'n14', name: 'Bea', nick: 'Bordstein', kind: 'hatch', color: 0xff7a1a, accent: 0x111114, livery: 1, wing: 2, max: 52.5, acc: 1.0, reward: 2000, car: 'Bordstein T' },
+  { n: 13, id: 7, name: 'Lea', nick: 'Kobalt', kind: 'coupe', color: 0x1f6bff, accent: 0xf0f0f0, livery: 1, wing: 2, max: 54, acc: 1.02, reward: 2500, car: 'Kobalt S' },
+  { n: 12, id: 'n12', name: 'Okan', nick: 'Turbolader', kind: 'sedan', color: 0x6a2bd4, accent: 0xf0f0f0, livery: 2, wing: 1, max: 55, acc: 1.035, reward: 3000, car: 'Lader 2.0' },
+  { n: 11, id: 6, name: 'Jonas', nick: 'Bolzen', kind: 'muscle', color: 0xffc21a, accent: 0x111114, livery: 2, wing: 1, max: 56, acc: 1.05, reward: 3500, car: 'Bolzen GT' },
+  { n: 10, id: 'n10', name: 'Fenja', nick: 'Funkenflug', kind: 'coupe', color: 0x18d8c0, accent: 0x18181c, livery: 1, wing: 2, max: 57, acc: 1.065, reward: 4200, car: 'Funkenflug C' },
+  { n: 9, id: 5, name: 'Mira', nick: 'Neon', kind: 'sedan', color: 0xff2f8f, accent: 0x18181c, livery: 1, wing: 2, max: 58, acc: 1.08, reward: 5000, car: 'Neon RS' },
+  { n: 8, id: 'n8', name: 'Bruno', nick: 'Brecher', kind: 'suv', color: 0x3a4a2a, accent: 0xffb02e, livery: 2, wing: 0, max: 59, acc: 1.095, reward: 6000, car: 'Brecher XL' },
+  { n: 7, id: 4, name: 'Emre', nick: 'Sturmfront', kind: 'coupe', color: 0x8a909c, accent: 0xd0202a, livery: 1, wing: 2, max: 60, acc: 1.11, reward: 7000, car: 'Sturm GTR' },
+  { n: 6, id: 'n6', name: 'Selin', nick: 'Seitenwind', kind: 'sedan', color: 0xb8e02a, accent: 0x111114, livery: 1, wing: 2, max: 61, acc: 1.125, reward: 8000, car: 'Seitenwind S' },
+  { n: 5, id: 3, name: 'Kaja', nick: 'Frost', kind: 'muscle', color: 0xe6f2ff, accent: 0x1f6bff, livery: 2, wing: 1, max: 62, acc: 1.14, reward: 9000, car: 'Frost SR' },
+  { n: 4, id: 'n4', name: 'Malik', nick: 'Magnet', kind: 'coupe', color: 0xc0c4cc, accent: 0x2b6bff, livery: 2, wing: 2, max: 63, acc: 1.155, reward: 10500, car: 'Magnet GT' },
+  { n: 3, id: 2, name: 'Viktor', nick: 'Schatten', kind: 'super', color: 0x1a1b20, accent: 0xff5a0a, livery: 1, wing: 2, max: 64, acc: 1.17, reward: 12000, car: 'Schatten X' },
+  { n: 2, id: 'n2', name: 'Hanna', nick: 'Hammerhai', kind: 'super', color: 0x2a6a9a, accent: 0xf0f0f0, livery: 2, wing: 2, max: 65.5, acc: 1.185, reward: 15000, car: 'Hammerhai R' },
+  { n: 1, id: 1, name: 'Anton', nick: 'Der Graf', kind: 'super', color: 0x9a0f1a, accent: 0x111114, livery: 1, wing: 2, max: 67, acc: 1.2, reward: 20000, car: 'Graf Spezial' },
 ];
+const HL = RIVALS.length;
 const DEALER = [
   { id: 'd_hatch', kind: 'hatch', car: 'Pfeil 1.8T', color: 0xf2f2f2, price: 4000, max: 54, acc: 1.08 },
   { id: 'd_sedan', kind: 'sedan', car: 'Linie Q', color: 0x22262e, price: 6000, max: 56, acc: 1.05 },
@@ -1842,13 +1851,16 @@ const defLook = (color, kind) => ({ paint: color, accent: 0x18181c, livery: 1, w
 const newEntry = (kind, car, color, max, acc) => ({ kind, car, max, acc, tune: { eng: 0, turbo: 0, nos: 0, tires: 0, susp: 0 }, look: defLook(color, kind) });
 const SAVE = { beaten: 0, owned: ['start'], sel: 'start', money: 0, cars: {}, story: false, seen: {}, sw: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('heatline_save') || '{}')); } catch (e) {}
+// alte Spielstände (Heatlist mit 8 Fahrern) auf 15 umrechnen
+if (SAVE.story && SAVE.hl !== 15) { const pos = [0, 2, 4, 6, 8, 10, 12, 14], b = SAVE.beaten || 0, nb = b >= 8 ? 15 : b ? pos[b - 1] + 1 : 0, sw = {}; if (SAVE.sw && SAVE.sw[b]) sw[nb] = SAVE.sw[b]; SAVE.beaten = nb; SAVE.sw = sw; SAVE.hl = 15; }
+else SAVE.hl = 15;
 SAVE.cars = SAVE.cars || {}; SAVE.seen = SAVE.seen || {}; SAVE.sw = SAVE.sw || {};
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
   let e = null;
   if (id === 'start') e = newEntry('coupe', 'Heatline Coupé', 0xff5a0a, 55, 1);
   if (id === 'junk') { e = newEntry('hatch', 'Kröte', 0x5f6e4c, 42, 0.8); e.tk = { eng: 2.6, turbo: 1.8 }; Object.assign(e.look, { livery: 3, wing: 0, rims: 'schwarz', tint: 0 }); }
-  const rv = RIVALS.find(r => 'r' + r.n === id); if (rv) { e = newEntry(rv.kind, rv.car, rv.color, rv.max + 1, rv.acc + 0.02); Object.assign(e.look, { accent: rv.accent, livery: rv.livery, wing: rv.wing }); }
+  const rv = RIVALS.find(r => 'r' + r.id === id); if (rv) { e = newEntry(rv.kind, rv.car, rv.color, rv.max + 1, rv.acc + 0.02); Object.assign(e.look, { accent: rv.accent, livery: rv.livery, wing: rv.wing }); }
   const d = DEALER.find(x => x.id === id); if (d) e = newEntry(d.kind, d.car, d.color, d.max, d.acc);
   if (e) SAVE.cars[id] = e; return e;
 }
@@ -2113,10 +2125,10 @@ function endRace(win) {
     setTimeout(storyCheck, 1500); return;
   }
   if (win) {
-    G.money += rv.reward; if (SAVE.beaten < 9 - rv.n) SAVE.beaten = 9 - rv.n;
-    const id = 'r' + rv.n; if (!SAVE.owned.includes(id)) SAVE.owned.push(id);
+    G.money += rv.reward; if (SAVE.beaten < HL + 1 - rv.n) SAVE.beaten = HL + 1 - rv.n;
+    const id = 'r' + rv.id; if (!SAVE.owned.includes(id)) SAVE.owned.push(id);
     save(); flash('SIEG! +' + rv.reward + ' $ · ' + rv.car + ' gewonnen');
-    setTimeout(() => story('beat' + rv.n), 1500);
+    setTimeout(() => story('beat' + rv.id), 1500);
   } else { save(); flash(rv.nick + ' war schneller. Versuch es nochmal!'); }
 }
 const raceProg = (c, idx) => { const k = Math.min(idx, R.cps.length - 1), [x, z] = R.cps[k]; return idx * 1000 - Math.hypot(c.x - x, c.z - z); };
@@ -2148,7 +2160,7 @@ function raceStep(dt) {
 }
 
 // ---------------------------------------------------------------- Story-Modus: aus der Haft zurück an die Spitze der Heatlist
-const QUAL_N = 3;
+const QUAL_N = 2;
 // Porträts im Comic-Neon-Stil, komplett als Vektorgrafik erzeugt (keine fremden Bilder)
 const SKIN = { a: ['#f6d2b8', '#d9a98a'], b: ['#e8b48f', '#c48b67'], c: ['#c98d62', '#a46c45'], d: ['#9a6440', '#7a4a2c'], e: ['#6e4428', '#52301a'] };
 function fshade(hex, f) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, m = v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)));
@@ -2229,6 +2241,17 @@ const FACES = {
   'Der Graf': { skin: 'a', style: 'slick', hair: '#b8b8c0', browC: '#8a8a94', eye: '#4a3a2a', brow: 'sly', mouth: 'smirk', beard: 'goatee', jacket: '#1a0a10', collar: 'suit', tie: '#9a0f1a', accent: '#c0182a', glasses: 0 },
 };
 FACES.Anton = FACES['Der Graf'];
+Object.assign(FACES, {
+  Bea: { skin: 'a', style: 'pony', hair: '#d8b060', eye: '#3a6a9a', brow: 'up', mouth: 'grin', lips: '#c05060', freckles: 1, cap: '#ff7a1a', jacket: '#2a2a36', collar: 'hoodie', accent: '#ff7a1a', lash: 1 },
+  Okan: { skin: 'c', style: 'side', hair: '#14100e', brow: 'sly', mouth: 'smirk', beard: 'full', jacket: '#2a1a4a', collar: 'jacket', shirt: '#111', accent: '#8a4aff', earring: '#ffd34a' },
+  Fenja: { skin: 'a', style: 'curly', hair: '#b0401a', eye: '#3d6b3a', brow: 'up', mouth: 'smile', lips: '#c0505a', freckles: 1, jacket: '#0e3a38', collar: 'turtle', accent: '#18d8c0', lash: 1, blush: 1 },
+  Bruno: { skin: 'b', style: 'bald', hair: '#4a3020', brow: 'angry', mouth: 'frown', beard: 'full', jacket: '#2e3a22', collar: 'jacket', shirt: '#444', accent: '#ffb02e', scar: 1 },
+  Selin: { skin: 'c', style: 'long', hair: '#2a1810', eye: '#4a3020', brow: 'sly', mouth: 'smirk', lips: '#a03a4a', jacket: '#2a3a10', collar: 'jacket', shirt: '#b8e02a', accent: '#b8e02a', lash: 1, earring: '#e8e8f0' },
+  Malik: { skin: 'e', style: 'buzz', hair: '#0e0a08', brow: 'calm', mouth: 'smile', beard: 'goatee', glasses: 1, jacket: '#3a3e48', collar: 'turtle', accent: '#2b6bff' },
+  Hanna: { skin: 'b', style: 'bob', hair: '#101418', streak: '#5ab8ff', eye: '#3a5a7a', brow: 'angry', mouth: 'flat', lips: '#8a3a4a', jacket: '#16324a', collar: 'jacket', shirt: '#e8f0f8', accent: '#5ab8ff', lash: 1 },
+});
+// Eigene Bilder: Dateiname je Person (z. B. FACE_IMG.Rosa = 'faces/rosa.jpg') ersetzt das gezeichnete Porträt
+const FACE_IMG = {};
 // Straßenfahrer: Gesicht aus dem Namen ableiten (immer gleich für denselben Namen)
 function faceFor(name) {
   if (FACES[name]) return FACES[name];
@@ -2240,7 +2263,7 @@ function faceFor(name) {
     beard: !fem && r(6) % 3 === 0 ? ['stubble', 'full', 'goatee'][r(7) % 3] : '', cap: r(8) % 6 === 0 ? acc[r(9) % 6] : '', glasses: r(10) % 7 === 0, earring: r(1) % 4 === 0 ? '#ffd34a' : '',
     lips: fem ? '#b04a5a' : '', lash: fem, jacket: ['#1b1830', '#2a2a36', '#3a1a2a', '#1a2a3a', '#2a3020'][r(2) % 5], collar: ['jacket', 'hoodie', 'turtle'][r(3) % 3], accent: acc[r(4) % 6] };
 }
-const faceSvg = (name, uid) => portrait(faceFor(name), uid);
+const faceSvg = (name, uid) => FACE_IMG[name] ? `<img class="face" src="${FACE_IMG[name]}" alt="${name}">` : portrait(faceFor(name), uid);
 
 const DRIVERS = [['Benno', 'Kurbel'], ['Sina', 'Funkel'], ['Darius', 'Blech'], ['Nele', 'Kupplung'], ['Ole', 'Rampe'], ['Yara', 'Glut'], ['Mats', 'Zylinder'], ['Ilka', 'Schlitz'],
   ['Kemal', 'Drehzahl'], ['Paula', 'Asphalt'], ['Rico', 'Querstand'], ['Dana', 'Leitplanke'], ['Ferhat', 'Kickdown'], ['Juna', 'Laterne'], ['Sven', 'Ölspur'], ['Merve', 'Blitzer'],
@@ -2254,21 +2277,21 @@ function streetRaces(t) {
   const out = [];
   for (let i = 0; i < 8; i++) { const [name, nick] = DRIVERS[(t * 8 + i) % DRIVERS.length], k = (t * 3 + i) % 8, type = EV_TYPES[i], risk = (t + i) % 3;
     const e = { street: true, t, id: 's' + t + '_' + i, type, risk, spot: SPOTS[(t + i * 3) % SPOTS.length], name, nick, kind: SKINDS[k], color: PAINTS[(t * 5 + i * 7) % PAINTS.length],
-      accent: 0x18181c, livery: i % 3, wing: i % 3 === 2 ? 2 : 0, rims: 'silber', max: 40.5 + t * 2.9 + (i % 3) * 1.3, acc: 0.8 + t * 0.05 + (i % 3) * 0.025,
-      reward: Math.round((500 + t * 450 + (i % 4) * 150) * (type === 'circuit' ? 1.3 : 1) * (1 + risk * 0.15) / 50) * 50, car: CAR_KINDS[SKINDS[k]].name,
-      len: type === 'sprint' ? 22 + (i % 3) * 4 : type === 'time' ? 20 : 16, target: 0, pace: 24 + t * 2.2 };
-    if (type === 'speed') e.target = kmh(25 + t * 2.6); // Durchschnitt an allen Blitzern
+      accent: 0x18181c, livery: i % 3, wing: i % 3 === 2 ? 2 : 0, rims: 'silber', max: 40.5 + t * 1.45 + (i % 3) * 1.3, acc: 0.8 + t * 0.025 + (i % 3) * 0.025,
+      reward: Math.round((500 + t * 260 + (i % 4) * 150) * (type === 'circuit' ? 1.3 : 1) * (1 + risk * 0.15) / 50) * 50, car: CAR_KINDS[SKINDS[k]].name,
+      len: type === 'sprint' ? 22 + (i % 3) * 4 : type === 'time' ? 20 : 16, target: 0, pace: 24 + t * 1.1 };
+    if (type === 'speed') e.target = kmh(25 + t * 1.3); // Durchschnitt an allen Blitzern
     out.push(e); }
   return EV_CACHE[t] = out;
 }
-const curRival = () => RIVALS[Math.min(SAVE.beaten, 7)];
+const curRival = () => RIVALS[Math.min(SAVE.beaten, HL - 1)];
 function qualOf() {
   const rv = curRival(), wins = (SAVE.sw[SAVE.beaten] || []).length, have = player.max, need = rv.max - 2;
   return { rv, wins, have, need, fast: have >= need - 0.01, ready: wins >= QUAL_N && have >= need - 0.01 };
 }
 function goalText() {
   if (!SAVE.story) return '';
-  if (SAVE.beaten >= 8) return '<b>Ziel erreicht:</b> Du bist die Nummer 1 der Heatlist.';
+  if (SAVE.beaten >= HL) return '<b>Ziel erreicht:</b> Du bist die Nummer 1 der Heatlist.';
   const q = qualOf();
   if (q.wins < QUAL_N) return `<b>Nächstes Ziel:</b> ${QUAL_N - q.wins} Straßenrennen gewinnen, um ${q.rv.name} (#${q.rv.n}) herausfordern zu dürfen.`;
   if (!q.fast) return `<b>Nächstes Ziel:</b> Auto auf ${kmh(q.need)} km/h bringen (jetzt ${kmh(q.have)}). Garage → Tuning, oder ein schnelleres Auto kaufen.`;
@@ -2285,18 +2308,18 @@ const EV_ICON = {
 const RISK = ['gering', 'mittel', 'hoch'];
 let EV_SEL = 0, EV_PAGE = 0;
 function eventList() {
-  const t = Math.min(SAVE.beaten, 7), list = streetRaces(t).slice();
-  if (SAVE.beaten < 8) list.push(Object.assign({ duel: true }, curRival()));
+  const t = Math.min(SAVE.beaten, HL - 1), list = streetRaces(t).slice();
+  if (SAVE.beaten < HL) list.push(Object.assign({ duel: true }, curRival()));
   return list;
 }
 function renderStreet() {
-  const t = Math.min(SAVE.beaten, 7), won = SAVE.sw[t] || [], q = qualOf(), list = eventList(), per = 8, pages = Math.ceil(list.length / per);
+  const t = Math.min(SAVE.beaten, HL - 1), won = SAVE.sw[t] || [], q = qualOf(), list = eventList(), per = 8, pages = Math.ceil(list.length / per);
   EV_SEL = Math.min(EV_SEL, list.length - 1); EV_PAGE = Math.floor(EV_SEL / per);
   // Rivalen-Balken
-  const prog = SAVE.beaten >= 8 ? 1 : Math.min(1, (Math.min(q.wins, QUAL_N) / QUAL_N) * 0.6 + Math.min(1, q.have / q.need) * 0.4);
-  $('evRival').innerHTML = SAVE.beaten >= 8 ? '<b>Heatlist erobert</b><span>Du bist die Nummer 1</span>' :
+  const prog = SAVE.beaten >= HL ? 1 : Math.min(1, (Math.min(q.wins, QUAL_N) / QUAL_N) * 0.6 + Math.min(1, q.have / q.need) * 0.4);
+  $('evRival').innerHTML = SAVE.beaten >= HL ? '<b>Heatlist erobert</b><span>Du bist die Nummer 1</span>' :
     `<div class="fc">${faceSvg(q.rv.name, 'evr')}</div><div class="tx"><b>Nächster Rivale: #${q.rv.n} ${q.rv.name} „${q.rv.nick}“</b><span>Quali-Siege ${Math.min(q.wins, QUAL_N)}/${QUAL_N} · Auto ${kmh(q.have)}/${kmh(q.need)} km/h</span></div>`;
-  $('evRival').classList.toggle('wf', SAVE.beaten < 8);
+  $('evRival').classList.toggle('wf', SAVE.beaten < HL);
   $('evBar').style.width = (prog * 100).toFixed(0) + '%';
   // Raster
   const G_ = $('evGrid'); G_.innerHTML = '';
@@ -2344,23 +2367,37 @@ const STORY = {
     ['Du', 'Der Graf hat mich damals stehen lassen, als die Polizei kam. Er ist abgehauen, ich hab gesessen. Ich hol mir zurück, was mir gehört.'],
     ['Rosa', 'Mit leeren Taschen? Ich hab dir was besorgt. Die Kröte. Rostig, laut, aber sie fährt.'],
     ['Rosa', 'Fahr kleine Rennen für Geld (☰ → Rennen). In meiner Werkstatt (☰ → Garage → Tuning) bauen wir die Kiste auf.'],
-    ['Rosa', 'Wenn du dich qualifiziert hast und die Kröte schnell genug ist, forderst du Tarik heraus. Nummer 8. Dann arbeitest du dich nach oben.']],
+    ['Rosa', 'Wenn du dich qualifiziert hast und die Kröte schnell genug ist, forderst du Tarik heraus. Nummer 15. Dann arbeitest du dich nach oben.']],
   firstWin: [['Rosa', 'Nicht schlecht für eine Rostlaube. Steck das Geld in Motor und Turbo, sonst lacht dich Tarik aus.']],
   slow: [['Rosa', 'Die Quali hast du. Aber mit dieser Kiste hängen sie dich auf der Geraden ab. Rüste in der Garage auf, dann darfst du ran.']],
   ready8: [['Tarik', 'Du bist der Typ aus dem Knast? In der grünen Rostbüchse? Na komm, das wird schnell gehen.']],
-  beat8: [['Tarik', 'Okay … okay. Nimm den Funke R. Aber Kobalt wird dich nicht so nett behandeln.'], ['Rosa', 'Einer weg, sieben noch. Für Lea brauchst du wieder drei Siege in Straßenrennen.']],
+  beat8: [['Tarik', 'Okay … okay. Nimm den Funke R. Aber Kobalt wird dich nicht so nett behandeln.'], ['Rosa', 'Einer weg, vierzehn noch. Für jeden nächsten Gegner brauchst du wieder zwei Siege in Straßenrennen.']],
   ready7: [['Lea', 'Ich hab gehört, du fährst wieder. Hoffentlich hast du im Knast nicht verlernt, wie man bremst.']],
-  beat7: [['Lea', 'Respekt. Jonas wird nicht so leicht. Der fährt nur geradeaus, aber das richtig schnell.']],
+  beat7: [['Lea', 'Respekt. Okan und Jonas werden nicht so leicht. Der fährt nur geradeaus, aber das richtig schnell.']],
   ready6: [['Jonas', 'Acht Zylinder gegen deinen Schrott. Ich freu mich drauf.']],
   beat6: [['Rosa', 'Die Leute reden über dich. Der Graf hat deinen Namen schon gehört, glaub mir.']],
   ready5: [['Mira', 'Du bist jetzt also das Gesprächsthema der Stadt. Mal sehen, ob du auch durch die Kurven kommst.']],
   beat5: [['Mira', 'Gut gefahren. Pass auf Emre auf, der fährt dir ins Heck, wenn du ihn lässt.']],
-  ready4: [['Emre', 'Halbe Heatlist geschafft und schon so wichtig? Ich hol dich zurück auf den Boden.']],
-  beat4: [['Rosa', 'Noch drei. Kaja, Viktor und dann er. Bleib ruhig.']],
+  ready4: [['Emre', 'Die halbe Heatlist geschafft und schon so wichtig? Ich hol dich zurück auf den Boden.']],
+  beat4: [['Rosa', 'Noch sechs. Selin, Kaja, Malik, Viktor, Hanna und dann er. Bleib ruhig.']],
   ready3: [['Kaja', 'Kalt bleiben gewinnt Rennen. Zeig mir, dass du das kannst.']],
   beat3: [['Kaja', 'Viktor hat damals mit dem Grafen gefahren. Frag ihn mal, wer die Polizei gerufen hat.']],
   ready2: [['Viktor', 'Du willst die alte Geschichte wissen? Schlag mich, dann erzähl ich sie dir.']],
   beat2: [['Viktor', 'Der Graf hat die Polizei selbst gerufen. Du warst ihm zu schnell geworden. So einfach war das.'], ['Du', 'Dann wird es Zeit, dass er mich wieder sieht.']],
+  readyn14: [['Bea', 'Bordstein nennen sie mich, weil ich keinen auslasse. Deine Felgen tun mir jetzt schon leid.']],
+  beatn14: [['Bea', 'Na gut, fahren kannst du. Lea wartet schon auf dich.']],
+  readyn12: [['Okan', 'Mein Turbo pfeift lauter als deine ganze Karre.']],
+  beatn12: [['Okan', 'Der Lader hat versagt, nicht ich. Merk dir das.']],
+  readyn10: [['Fenja', 'Ich hab Funken unterm Auto und keine Angst vor Kurven. Und du?']],
+  beatn10: [['Fenja', 'Saubere Linie. Mira wird dich trotzdem auseinandernehmen.']],
+  readyn8: [['Bruno', 'Mein Wagen wiegt zwei Tonnen. Geh mir einfach aus dem Weg.']],
+  beatn8: [['Bruno', 'Auf der Geraden hätte ich dich gehabt. Nächstes Mal.']],
+  readyn6: [['Selin', 'Seitenwind kommt immer dann, wenn du nicht damit rechnest.']],
+  beatn6: [['Selin', 'Kaja ist kälter als ich. Viel Glück.']],
+  readyn4: [['Malik', 'Ich zieh die Gegner an wie ein Magnet und lass sie dann hinter mir hängen.']],
+  beatn4: [['Malik', 'Viktor weiß mehr über damals, als er zugibt. Frag ihn.']],
+  readyn2: [['Hanna', 'Ich bin die Letzte vor dem Grafen. Durch mich kommst du nicht.']],
+  beatn2: [['Hanna', 'Geh. Er wartet schon auf dich.'], ['Rosa', 'Nur noch einer. Der Graf.']],
   ready1: [['Der Graf', 'Fünf Jahre, und du kommst zurück, als wäre nichts gewesen. Gut. Ein letztes Rennen, dann verschwindest du wieder.']],
   beat1: [['Der Graf', '…'], ['Rosa', 'Das war’s. Du bist die Nummer 1. Die ganze Stadt hat es gesehen.'], ['Du', 'Fünf Jahre gegen ein Rennen. Jetzt sind wir quitt.'],
     ['', 'Ende der Geschichte. Du kannst weiter frei fahren, Rennen gewinnen und deine Autos tunen.']],
@@ -2380,11 +2417,11 @@ function storyNext() {
 }
 // prüft nach Rennen, Tuning oder Kauf, ob ein Story-Ereignis fällig ist
 function storyCheck() {
-  if (!SAVE.story || storyQ || R.active || SAVE.beaten >= 8) return;
+  if (!SAVE.story || storyQ || R.active || SAVE.beaten >= HL) return;
   const q = qualOf();
   if (q.wins >= 1 && story('firstWin')) return;
   if (q.wins >= QUAL_N && !q.fast && story('slow')) return;
-  if (q.ready && story('ready' + q.rv.n)) { flash(q.rv.name + ' wartet: ☰ → Heatlist'); return; }
+  if (q.ready && story('ready' + q.rv.id)) { flash(q.rv.name + ' wartet: ☰ → Heatlist'); return; }
 }
 function newStory() {
   for (const k of Object.keys(SAVE)) delete SAVE[k];
@@ -2404,7 +2441,7 @@ function showPanel(id) { for (const p of ['mMain', 'mNav', 'mHeat', 'mGar', 'mTu
 function renderHeat() {
   const L = $('hlList'); L.innerHTML = '';
   for (const rv of RIVALS) {
-    const beaten = SAVE.beaten >= 9 - rv.n, open = SAVE.beaten === 8 - rv.n, q = open && qualOf(), ok = q && q.ready;
+    const beaten = SAVE.beaten >= HL + 1 - rv.n, open = SAVE.beaten === HL - rv.n, q = open && qualOf(), ok = q && q.ready;
     const row = document.createElement('div'); row.className = 'hr' + (beaten ? ' won' : open ? ' open' : '');
     row.innerHTML = `<div class="fc">${faceSvg(rv.name, 'hl' + rv.n)}<b>#${rv.n}</b></div><span class="nm">${rv.name} „${rv.nick}“<small>${rv.car} (${CAR_KINDS[rv.kind].name}) · ${kmh(rv.max)} km/h · Preis ${rv.reward} $</small>` +
       (open && !ok ? `<small class="req">Quali-Siege ${q.wins}/${QUAL_N} ${q.wins >= QUAL_N ? '✓' : '(☰ → Rennen)'} · Dein Auto ${kmh(q.have)}/${kmh(q.need)} km/h ${q.fast ? '✓' : '(Garage → Tuning)'}</small>` : '') + `</span>`;
@@ -2413,7 +2450,7 @@ function renderHeat() {
     if (ok) b.addEventListener('click', () => startRace(rv));
     row.appendChild(b); L.appendChild(row);
   }
-  $('hlInfo').textContent = SAVE.beaten >= 8 ? 'Du bist die Nummer 1 der Heatlist!' : `Besiege die Fahrer von unten nach oben. Vor jeder Herausforderung: ${QUAL_N} Straßenrennen gewinnen und ein ausreichend schnelles Auto fahren. Jeder Sieg bringt Geld und das Auto des Rivalen.`;
+  $('hlInfo').textContent = SAVE.beaten >= HL ? 'Du bist die Nummer 1 der Heatlist!' : `Besiege die Fahrer von unten nach oben. Vor jeder Herausforderung: ${QUAL_N} Straßenrennen gewinnen und ein ausreichend schnelles Auto fahren. Jeder Sieg bringt Geld und das Auto des Rivalen.`;
 }
 function renderGarage() {
   const L = $('garList'); L.innerHTML = '';
@@ -2841,8 +2878,8 @@ addEventListener('keydown', e => { if ($('mMain').style.display !== 'block' || $
 function renderTitle() {
   layoutCar(T_ITEMS, T_SEL, $('tDots'));
   const e = SAVE.story ? entryFor(SAVE.sel) : null;
-  $('tCareer').textContent = !SAVE.story ? 'Neu: frisch aus der Haft, mit einer Schrottkarre' : SAVE.beaten >= 8 ? 'Du bist die Nummer 1' : `Weiter: Platz ${8 - SAVE.beaten} jagen`;
-  $('tStat').innerHTML = SAVE.story ? `<b>${G.money} $</b> · ${e ? e.car : ''}<br>Heatlist: ${SAVE.beaten}/8 besiegt` : 'Neue Karriere: Tippe auf <b>Karriere</b>';
+  $('tCareer').textContent = !SAVE.story ? 'Neu: frisch aus der Haft, mit einer Schrottkarre' : SAVE.beaten >= HL ? 'Du bist die Nummer 1' : `Weiter: Platz ${HL - SAVE.beaten} jagen`;
+  $('tStat').innerHTML = SAVE.story ? `<b>${G.money} $</b> · ${e ? e.car : ''}<br>Heatlist: ${SAVE.beaten}/${HL} besiegt` : 'Neue Karriere: Tippe auf <b>Karriere</b>';
 }
 function titleStep(d) { T_SEL = (T_SEL + d + T_ITEMS.length) % T_ITEMS.length; renderTitle(); }
 function titleAction(a) {
