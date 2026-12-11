@@ -3930,7 +3930,7 @@ const music = (() => {
     return d; }
   function setGain(d, v, t) { if (d.g) { const g = d.g.gain, now = A.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(v, now + t); } else d.el.volume = Math.max(0, Math.min(1, v)); }
   function play(m, force) {
-    if (!unlocked || (!force && m === mood)) return; mood = m;
+    if (!unlocked || (!force && m === mood)) return; mood = m; if (!decks.length) return;
     const old = decks[cur]; if (old) { if (old.src) pos[old.src] = old.el.currentTime || 0; setGain(old, 0, FADE); const el = old.el; setTimeout(() => { if (decks[cur] !== old) el.pause(); }, FADE * 1000 + 100); }
     if (!on) return;
     cur = (cur + 1) % 2; const d = decks[cur], src = ORD[m][idx[m] % ORD[m].length]; d.ending = false;
@@ -3955,12 +3955,16 @@ const music = (() => {
       if (!d.ending && !d.el.paused && d.el.duration > 10 && d.el.duration - d.el.currentTime < FADE + 0.6) next(); } }
   }
   function unlock() {
-    if (unlocked) return; unlocked = true;
+    if (unlocked) return; unlocked = true; setInterval(tick, 500);
+    if (on) startPlayer(); // Musik aus: gar keinen Spieler starten, sonst hält iOS die eigene Musik (Spotify) an
+  }
+  function startPlayer() {
+    if (decks.length) return; setSession();
     try { A = new (window.AudioContext || window.webkitAudioContext)(); out = A.createGain(); out.connect(A.destination); if (A.state === 'suspended') A.resume(); } catch (e) { A = null; }
     decks = [mkDeck(), mkDeck()];
     // iOS: beide Spieler einmal innerhalb der Berührung anstoßen, damit sie später ohne Berührung weiterspielen dürfen
     for (const d of decks) { d.el.src = LISTS.menu[0]; d.src = LISTS.menu[0]; const pr = d.el.play(); if (pr && pr.then) pr.then(() => { if (decks[cur] !== d) d.el.pause(); }).catch(() => {}); }
-    play(want(), true); setInterval(tick, 500);
+    play(want(), true);
   }
   for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); });
@@ -3971,7 +3975,7 @@ const music = (() => {
   }
   function store() { try { localStorage.setItem('heatline_mvol', vol); localStorage.setItem('heatline_mon', on ? '1' : '0'); } catch (e) {} setSession(); }
   document.querySelectorAll('.mus').forEach(b => b.addEventListener('click', () => { const was = on; on = b.dataset.mus === '1'; store(); sync();
-    if (!unlocked) return; if (on && !was) play(mood || want(), true); else if (!on) { const d = decks[cur]; if (d) { setGain(d, 0, 0.5); setTimeout(() => { if (!on) d.el.pause(); }, 600); } } }));
+    if (!unlocked) return; if (on && !decks.length) { startPlayer(); return; } if (on && !was) play(mood || want(), true); else if (!on) { const d = decks[cur]; if (d) { setGain(d, 0, 0.5); setTimeout(() => { if (!on) d.el.pause(); }, 600); } } }));
   document.querySelectorAll('.musVol:not(.sfxVol)').forEach(r => r.addEventListener('input', () => { vol = +r.value; store(); sync(); const d = decks[cur]; if (d && on) setGain(d, level() * duck(), 0.1); }));
   sync();
   return { get mood() { return mood; }, get on() { return on; }, get vol() { return vol; }, decks: () => decks.map(d => ({ src: d.src, paused: d.el.paused, t: d.el.currentTime, g: d.g ? d.g.gain.value : d.el.volume })) };
