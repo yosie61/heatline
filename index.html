@@ -1009,6 +1009,47 @@ const landV = (i, j) => hwV(i) || ringV(i, j, MID) || ringV(i, j, MID2) || (LAND
 let seed2 = 99; const rnd2 = () => (seed2 = (seed2 * 16807) % 2147483647) / 2147483647;
 const BR_V = new Set([0, 2, 6, 10, 15, 17, 19, 22, NX]);   // Brücken über den Fluss (Spalte i)
 const BR_H = new Set([2, 6, 10]);           // Brücken über den Kanal (Zeile j)
+// ---- Leichte Kurven und Hügel im Umland: die ganze Landschaft wird beim Zeichnen sanft verbogen und angehoben
+// (Stadt, Fluss und Meer bleiben gerade und flach). Gleiche Formel in JavaScript (Kamera, Steigung) und im Shader.
+const WARP = { cx1: NX * CELL, cz1: NZ * CELL, wx0: WX0 - ROAD / 2 - 32, wx1: WX1 + ROAD / 2 + 32, wz0: WZ0 - ROAD / 2 - 32, wz1: WZ1 + ROAD / 2 + 32, ex0: WX1 + 6, ex1: WX1 + BEACH * CELL - 16, rz: (RIVER_J + 0.5) * CELL };
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function warpAt(x, z) { // -> [dx, dy, dz]
+  const dc = Math.max(Math.max(-x, x - WARP.cx1, 0), Math.max(-z, z - WARP.cz1, 0)), rc = sstep(21, 126, dc);
+  const dw = Math.max(Math.max(WARP.wx0 - x, x - WARP.wx1, 0), Math.max(WARP.wz0 - z, z - WARP.wz1, 0)), fw = 1 - sstep(0, 150, dw), fe = 1 - sstep(WARP.ex0, WARP.ex1, x), a = rc * fw * fe;
+  const fr = sstep(26, 100, Math.abs(z - WARP.rz));
+  return [a * 10 * Math.sin(z * 0.0155 + x * 0.004 + 1.7), a * fr * (4.2 * Math.sin(x * 0.009 + z * 0.004) + 2.8 * Math.sin(z * 0.011 - x * 0.003 + 2.0)), a * 10 * Math.sin(x * 0.0137 + z * 0.0035 + 0.4)];
+}
+const hillAt = (x, z) => warpAt(x, z)[1];
+{ const f = v => v.toFixed(2);
+  THREE.ShaderChunk.common += `
+vec3 hlWarp(vec2 p) {
+  float dc = max(max(max(-p.x, p.x - ${f(WARP.cx1)}), 0.0), max(max(-p.y, p.y - ${f(WARP.cz1)}), 0.0)), rc = smoothstep(21.0, 126.0, dc);
+  float dw = max(max(max(${f(WARP.wx0)} - p.x, p.x - ${f(WARP.wx1)}), 0.0), max(max(${f(WARP.wz0)} - p.y, p.y - ${f(WARP.wz1)}), 0.0));
+  float a = rc * (1.0 - smoothstep(0.0, 150.0, dw)) * (1.0 - smoothstep(${f(WARP.ex0)}, ${f(WARP.ex1)}, p.x));
+  float fr = smoothstep(26.0, 100.0, abs(p.y - ${f(WARP.rz)}));
+  return vec3(a * 10.0 * sin(p.y * 0.0155 + p.x * 0.004 + 1.7), a * fr * (4.2 * sin(p.x * 0.009 + p.y * 0.004) + 2.8 * sin(p.y * 0.011 - p.x * 0.003 + 2.0)), a * 10.0 * sin(p.x * 0.0137 + p.y * 0.0035 + 0.4));
+}
+`;
+  THREE.ShaderChunk.project_vertex = `vec4 mvPosition = vec4( transformed, 1.0 );
+#ifdef USE_INSTANCING
+  mvPosition = instanceMatrix * mvPosition;
+#endif
+vec4 hlWP = modelMatrix * mvPosition; hlWP.xyz += hlWarp(hlWP.xz);
+mvPosition = viewMatrix * hlWP;
+gl_Position = projectionMatrix * mvPosition;`;
+  THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition; worldPosition.xyz += hlWarp(worldPosition.xz);');
+  // Objekte sind bis zu ~10 m verschoben: Sichtprüfung etwas großzügiger, damit am Bildrand nichts verschwindet
+  const fs = THREE.Frustum.prototype.intersectsSphere, sp = new THREE.Sphere();
+  THREE.Frustum.prototype.intersectsSphere = function (s) { sp.copy(s); sp.radius += 14; return fs.call(this, sp); }; }
+const camSave = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+function warpCamera() { // Kamera an die verbogene Landschaft anpassen (nur zum Zeichnen)
+  const p = camera.position; camSave.p.copy(p); camSave.q.copy(camera.quaternion);
+  const d = new THREE.Vector3(); camera.getWorldDirection(d); const roll = camera.rotation.z;
+  const t = p.clone().addScaledVector(d, 10), wp = warpAt(p.x, p.z), wt = warpAt(t.x, t.z);
+  p.x += wp[0]; p.y += wp[1]; p.z += wp[2]; camera.lookAt(t.x + wt[0], t.y + wt[1], t.z + wt[2]);
+  if (running) camera.rotation.z += player.lean * -0.6;
+}
+function unwarpCamera() { camera.position.copy(camSave.p); camera.quaternion.copy(camSave.q); }
 const NEON = [[0.2, 0.9, 1.0], [1.0, 0.2, 0.65], [0.65, 0.3, 1.0], [1.0, 0.6, 0.15]];
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const rr = (a, b) => a + rnd() * (b - a);
@@ -1682,7 +1723,7 @@ defProp('tower', [[G_BOX, [0, 1.6, 0], [0.15, 3.2, 0.15], 0, 0xe8e8e8], [G_BOX, 
         [[SX / 6, za / 6], [SX / 6, zb / 6], [(SX + SL) / 6, zb / 6], [(SX + SL) / 6, za / 6]], sandC); } };
   sandBand(WZ0 - ROAD / 2, zr0); sandBand(zr1, WZ1 + ROAD / 2);
   // Flussmündung quer durch den Strand
-  waterQuads.push([xA, zr0, SX + SL, zr1]); solids.push({ x0: xA, z0: zr0, x1: SX + SL, z1: zr1 });
+  for (let x = xA; x < SX + SL; x += 26) waterQuads.push([x, zr0, Math.min(SX + SL, x + 26), zr1]); solids.push({ x0: xA, z0: zr0, x1: SX + SL, z1: zr1 });
   for (const zz of [zr0, zr1]) under.box(SX - xA, 2.2, 0.4, (xA + SX) / 2, -1.1, zz, lin(0xb8a47c));
   // Meer bis zum Horizont; ein Streifen vor dem Ufer ist schon tief genug, um nicht hineinzufahren
   waterQuads.push([SX + 8, WZ0 - 1500, SX + 2000, WZ1 + 1500]); solids.push({ x0: SX + 7, z0: WZ0 - 1500, x1: SX + 2000, z1: WZ1 + 1500 });
@@ -1730,6 +1771,25 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
     hwSigns.quad([P(-2.6, 3.6), P(2.6, 3.6), P(2.6, 6.2), P(-2.6, 6.2)].map(p => p.add(n.clone().multiplyScalar(0.12))), n, [[0, v0], [1, v0], [1, v1], [0, v1]], W1);
     plain.box(dx ? 0.1 : 5.3, 2.7, dx ? 5.3 : 0.1, ox, 4.9, oz, lin(0x30343a)); solid(0.5, 0.5, ox, oz, true);
   }
+}
+// ---- Schlaglöcher: dunkle Mulden im Asphalt; beim Drüberfahren rüttelt es und das Auto verliert etwas Tempo
+const POTHOLES = [], POT_GRID = new Map();
+{ let sp = 777; const r = () => (sp = (sp * 16807) % 2147483647) / 2147483647, dark = lin(0x19181b), rim = lin(0x3a3836);
+  for (const [x0, z0, x1, z1, br, cls] of roadSegs) { if (br || r() > (cls === 'city' ? 0.07 : cls === 'hw' ? 0.22 : 0.4)) continue;
+    const L = Math.hypot(x1 - x0, z1 - z0), tx = (x1 - x0) / L, tz = (z1 - z0) / L, t = ROAD / 2 + 3 + r() * (L - ROAD - 6), o = (r() < 0.5 ? -1 : 1) * (1 + r() * 3.2);
+    const x = x0 + tx * t - tz * o, z = z0 + tz * t + tx * o; if (underDeck(x, z, 1)) continue;
+    const rad = 0.55 + r() * 0.5; POTHOLES.push({ x, z, r: rad }); const k = Math.floor(x / CELL) * 1000 + Math.floor(z / CELL); if (!POT_GRID.has(k)) POT_GRID.set(k, []); POT_GRID.get(k).push(POTHOLES[POTHOLES.length - 1]);
+    for (const [rr2, col, y] of [[rad * 1.25, rim, 0.035], [rad, dark, 0.045]]) for (let q = 0; q < 3; q++) { const a = r() * Math.PI, ca = Math.cos(a), sa = Math.sin(a), ax = rr2 * (0.8 + r() * 0.4), az = rr2 * (0.55 + r() * 0.35);
+      const P = (u, v) => new THREE.Vector3(x + u * ca - v * sa, y + q * 0.001, z + u * sa + v * ca);
+      quadF(plain, [P(-ax, -az), P(-ax, az), P(ax, az), P(ax, -az)], new THREE.Vector3(0, 1, 0), [[0, 0], [0, 1], [1, 1], [1, 0]], col); } } }
+function potholeHit(c, fx, fz) {
+  if ((c.y || 0) > 0.3 || Math.abs(c.speed) < 4) return; const L = POT_GRID.get(Math.floor(c.x / CELL) * 1000 + Math.floor(c.z / CELL)); if (!L) return;
+  for (const p of L) { // Räder links und rechts prüfen
+    for (const sd of [-0.8, 0.8]) { const wx = c.x - fz * sd, wz = c.z + fx * sd; if (Math.hypot(wx - p.x, wz - p.z) > p.r + 0.2) continue;
+      if (c.potT && G.t - c.potT < 0.35) return; c.potT = G.t; const v = Math.abs(c.speed);
+      c.speed *= 0.965; c.bounce = Math.min(0.16, 0.05 + v * 0.002); c.lean += sd * 0.04;
+      if (c === player) { G.shake = Math.max(G.shake, Math.min(0.45, 0.12 + v * 0.006)); sfx.thud(Math.min(6, 2 + v * 0.06)); }
+      return; } }
 }
 // ---- Hochstraßen: Fahrbahn, Leitwände, Pfeiler, Laternen; dazu Bogen-, Schrägseil- und Fachwerkabschnitte
 function beam(M, p, q, w, col) { // vierkantiger Stab zwischen zwei Punkten (Bögen, Seile, Streben)
@@ -2039,7 +2099,7 @@ function flatQuad(M, [x0, z0, x1, z1], y, uvs) {
 for (const q of landQuads) flatQuad(groundM, q, 0, 18);
 // Wiese außerhalb der Spielwelt (bis zum Horizont)
 { const m = ROAD / 2, F = 900, apron = new Merger();
-  for (const q of [[WX0 - F, WZ0 - F, SX + 8, WZ0 - m], [WX0 - F, WZ1 + m, SX + 8, WZ1 + F], [WX0 - F, WZ0 - m, WX0 - m, WZ1 + m]]) flatQuad(apron, q, -0.01, 6);
+  for (const q of [[WX0 - F, WZ0 - F, SX + 8, WZ0 - m], [WX0 - F, WZ1 + m, SX + 8, WZ1 + F], [WX0 - F, WZ0 - m, WX0 - m, WZ1 + m]]) for (let x = q[0]; x < q[2]; x += 60) for (let z = q[1]; z < q[3]; z += 60) flatQuad(apron, [x, z, Math.min(q[2], x + 60), Math.min(q[3], z + 60)], -0.01, 6); // kleine Kacheln, damit sie sich mit den Hügeln biegen
   scene.add(apron.mesh(new THREE.MeshStandardMaterial({ color: 0x7a8a68, map: grassTex, roughness: 1 }))); }
 const ground = groundM.mesh(groundMat); eachMesh(ground, m => { m.renderOrder = 1; m.receiveShadow = true; }); scene.add(ground);
 // Wasser: tiefer als die Straße, halbtransparent über der gespiegelten Stadt, mit bewegten Wellen
@@ -2266,6 +2326,8 @@ function drive(c, dt) {
   const k = 1 - Math.exp(-(c.drift ? 1.6 : 9 * (c.grip || 1)) * dt); c.lx -= c.lx * k; c.lz -= c.lz * k;
   c.x += (fx * c.speed + c.lx) * dt; c.z += (fz * c.speed + c.lz) * dt;
   deckRail(c, fx, fz);
+  { const g = (hillAt(c.x + fx * 2, c.z + fz * 2) - hillAt(c.x - fx * 2, c.z - fz * 2)) / 4; c.speed -= 9.8 * g * 0.75 * dt; } // bergauf langsamer, bergab schneller
+  potholeHit(c, fx, fz);
   { const cy = c.y || 0, gh = groundAt(c.x, c.z, cy); // Rampe/Hochstraße: hochfahren, an der Kante abheben
     if (gh - cy > 0.7) { c.x -= (fx * c.speed + c.lx) * dt; c.z -= (fz * c.speed + c.lz) * dt; if (c === player && Math.abs(c.speed) > 4) { G.shake = 0.2; sfx.thud(4); } c.speed *= -0.25; c.lx = c.lz = 0; }
     else if (gh < cy - 0.15 && !(gh > 0 && gh > cy - 0.6 && deckAt(c.x, c.z, cy) === gh)) { c.air = true; c.vy = Math.max(c.vy || 0, 0); } // auf der Hochstraße bergab nicht abheben
@@ -3980,7 +4042,7 @@ function frame(now) {
   player.pitch += ((player.thr > 0 ? -0.025 : player.thr < 0 && player.speed > 2 ? 0.035 : 0) * Math.min(1, Math.abs(player.speed) / 10) - player.pitch) * Math.min(1, dt * 6);
   if ((G.lodT = (G.lodT || 0) - dt) <= 0) { G.lodT = 0.5; propLOD(player.x, player.z); tileCull(camera.position.x, camera.position.z); }
   skyGroup.position.set(camera.position.x, 0, camera.position.z); skyU.time.value = now / 1000 % 10000;
-  if (sunL.intensity > 0) { sunL.position.set(player.x + skyU.sun.value.x * 120, skyU.sun.value.y * 120, player.z + skyU.sun.value.z * 120); sunL.target.position.set(player.x, 0, player.z); }
+  if (sunL.intensity > 0) { const sw = warpAt(player.x, player.z); sunL.position.set(sw[0] + player.x + skyU.sun.value.x * 120, sw[1] + skyU.sun.value.y * 120, sw[2] + player.z + skyU.sun.value.z * 120); sunL.target.position.set(sw[0] + player.x, sw[1], sw[2] + player.z); }
   waterNormal.offset.set((now / 40000) % 1, (now / 55000) % 1);
   if (running && (G.distT = (G.distT || 0) - dt) <= 0) { G.distT = 0.5; const onHw = Math.min(Math.abs(player.x - WX0), Math.abs(player.x - WX1), Math.abs(player.z - WZ0), Math.abs(player.z - WZ1)) < ROAD / 2 + 1;
     const d = (player.y || 0) > 3 ? 'deck' : onHw ? 'hw' : districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', water: 'Brücke', land: 'Umland', hw: 'Autobahn', beach: 'Strand', deck: 'Hochstraße' }, CITY = { down: 1, east: 1, harbor: 1, neu: 1, sued: 1 };
@@ -3994,11 +4056,13 @@ function frame(now) {
   if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm')) showcaseCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
   hud(); updateGuide(now); updateSpots(now, dt);
   if (DBG_CAM) DBG_CAM();
+  warpCamera();
   if (composer) {
     grade.uniforms.speed.value = Math.min(1, Math.abs(player.speed) / 60); grade.uniforms.time.value = now / 1000 % 100;
     grade.uniforms.boost.value += ((player.boost ? 1 : 0) - grade.uniforms.boost.value) * Math.min(1, dt * 5);
     composer.render();
   } else renderer.render(scene, camera);
+  unwarpCamera();
   brightnessCheck();
 }
 requestAnimationFrame(frame);
