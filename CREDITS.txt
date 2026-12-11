@@ -28,3 +28,8 @@ Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0
 http://creativecommons.org/licenses/by/4.0/
 Geändert: auf 128 kbps verkleinert und in der Lautstärke angeglichen.
+
+Motorgeräusche (CC0, gemeinfrei, Freesound.org), zu Schleifen geschnitten, gefiltert und in der Lautstärke angeglichen:
+- sfx/v8_idle.wav und sfx/v8_low.wav: "Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch" von myeclecticself, https://freesound.org/s/585215/
+- sfx/v8_high.wav: "R20-37-Constant Fast Car Engine.wav" von craigsmith, https://freesound.org/s/481726/
+Turbo, Abblasen, Auspuffknallen und Crash-Geräusche werden im Spiel selbst erzeugt.
