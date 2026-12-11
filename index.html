@@ -410,6 +410,10 @@ function natTex(url, rx = 1, ry = 1, srgb = true) {
 }
 
 // Echte Fototextur als Detail, prozedurale Textur bleibt als großflächige Variation (Flicken, Risse, Fugen)
+// Normalen, die in den Boden zeigen (kommen im Foto vereinzelt vor), flach machen: sie erzeugen unter Scheinwerfern grelle Glanzpunkte
+function cleanNormal(t) { try { const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+  const D = g.getImageData(0, 0, cv.width, cv.height), d = D.data; for (let i = 0; i < d.length; i += 4) if (d[i + 2] < 170) { d[i] = 128 + (d[i] - 128) * 0.4; d[i + 1] = 128 + (d[i + 1] - 128) * 0.4; d[i + 2] = 200; }
+  g.putImageData(D, 0, 0); const n = new THREE.CanvasTexture(cv); n.anisotropy = t.anisotropy; return n; } catch (e) { return t; } }
 function photoMat(mat, P, rep, macro, macMean, gain, nScale) {
   const U = { uMacro: { value: macro }, uMacMean: { value: macMean }, uGain: { value: gain }, uRep: { value: rep } };
   mat.customProgramCacheKey = () => 'photo' + rep;
@@ -417,7 +421,7 @@ function photoMat(mat, P, rep, macro, macMean, gain, nScale) {
     sh.fragmentShader = 'uniform sampler2D uMacro;\nuniform float uMacMean, uGain, uRep;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', '#include <map_fragment>\n vec3 macC = pow(texture2D(uMacro, vUv / uRep).rgb, vec3(2.2)); diffuseColor.rgb *= clamp(dot(macC, vec3(0.333)) / uMacMean, 0.2, 2.2) * uGain;')
       .replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D(alphaMap, vUv / uRep).g;\n#endif'); };
-  const L = new THREE.TextureLoader(), set = (url, k, srgb) => L.load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = anis; if (srgb) t.encoding = THREE.sRGBEncoding;
+  const L = new THREE.TextureLoader(), set = (url, k, srgb) => L.load(url, t => { if (k === 'normalMap') t = cleanNormal(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = anis; if (srgb) t.encoding = THREE.sRGBEncoding;
     mat[k] = t; if (k === 'normalMap') mat.normalScale.set(nScale, nScale); if (k === 'roughnessMap') mat.roughness = 1; mat.needsUpdate = true; });
   set(P.d, 'map', true); set(P.r, 'roughnessMap', false); set(P.n, 'normalMap', false);
 }
@@ -1041,6 +1045,14 @@ vec3 hlWarp(vec2 p) {
 vec4 hlWP = modelMatrix * mvPosition; hlWP.xyz += hlWarp(hlWP.xz);
 mvPosition = viewMatrix * hlWP;
 gl_Position = projectionMatrix * mvPosition;`;
+  // Schutz gegen kaputte Bildpunkte: manche iPhone/iPad-Grafikchips liefern bei winzigen, extrem hellen Glanzpunkten
+  // ungültige Werte (NaN/unendlich), die der Leuchteffekt danach zu bunten Sternchen verschmiert. Hier abfangen.
+  THREE.ShaderChunk.dithering_fragment += `
+  { vec3 hlC = gl_FragColor.rgb;
+    if (!(hlC.r >= 0.0 && hlC.r < 60.0)) hlC.r = hlC.r >= 60.0 ? 60.0 : 0.0;
+    if (!(hlC.g >= 0.0 && hlC.g < 60.0)) hlC.g = hlC.g >= 60.0 ? 60.0 : 0.0;
+    if (!(hlC.b >= 0.0 && hlC.b < 60.0)) hlC.b = hlC.b >= 60.0 ? 60.0 : 0.0;
+    gl_FragColor.rgb = hlC; if (!(gl_FragColor.a >= 0.0 && gl_FragColor.a <= 1.0)) gl_FragColor.a = 1.0; }`;
   THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition; worldPosition.xyz += hlWarp(worldPosition.xz);');
   // Objekte sind bis zu ~10 m verschoben: Sichtprüfung etwas großzügiger, damit am Bildrand nichts verschwindet
   const fs = THREE.Frustum.prototype.intersectsSphere, sp = new THREE.Sphere();
@@ -1332,27 +1344,33 @@ for (const P of DECKS) for (let k = 0; k < P.length - 1; k++) { const [ax, az, h
   const sg = { ax, az, ha, hb, L, tx: (bx - ax) / L, tz: (bz - az) / L }; DECK_SEGS.push(sg);
   for (let i = Math.floor((Math.min(ax, bx) - DECK_W) / CELL); i <= Math.floor((Math.max(ax, bx) + DECK_W) / CELL); i++)
     for (let j = Math.floor((Math.min(az, bz) - DECK_W) / CELL); j <= Math.floor((Math.max(az, bz) + DECK_W) / CELL); j++) { const key = i * 1000 + j; if (!DECK_GRID.has(key)) DECK_GRID.set(key, []); DECK_GRID.get(key).push(sg); } }
-const deckProj = (sg, x, z) => { const rx = x - sg.ax, rz = z - sg.az, t = Math.max(0, Math.min(sg.L, rx * sg.tx + rz * sg.tz)); return [t, -rx * sg.tz + rz * sg.tx, sg.ha + (sg.hb - sg.ha) * t / sg.L, rx * sg.tx + rz * sg.tz]; };
+// Abstand zur Mittellinie (zum nächsten Punkt des Abschnitts, auch außen in Kurven lückenlos), Vorzeichen = Seite
+const deckProj = (sg, x, z) => { const rx = x - sg.ax, rz = z - sg.az, tr = rx * sg.tx + rz * sg.tz, t = Math.max(0, Math.min(sg.L, tr)), qx = rx - sg.tx * t, qz = rz - sg.tz * t, d = Math.hypot(qx, qz) || 1e-6, side = (-rx * sg.tz + rz * sg.tx) < 0 ? -1 : 1;
+  return [t, d * side, sg.ha + (sg.hb - sg.ha) * t / sg.L, tr, qx / d, qz / d]; };
 // Höchste Hochstraßen-Fläche unter (oder knapp über) dem Auto; Autos darunter fahren einfach weiter
 function deckAt(x, z, cy) {
   const L = DECK_GRID.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)); if (!L) return 0; let h = 0;
-  for (const sg of L) { const [t, sd, hh, tr] = deckProj(sg, x, z); if (tr < -0.3 || tr > sg.L + 0.3 || Math.abs(sd) > DECK_W / 2) continue; if (hh <= cy + 0.6 && hh > h) h = hh; }
+  for (const sg of L) { const [t, sd, hh] = deckProj(sg, x, z); if (Math.abs(sd) > DECK_W / 2) continue; if (hh <= cy + 0.6 && hh > h) h = hh; }
   return h; }
 const groundAt = (x, z, cy) => Math.max(RAMPS.length ? rampAt(x, z) : 0, deckAt(x, z, cy || 0));
 // Leitwand: hält Autos oben auf der Hochstraße
 function deckRail(c, fx, fz) {
-  const cy = c.y || 0; if (cy < 1.2) return; const L = DECK_GRID.get(Math.floor(c.x / CELL) * 1000 + Math.floor(c.z / CELL)); if (!L) return;
-  let best = null;
-  for (const sg of L) { const [t, sd, hh, tr] = deckProj(sg, c.x, c.z); if (tr < -0.3 || tr > sg.L + 0.3 || Math.abs(hh - cy) > 1.5 || Math.abs(sd) > DECK_W / 2 + 3) continue; if (!best || Math.abs(sd) < Math.abs(best[1])) best = [sg, sd, hh]; }
-  if (!best) return; const [sg, sd] = best, lim = DECK_W / 2 - 1.0; if (Math.abs(sd) <= lim) return;
-  const sgn = Math.sign(sd), nx = -sg.tz * sgn, nz = sg.tx * sgn; // nach außen
-  c.x -= nx * (Math.abs(sd) - lim); c.z -= nz * (Math.abs(sd) - lim);
+  const cy = c.y || 0; if (cy < 0.3) return;
+  let hitN = null;
+  for (const [o, R] of [[0, 1.05], [1.3, 1.0], [-1.3, 1.0]]) { // Mitte, Front, Heck: die ganze Karosserie bleibt vor der Leitwand
+    const px = c.x + fx * o, pz = c.z + fz * o, L = DECK_GRID.get(Math.floor(px / CELL) * 1000 + Math.floor(pz / CELL)); if (!L) continue;
+    let best = null;
+    for (const sg of L) { const P = deckProj(sg, px, pz); if (P[2] < 0.3 || Math.abs(P[2] - cy) > 1.5 || Math.abs(P[1]) > DECK_W / 2 + 3) continue; if (!best || Math.abs(P[1]) < Math.abs(best[1])) best = P; }
+    if (!best) continue; const lim = DECK_W / 2 - 0.45 - R, ex = Math.abs(best[1]) - lim; if (ex <= 0) continue;
+    c.x -= best[4] * ex; c.z -= best[5] * ex; if (!hitN) hitN = [best[4], best[5]];
+  }
+  if (!hitN) return; const [nx, nz] = hitN; // nach außen
   const vn = (fx * c.speed + c.lx) * nx + (fz * c.speed + c.lz) * nz;
   if (vn > 0) { if (c === player && vn > 5) { G.shake = Math.min(0.4, vn * 0.03); sfx.thud(Math.min(8, vn)); sparks(c.x + nx * 1.2, c.z + nz * 1.2, Math.min(16, vn | 0)); } hit(c, -nx, -nz, fx, fz, null); }
 }
 const DECK_BLOCKS = new Set(); for (const sg of DECK_SEGS) for (let t = 0; t <= sg.L; t += 3) for (const o of [-DECK_W, 0, DECK_W]) DECK_BLOCKS.add(Math.floor((sg.ax + sg.tx * t - sg.tz * o) / CELL) * 1000 + Math.floor((sg.az + sg.tz * t + sg.tx * o) / CELL));
 const underDeck = (x, z, m = 2) => { const L = DECK_GRID.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)); if (!L) return false;
-  for (const sg of L) { const [t, sd, hh, tr] = deckProj(sg, x, z); if (tr >= -2 && tr <= sg.L + 2 && Math.abs(sd) < DECK_W / 2 + m) return true; } return false; };
+  for (const sg of L) { const [t, sd] = deckProj(sg, x, z); if (Math.abs(sd) < DECK_W / 2 + m) return true; } return false; };
 function pickZone(bi, bj, dCity) {
   const n = zn2(bi / 3.3 + 11.3, bj / 3.3 + 5.1) * 0.75 + zn2(bi / 1.3 + 3.7, bj / 1.3 + 9.2) * 0.25, h = zh2(bi * 1.7 + 0.3, bj * 2.9 + 0.7);
   if (dCity === 0 && h < 0.8) return h < 0.1 ? 'ind' : 'suburb';   // Vorstadt direkt am Stadtrand
@@ -2358,18 +2376,26 @@ function near(x0, z0, x1, z1) {
   return out;
 }
 function collide(c, fx, fz) {
-  const R = 1.4;
-  for (const s of near(c.x - R, c.z - R, c.x + R, c.z + R)) {
-    if (s.broken || (s.small && (c.y || 0) > 1.2) || (s.top !== undefined ? (c.y || 0) > s.top - 0.3 : (c.y || 0) > 3)) continue; // oben auf der Hochstraße stört nichts am Boden
-    if (c.x < s.x0 - R || c.x > s.x1 + R || c.z < s.z0 - R || c.z > s.z1 + R) continue;
-    const qx = Math.max(s.x0, Math.min(c.x, s.x1)), qz = Math.max(s.z0, Math.min(c.z, s.z1));
-    let dx = c.x - qx, dz = c.z - qz, d = Math.hypot(dx, dz);
-    if (d >= R) continue;
-    if (d < 1e-4) { const opts = [[c.x - s.x0, -1, 0], [s.x1 - c.x, 1, 0], [c.z - s.z0, 0, -1], [s.z1 - c.z, 0, 1]].sort((a, b) => a[0] - b[0]); dx = opts[0][1]; dz = opts[0][2]; d = 0; }
-    else { dx /= d; dz /= d; }
-    c.x += dx * (R - d); c.z += dz * (R - d); c.blockedT = G.t;
-    if (s.car) { pushCar(s, c, dx, dz, fx, fz); continue; }
-    if (s.kind === 'fence' && Math.abs(c.speed) > 4) { c.x -= dx * (R - d); c.z -= dz * (R - d); breakFence(s, c, fx, fz); continue; } // Holzzaun bricht, Auto fährt durch
+  // Karosserie als drei Kreise (Mitte, Front, Heck): Seiten, Nase und Heck bleiben außerhalb von Wänden, Leitplanken und Häusern
+  const CIRC = [[0, 1.05], [1.3, 1.0], [-1.3, 1.0]], cy = c.y || 0;
+  for (const s of near(c.x - 2.5, c.z - 2.5, c.x + 2.5, c.z + 2.5)) {
+    if (s.broken || (s.small && cy > 1.2) || (s.top !== undefined ? cy > s.top - 0.3 : cy > 3)) continue; // oben auf der Hochstraße stört nichts am Boden
+    let hitN = null;
+    for (const [o, R] of CIRC) {
+      const px = c.x + fx * o, pz = c.z + fz * o;
+      if (px < s.x0 - R || px > s.x1 + R || pz < s.z0 - R || pz > s.z1 + R) continue;
+      const qx = Math.max(s.x0, Math.min(px, s.x1)), qz = Math.max(s.z0, Math.min(pz, s.z1));
+      let dx = px - qx, dz = pz - qz, d = Math.hypot(dx, dz);
+      if (d >= R) continue;
+      if (d < 1e-4) { const opts = [[px - s.x0, -1, 0], [s.x1 - px, 1, 0], [pz - s.z0, 0, -1], [s.z1 - pz, 0, 1]].sort((a, b) => a[0] - b[0]); dx = opts[0][1]; dz = opts[0][2]; d = 0; }
+      else { dx /= d; dz /= d; }
+      if (s.car || s.kind === 'fence') { if (!hitN) hitN = [dx, dz, R - d]; continue; }
+      c.x += dx * (R - d); c.z += dz * (R - d); if (!hitN) hitN = [dx, dz, R - d];
+    }
+    if (!hitN) continue;
+    const [dx, dz, pen] = hitN; c.blockedT = G.t;
+    if (s.car) { c.x += dx * pen; c.z += dz * pen; pushCar(s, c, dx, dz, fx, fz); continue; }
+    if (s.kind === 'fence') { if (Math.abs(c.speed) > 4) { breakFence(s, c, fx, fz); continue; } c.x += dx * pen; c.z += dz * pen; } // Holzzaun bricht, Auto fährt durch
     if (s.kind && c === player) natureHit(s, Math.abs(c.speed));
     hit(c, dx, dz, fx, fz, null);
   }
@@ -3857,6 +3883,7 @@ const GradeShader = {
       vec2 d = vUv - 0.5; float r = dot(d, d);
       vec2 off = d * (0.0006 + speed * 0.0025 + boost * 0.008);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+      if (!(col.r >= 0.0 && col.r < 64.0)) col.r = 0.0; if (!(col.g >= 0.0 && col.g < 64.0)) col.g = 0.0; if (!(col.b >= 0.0 && col.b < 64.0)) col.b = 0.0;
       if (boost > 0.0) { vec3 b = vec3(0.0); for (int i = 1; i <= 4; i++) b += texture2D(tDiffuse, vUv - d * float(i) * 0.012 * boost).rgb; col = mix(col, b * 0.25, smoothstep(0.02, 0.2, r) * 0.7); }
       col = aces(col * 1.1);
       col = pow(col, vec3(1.0 / 2.2));
@@ -4098,6 +4125,9 @@ function frame(now) {
   if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm')) showcaseCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
   hud(); updateGuide(now); updateSpots(now, dt);
   if (DBG_CAM) DBG_CAM();
+  if (running) { const cp = camera.position, L = DECK_GRID.get(Math.floor(cp.x / CELL) * 1000 + Math.floor(cp.z / CELL)); // Kamera bleibt innerhalb der Leitwände
+    if (L && (player.y || 0) > 0.3) { let best = null; for (const sg of L) { const P = deckProj(sg, cp.x, cp.z); if (Math.abs(P[2] - (player.y || 0)) > 2 || Math.abs(P[1]) > DECK_W / 2 + 6) continue; if (!best || Math.abs(P[1]) < Math.abs(best[1])) best = P; }
+      if (best && Math.abs(best[1]) > DECK_W / 2 - 0.8) { const k = Math.abs(best[1]) - (DECK_W / 2 - 0.8); cp.x -= best[4] * k; cp.z -= best[5] * k; } } }
   warpCamera();
   if (composer) {
     grade.uniforms.speed.value = Math.min(1, Math.abs(player.speed) / 60); grade.uniforms.time.value = now / 1000 % 100;
