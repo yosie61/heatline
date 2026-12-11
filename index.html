@@ -981,21 +981,21 @@ function propLOD(px, pz) {
 
 // ---------------------------------------------------------------- Stadt
 // Drei Viertel: Innenstadt (Nordwest), Ostviertel (hinter dem Kanal), Hafen (südlich des Flusses).
-const NX = 19, NZ = 21, BLOCK = 30, ROAD = 12, CELL = BLOCK + ROAD, EXTX = NX * CELL, EXTZ = NZ * CELL, EXT = Math.max(EXTX, EXTZ);
+const NX0 = 19, NZ0 = 21, NX = 25, NZ = 27, BLOCK = 30, ROAD = 12, CELL = BLOCK + ROAD, EXTX = NX * CELL, EXTZ = NZ * CELL, EXT = Math.max(EXTX, EXTZ);
 const RIVER_J = 12, CANAL_I = 12;
 // Umland rund um die Stadt: Felder, Wald, Höfe, Landstraßen und ein Autobahnring ganz außen
 const M_LAND = 10, I0 = -M_LAND, I1 = NX + M_LAND, J0 = -M_LAND, J1 = NZ + M_LAND, MID = 4, MID2 = 7;
 const BEACH = 3; // Strand östlich der Küstenautobahn, dahinter das Meer
 const WX0 = I0 * CELL, WX1 = I1 * CELL, WZ0 = J0 * CELL, WZ1 = J1 * CELL;
-const LAND_I = new Set([3, 9, 16]);   // Landstraßen nach Norden und Süden (Spalte i)
-const LAND_J = new Set([4, 9, 17]);   // Landstraßen nach Westen und Osten (Zeile j)
+const LAND_I = new Set([3, 9, 16, 22]);   // Landstraßen nach Norden und Süden (Spalte i)
+const LAND_J = new Set([4, 9, 17, 24]);   // Landstraßen nach Westen und Osten (Zeile j)
 const inCity = (bi, bj) => bi >= 0 && bj >= 0 && bi < NX && bj < NZ;
 const hwH = j => j === J0 || j === J1, hwV = i => i === I0 || i === I1;   // Autobahnring
 const ringH = (i, j, m) => (j === -m || j === NZ + m) && i >= -m && i < NX + m, ringV = (i, j, m) => (i === -m || i === NX + m) && j >= -m && j < NZ + m;
 const landH = (i, j) => hwH(j) || ringH(i, j, MID) || ringH(i, j, MID2) || (LAND_J.has(j) && (i < 0 || i >= NX));
 const landV = (i, j) => hwV(i) || ringV(i, j, MID) || ringV(i, j, MID2) || (LAND_I.has(i) && (j < 0 || j >= NZ));
 let seed2 = 99; const rnd2 = () => (seed2 = (seed2 * 16807) % 2147483647) / 2147483647;
-const BR_V = new Set([0, 2, 6, 10, 15, 17, NX]);   // Brücken über den Fluss (Spalte i)
+const BR_V = new Set([0, 2, 6, 10, 15, 17, 19, 22, NX]);   // Brücken über den Fluss (Spalte i)
 const BR_H = new Set([2, 6, 10]);           // Brücken über den Kanal (Zeile j)
 const NEON = [[0.2, 0.9, 1.0], [1.0, 0.2, 0.65], [0.65, 0.3, 1.0], [1.0, 0.6, 0.15]];
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -1052,6 +1052,7 @@ function district(bi, bj) {
   if (bi >= I1) return 'beach';
   if (!inCity(bi, bj)) return 'land';
   if (bi === CANAL_I && bj < RIVER_J) return 'water';
+  if (bi >= NX0 || bj >= NZ0) return bj > RIVER_J ? 'sued' : 'neu'; // neue Viertel: Neustadt (Glas und Plätze), Südstadt (Wohnblöcke)
   if (bj > RIVER_J) return 'harbor';
   return bi > CANAL_I ? 'east' : 'down';
 }
@@ -1255,16 +1256,16 @@ const zn2 = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - i
   return (zh2(ix, iy) * (1 - ux) + zh2(ix + 1, iy) * ux) * (1 - uy) + (zh2(ix, iy + 1) * (1 - ux) + zh2(ix + 1, iy + 1) * ux) * uy; };
 const ZONE = new Map(), zoneOf = (bi, bj) => ZONE.get(bi * 1000 + bj);
 // Hochstraßen: geschwungene, befahrbare Brückenstrecken [x, z, Höhe]; die Physik fragt deckAt() nach der Fahrbahnhöhe
-const DECK_W = 11, DECK_ROUTES = (() => {
+const DECK_W = 11, DECK_ROUTES = (() => { const DX = (NX - 19) * CELL, DZ = (NZ - 21) * CELL;
   // A: Westtangente parallel zur Stadt, an beiden Enden große Schleifen hinunter zur Autobahn
   const A = [[-406, -30, 0], [-406, -95, 0.4], [-404, -160, 3], [-392, -215, 6], [-360, -255, 8.5], [-310, -272, 9.5], [-262, -255, 10], [-236, -215, 10], [-231, -150, 10],
-    [-231, 100, 10], [-231, 400, 10], [-231, 650, 10], [-231, 960, 10],
-    [-231, 1030, 10], [-236, 1095, 10], [-262, 1135, 10], [-310, 1152, 9.5], [-360, 1135, 8.5], [-392, 1095, 6], [-404, 1040, 3], [-406, 975, 0.4], [-406, 910, 0]];
+    [-231, 100, 10], [-231, 400, 10], [-231, 650, 10], [-231, 960 + DZ, 10],
+    ...[[-231, 1030, 10], [-236, 1095, 10], [-262, 1135, 10], [-310, 1152, 9.5], [-360, 1135, 8.5], [-392, 1095, 6], [-404, 1040, 3], [-406, 975, 0.4], [-406, 910, 0]].map(([x, z, h]) => [x, z + DZ, h])];
   // B: Nordtangente; im Westen eine Spirale (eine volle Runde) vom Landstraßenring hinauf, im Osten über die Küstenautobahn hinunter an den Strand
   const B = [[-175, -182, 0], [-135, -182, 0.6]], cx = -95, cz = -214, R = 32;
   for (let k = 0; k <= 24; k++) { const th = Math.PI / 2 - k / 24 * Math.PI * 2; B.push([cx + R * Math.cos(th), cz + R * Math.sin(th), 1.6 + 8.6 * k / 24]); }
-  B.push([-40, -186, 10.4], [5, -205, 10.5], [60, -229, 10.5], [140, -231, 10.5], [400, -231, 10.5], [700, -231, 10.5], [1000, -231, 10.5], [1120, -228, 10.5], [1190, -214, 10.5],
-    [1245, -190, 9.5], [1282, -150, 7], [1296, -95, 3.5], [1298, -40, 0.8], [1298, 15, 0]);
+  B.push([-40, -186, 10.4], [5, -205, 10.5], [60, -229, 10.5], [140, -231, 10.5], [400, -231, 10.5], [700, -231, 10.5],
+    ...[[1000, -231, 10.5], [1120, -228, 10.5], [1190, -214, 10.5], [1245, -190, 9.5], [1282, -150, 7], [1296, -95, 3.5], [1298, -40, 0.8], [1298, 15, 0]].map(([x, z, h]) => [x + DX, z, h]));
   return [A, B];
 })();
 const DECKS = DECK_ROUTES.map(pts => { const c = new THREE.CatmullRomCurve3(pts.map(([x, z, h]) => new THREE.Vector3(x, h, z)), false, 'centripetal');
@@ -1434,7 +1435,7 @@ function cityBlock(bi, bj) {
   }
   landQuads.push([cx - BLOCK / 2, cz - BLOCK / 2, cx + BLOCK / 2, cz + BLOCK / 2]);
   if (d === 'harbor' && bj === RIVER_J + 1) for (let t = -12; t <= 12; t += 6) addProp('bollard', cx + t, 0.18, cz - BLOCK / 2 + 0.7);
-  if (d === 'down' || d === 'east') for (const [sx, sz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { // Straßenmöbel auf dem Gehweg
+  if (d === 'down' || d === 'east' || d === 'neu' || d === 'sued') for (const [sx, sz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { // Straßenmöbel auf dem Gehweg
     const ry = Math.atan2(-sx, -sz), o = 14.2, along = rr(-9, 9), px = cx + sx * o + sz * along, pz = cz + sz * o + sx * along;
     const k = rnd();
     if (k < 0.12) { addProp('busstop', cx + sx * 14.1, 0.18, cz + sz * 14.1, ry); solid(sz ? 4 : 1.6, sz ? 1.6 : 4, cx + sx * 14.1, cz + sz * 14.1, true); }
@@ -1446,7 +1447,7 @@ function cityBlock(bi, bj) {
   walks.box(BLOCK, 0.18, BLOCK, cx, 0.09, cz, walk, (face, u, v) => [(cx - BLOCK / 2 + u * BLOCK) / 2, (cz - BLOCK / 2 + v * BLOCK) / 2]);
   plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz + BLOCK / 2, curb); plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz - BLOCK / 2, curb);
   plain.box(0.3, 0.2, BLOCK + 0.3, cx + BLOCK / 2, 0.1, cz, curb); plain.box(0.3, 0.2, BLOCK + 0.3, cx - BLOCK / 2, 0.1, cz, curb);
-  if ((d === 'down' || d === 'east') && rndB() < 0.035) { site(cx, cz); return; } // Baustelle
+  if ((d === 'down' || d === 'east' || d === 'neu' || d === 'sued') && rndB() < 0.035) { site(cx, cz); return; } // Baustelle
   if (d === 'down') {
     const f = Math.max(0, 1 - Math.hypot(cx - 6 * CELL, cz - 6 * CELL) / (12 * CELL * 0.62)), hm = 0.6 + 1.75 * f * f;
     const LM = { '6,6': 215, '5,7': 172, '7,5': 158, '4,5': 136 }[bi + ',' + bj]; // Wahrzeichen von Heatcity: die höchsten Türme
@@ -1455,6 +1456,16 @@ function cityBlock(bi, bj) {
     else if (rnd() < 0.05 + 0.14 * (1 - f)) park(cx, cz);
     else if (rnd() < 0.3) building(cx, cz, BLOCK - 4, BLOCK - 4, rr(28, 64) * hm);
     else for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.88) building(cx + ox * 7.25, cz + oz * 7.25, 12, 12, Math.max(6, rr(9, 40) * hm));
+  } else if (d === 'neu') { // Neustadt: Glastürme, dazwischen Plätze mit Bäumen
+    const f = Math.max(0, 1 - Math.hypot(cx - 22 * CELL, cz - 6 * CELL) / (8 * CELL)), hm = 0.7 + 1.1 * f;
+    if (rnd() < 0.14) park(cx, cz);
+    else if (rnd() < 0.45) { building(cx - 4, cz, BLOCK - 12, BLOCK - 6, rr(34, 80) * hm); trees(cx + 10.5, cz, 2, 4); }
+    else for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.8) building(cx + ox * 7.25, cz + oz * 7.25, 12, 12, Math.max(10, rr(16, 46) * hm));
+  } else if (d === 'sued') { // Südstadt: Wohnblöcke um einen grünen Innenhof
+    if (rnd() < 0.12) park(cx, cz);
+    else { const h = rr(11, 24);
+      for (const s of [-1, 1]) { building(cx, cz + s * 10.5, BLOCK - 4, 7, h, false, 0.25); building(cx + s * 10.5, cz, 7, 12, h, false, 0.25); }
+      trees(cx, cz, 2, 5); }
   } else if (d === 'east') {
     if (rnd() < 0.2) park(cx, cz);
     else if (rnd() < 0.25) building(cx, cz, BLOCK - 6, BLOCK - 10, rr(7, 12), false, 0.7); // Läden / Diner
@@ -1470,7 +1481,8 @@ function cityBlock(bi, bj) {
       else trees(cx, cz, 3, 12); }
   }
 }
-for (let bi = 0; bi < NX; bi++) for (let bj = 0; bj < NZ; bj++) cityBlock(bi, bj);
+for (let bi = 0; bi < NX0; bi++) for (let bj = 0; bj < NZ0; bj++) cityBlock(bi, bj);
+{ const keep = seed; seed = 2026; for (let bi = 0; bi < NX; bi++) for (let bj = 0; bj < NZ; bj++) if (bi >= NX0 || bj >= NZ0) cityBlock(bi, bj); seed = keep; } // neue Viertel mit eigenem Zufall
 // Umland: eigener Zufallsstrom, damit die Stadt selbst genau so aussieht wie vorher
 { const keep = seed; seed = 4242;
   for (let bi = I0; bi < I1; bi++) for (let bj = J0; bj < J1; bj++) if (!inCity(bi, bj)) { if (district(bi, bj) === 'water') cityBlock(bi, bj); else countryBlock(bi, bj); }
@@ -3958,7 +3970,7 @@ function frame(now) {
   if (sunL.intensity > 0) { sunL.position.set(player.x + skyU.sun.value.x * 120, skyU.sun.value.y * 120, player.z + skyU.sun.value.z * 120); sunL.target.position.set(player.x, 0, player.z); }
   waterNormal.offset.set((now / 40000) % 1, (now / 55000) % 1);
   if (running && (G.distT = (G.distT || 0) - dt) <= 0) { G.distT = 0.5; const onHw = Math.min(Math.abs(player.x - WX0), Math.abs(player.x - WX1), Math.abs(player.z - WZ0), Math.abs(player.z - WZ1)) < ROAD / 2 + 1;
-    const d = (player.y || 0) > 3 ? 'deck' : onHw ? 'hw' : districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', water: 'Brücke', land: 'Umland', hw: 'Autobahn', beach: 'Strand', deck: 'Hochstraße' }, CITY = { down: 1, east: 1, harbor: 1 };
+    const d = (player.y || 0) > 3 ? 'deck' : onHw ? 'hw' : districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', water: 'Brücke', land: 'Umland', hw: 'Autobahn', beach: 'Strand', deck: 'Hochstraße' }, CITY = { down: 1, east: 1, harbor: 1, neu: 1, sued: 1 };
     if (d !== 'water' && d !== 'out' && d !== 'sea' && d !== G.dist) { if (G.dist) flash(CITY[d] && !CITY[G.dist] ? 'Heatcity · ' + names[d] : names[d]); G.dist = d; } }
   // Physik läuft fest mit 60 Hz; gezeichnet wird zwischen den letzten beiden Schritten interpoliert (flüssig bei 120 Hz und schwankender Bildrate)
   const al = running ? Math.min(1, acc * 60) : 1;
