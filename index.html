@@ -2406,7 +2406,8 @@ function drive(c, dt) {
   if (c.hb) c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 9 * dt);
   if (c.speed > top) c.speed = Math.max(top, c.speed - 14 * dt);
   c.speed = Math.max(c.speed, -12);
-  const sf = Math.min(Math.abs(c.speed) / 9, 1), hs = 1 - 0.5 * Math.min(Math.abs(c.speed) / c.max, 1), dir = c.speed >= 0 ? 1 : -1;
+  // Spieler: Lenkung nimmt mit dem echten Tempo ab (nicht mit dem Höchsttempo des Autos), damit schnelle Autos ruhig bleiben
+  const sf = Math.min(Math.abs(c.speed) / 9, 1), hs = c === player ? 1 / (1 + 0.7 * (c.speed / 32) ** 2) : 1 - 0.5 * Math.min(Math.abs(c.speed) / c.max, 1), dir = c.speed >= 0 ? 1 : -1;
   const vx = fx * c.speed + c.lx, vz = fz * c.speed + c.lz;
   c.h -= c.steer * 2.4 * (c.grip || 1) * (c.drift ? 1.45 : 1) * sf * hs * dir * dt;
   [fx, fz] = fwd(c);
@@ -2823,7 +2824,10 @@ function renderTraffic(al) {
 
 function step(dt) {
   G.t += dt; updateParkedCars(dt);
-  player.thr = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0); player.steer = Math.max(-1, Math.min(1, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + keys.analog + keys.tilt));
+  player.thr = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0); { // weiches Einlenken: Einschlag baut sich kurz auf, zurück zur Mitte geht es schneller
+    const want = Math.max(-1, Math.min(1, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + keys.analog + keys.tilt));
+    const back = Math.abs(want) < Math.abs(player.steer) || want * player.steer < 0;
+    player.steer += (want - player.steer) * (1 - Math.exp(-(back ? 20 : 11) * dt)); }
   player.nos = keys.nitro; player.hb = keys.drift;
   drive(player, dt);
   for (const c of police) { aiControl(c, dt); drive(c, dt); }
@@ -3653,14 +3657,14 @@ document.addEventListener('touchmove', e => { if (!canScroll(e.target)) e.preven
 // Wisch-Lenkung: linke Bildschirmhälfte berühren und seitlich ziehen
 { let id = null, x0 = 0;
   canvas.addEventListener('pointerdown', e => { if (e.clientX < innerWidth * 0.5 && id === null) { id = e.pointerId; x0 = e.clientX; try { canvas.setPointerCapture(id); } catch (_) {} } });
-  canvas.addEventListener('pointermove', e => { if (e.pointerId === id) keys.analog = Math.max(-1, Math.min(1, (e.clientX - x0) / 70)); });
+  canvas.addEventListener('pointermove', e => { if (e.pointerId === id) { const d = e.clientX - x0, a = Math.min(1, Math.max(0, Math.abs(d) - 4) / 110); keys.analog = Math.sign(d) * a ** 1.5; } }); // längerer Weg, in der Mitte feinfühliger
   for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (e.pointerId === id) { id = null; keys.analog = 0; } });
 }
 // Lenken durch Neigen: nur wenn die Seite direkt im Browser läuft (im Claude-Fenster sind Bewegungssensoren gesperrt)
 function onTilt(e) {
   const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
   const v = ang === 90 ? e.beta : (ang === -90 || ang === 270) ? -e.beta : e.gamma;
-  keys.tilt = v == null ? 0 : Math.max(-1, Math.min(1, (Math.abs(v) < 3 ? 0 : v) / 22));
+  keys.tilt = v == null ? 0 : Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 3) / 22) ** 1.5;
 }
 if (window.self === window.top && 'DeviceOrientationEvent' in window && isMobile) {
   const b = $('tiltBtn'); b.style.display = 'inline-block';
