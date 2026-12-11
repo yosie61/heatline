@@ -118,6 +118,10 @@ body.paused #guide{display:none!important}
 .tiltB{min-height:40px;border-radius:12px;border:2px solid var(--pink);background:rgba(11,6,24,.55);color:#fff;font:700 14px 'Chakra Petch',sans-serif;padding:0 14px;cursor:pointer}
 .optCard .md,.optCard .md2,.optCard .q2{border-radius:12px;background:rgba(11,6,24,.55)}.optCard .md.sel,.optCard .md2.sel,.optCard .q2.sel{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 12px rgba(255,176,46,.5)}
 .optCh{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.optCh .md,.optCh .md2,.optCh .q2{min-width:78px;min-height:40px;margin:0}
+.mus{min-width:64px;min-height:40px;margin:0;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(11,6,24,.55);color:#fff;font:700 14px 'Chakra Petch',sans-serif;cursor:pointer}
+.mus.sel{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 12px rgba(255,176,46,.5)}
+.musVol{flex:1;min-width:120px;height:40px;margin:0;accent-color:#ff3fa4;touch-action:pan-x}.musVol:disabled{opacity:.35}
+.musPct{min-width:42px;text-align:right;font:700 13px 'Chakra Petch',sans-serif;color:#ffb02e}
 .optTxt{margin:0!important;font-size:12px!important;opacity:.75!important;line-height:1.35;background:none!important;border:0!important;padding:0!important;flex-basis:100%}
 .optCred{font-size:10.5px;opacity:.5;margin:8px 0 0!important;line-height:1.35;background:none!important;border:0!important;padding:0!important}
 .optCard .optDone{display:block;margin:12px auto 0!important;min-width:180px}
@@ -272,6 +276,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div id="mOpt"><div class="optCard"><button class="optX back" aria-label="Schließen">✕</button><h2>OPTIONEN</h2>
     <div class="optRow"><span>Tageszeit</span><div class="optCh"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div></div>
     <div class="optRow"><span>Grafik</span><div class="optCh"><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div></div>
+    <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b></div></div>
     <button class="mb big back optDone">Fertig</button></div></div>
   <div id="mScenes"><h2>SZENEN</h2><p>Alle Zwischensequenzen zum Ansehen. 🎬 heißt, dass schon ein Video-Clip drin ist.</p><div id="scList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mNav"><h2>NAVI</h2><p class="navInfo">Wähle ein Ziel. Die Zielführung bringt dich hin, vor Ort tippst du auf den Knopf.</p><div id="navList" class="list"></div><div class="row"><button class="mb ghost" id="navOff">Navi aus</button><button class="mb ghost back">Zurück</button></div></div>
@@ -319,9 +324,10 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div class="tOpts" id="tOpts"><div class="optCard"><button class="optX" id="tOptX" aria-label="Schließen">✕</button><h2>OPTIONEN</h2>
     <div class="optRow"><span>Tageszeit</span><div class="optCh"><button class="md sel" data-m="night">Nacht</button><button class="md" data-m="day">Tag</button></div></div>
     <div class="optRow"><span>Grafik</span><div class="optCh"><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div></div>
+    <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b></div></div>
     <div class="optRow"><span>Steuerung</span><div class="optCh"><p class="optTxt">Lenken: Pfeiltasten unten oder linke Bildschirmhälfte berühren und seitlich ziehen. Tastatur: WASD, Shift = Nitro, Leertaste = Drift, C = Kamera wechseln (auch Knopf oben neben dem Menü).</p><button id="tiltBtn" class="tiltB" style="display:none">Lenken durch Neigen</button></div></div>
     <div class="optRow"><span>Spielstand</span><div class="optCh"><button class="mb ghost sm" id="goNew">Neue Karriere beginnen</button></div></div>
-    <p class="optCred">Polizeiwagen und Falke V12: „Saba V12 ’95 Interceptor“ von Daniel Zhabotinsky (Sketchfab, CC-BY 4.0), verändert · Fototexturen und Himmel: Poly Haven (CC0)</p>
+    <p class="optCred">Polizeiwagen und Falke V12: „Saba V12 ’95 Interceptor“ von Daniel Zhabotinsky (Sketchfab, CC-BY 4.0), verändert · Fototexturen und Himmel: Poly Haven (CC0) · Musik: „Ethernight Club“, „Voltaic“, „Brain Dance“, „Shiny Tech II“, „Exit the Premises“, „Go Cart“ von Kevin MacLeod (incompetech.com), CC BY 4.0</p>
     <button class="mb big optDone" id="tOptClose">Fertig</button>
   </div></div>
   <div id="rot">Tipp: Handy quer halten</div>
@@ -3616,6 +3622,69 @@ function startAudio() {
       g.gain.exponentialRampToValueAtTime(0.001, A.currentTime + 0.25); o.connect(g); g.connect(master); o.start(); o.stop(A.currentTime + 0.3); };
   } catch (e) {}
 }
+
+// ---------------------------------------------------------------- Musik
+// Lizenzfreie Tracks von Kevin MacLeod (incompetech.com, CC BY 4.0), siehe CREDITS.txt.
+// Menü: ruhig; freie Fahrt: treibend; Verfolgung und Rennen: schnell. Startet erst nach der ersten Berührung (iOS).
+const music = (() => {
+  const LISTS = {
+    menu: ['music/menu_ethernight_club.mp3'],
+    fahrt: ['music/fahrt_voltaic.mp3', 'music/fahrt_brain_dance.mp3'],
+    jagd: ['music/jagd_shiny_tech_2.mp3', 'music/jagd_exit_the_premises.mp3', 'music/jagd_go_cart.mp3']
+  };
+  const BASE = 0.55, FADE = 1.6;
+  let on = true, vol = 60;
+  try { const v = localStorage.getItem('heatline_mvol'); if (v !== null) vol = Math.max(0, Math.min(100, +v || 0)); on = localStorage.getItem('heatline_mon') !== '0'; } catch (e) {}
+  let A = null, out = null, decks = [], cur = -1, mood = null, idx = { menu: 0, fahrt: 0, jagd: 0 }, pos = {}, heatHold = 0, unlocked = false;
+  const level = () => on ? BASE * Math.pow(vol / 100, 1.6) : 0;
+  function mkDeck() { const el = new Audio(); el.preload = 'none'; el.setAttribute('playsinline', ''); const d = { el, g: null, src: '' };
+    if (A) { try { const n = A.createMediaElementSource(el); d.g = A.createGain(); d.g.gain.value = 0; n.connect(d.g); d.g.connect(out); } catch (e) { d.g = null; } }
+    el.addEventListener('ended', () => { if (decks[cur] === d && mood) { pos[d.src] = 0; idx[mood] = (idx[mood] + 1) % LISTS[mood].length; play(mood, true); } });
+    return d; }
+  function setGain(d, v, t) { if (d.g) { const g = d.g.gain, now = A.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(v, now + t); } else d.el.volume = Math.max(0, Math.min(1, v)); }
+  function play(m, force) {
+    if (!unlocked || (!force && m === mood)) return; mood = m;
+    const old = decks[cur]; if (old) { if (old.src) pos[old.src] = old.el.currentTime || 0; setGain(old, 0, FADE); const el = old.el; setTimeout(() => { if (decks[cur] !== old) el.pause(); }, FADE * 1000 + 100); }
+    if (!on) return;
+    cur = (cur + 1) % 2; const d = decks[cur], src = LISTS[m][idx[m] % LISTS[m].length];
+    if (d.src !== src) { d.el.src = src; d.src = src; }
+    const t0 = pos[src] || 0, seek = () => { try { if (Math.abs(d.el.currentTime - t0) > 1) d.el.currentTime = t0; } catch (e) {} };
+    if (t0) { if (d.el.readyState >= 1) seek(); else d.el.addEventListener('loadedmetadata', seek, { once: true }); }
+    d.el.play().catch(() => {}); setGain(d, 0, 0); setGain(d, level() * duck(), FADE);
+  }
+  function duck() { return $('story').style.display === 'grid' ? 0.3 : document.body.classList.contains('paused') && !document.body.classList.contains('title') ? 0.6 : 1; }
+  function want() {
+    if (document.body.classList.contains('title') || $('start').style.display !== 'none') return 'menu';
+    if (G.heat || R.active) heatHold = 8; // nach der Jagd noch ein paar Sekunden weiter treibend
+    return heatHold > 0 ? 'jagd' : 'fahrt';
+  }
+  function tick() {
+    if (!unlocked) return; if (heatHold > 0 && running) heatHold -= 0.5;
+    const m = want(); if (m !== mood) play(m); else { const d = decks[cur]; if (d && on) setGain(d, level() * duck(), 0.4); }
+  }
+  function unlock() {
+    if (unlocked) return; unlocked = true;
+    try { A = new (window.AudioContext || window.webkitAudioContext)(); out = A.createGain(); out.connect(A.destination); if (A.state === 'suspended') A.resume(); } catch (e) { A = null; }
+    decks = [mkDeck(), mkDeck()];
+    // iOS: beide Spieler einmal innerhalb der Berührung anstoßen, damit sie später ohne Berührung weiterspielen dürfen
+    for (const d of decks) { d.el.src = LISTS.menu[0]; d.src = LISTS.menu[0]; const pr = d.el.play(); if (pr && pr.then) pr.then(() => { if (decks[cur] !== d) d.el.pause(); }).catch(() => {}); }
+    play(want(), true); setInterval(tick, 500);
+  }
+  for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); });
+  function sync() {
+    document.querySelectorAll('.mus').forEach(b => b.classList.toggle('sel', (b.dataset.mus === '1') === on));
+    document.querySelectorAll('.musVol').forEach(r => { r.value = vol; r.disabled = !on; });
+    document.querySelectorAll('.musPct').forEach(e => e.textContent = on ? vol + ' %' : 'aus');
+  }
+  function store() { try { localStorage.setItem('heatline_mvol', vol); localStorage.setItem('heatline_mon', on ? '1' : '0'); } catch (e) {} }
+  document.querySelectorAll('.mus').forEach(b => b.addEventListener('click', () => { const was = on; on = b.dataset.mus === '1'; store(); sync();
+    if (!unlocked) return; if (on && !was) play(mood || want(), true); else if (!on) { const d = decks[cur]; if (d) { setGain(d, 0, 0.5); setTimeout(() => { if (!on) d.el.pause(); }, 600); } } }));
+  document.querySelectorAll('.musVol').forEach(r => r.addEventListener('input', () => { vol = +r.value; store(); sync(); const d = decks[cur]; if (d && on) setGain(d, level() * duck(), 0.1); }));
+  sync();
+  return { get mood() { return mood; }, get on() { return on; }, get vol() { return vol; }, decks: () => decks.map(d => ({ src: d.src, paused: d.el.paused, t: d.el.currentTime, g: d.g ? d.g.gain.value : d.el.volume })) };
+})();
+window.__music = music;
 
 // ---------------------------------------------------------------- Anzeige
 const heatEls = [...$('heat').children], mapC = $('map').getContext('2d');

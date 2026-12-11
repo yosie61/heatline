@@ -21,3 +21,10 @@ Natur (CC0, gemeinfrei):
 - Waldboden forest_leaves_04, Rinde bark_brown_02 und pine_bark (Poly Haven, polyhaven.com)
 - Laub und Nadeln: einzelne Blätter/Zweige aus den Modellen island_tree_02, shrub_04 und fir_tree_01 (Poly Haven), zu Laubbüscheln und Zweigen zusammengesetzt
 Alles auf 256/512 Pixel verkleinert und als WebP eingebettet.
+
+Musik (Kevin MacLeod, incompetech.com, Lizenz: CC BY 4.0, http://creativecommons.org/licenses/by/4.0/):
+"Ethernight Club", "Voltaic", "Brain Dance", "Shiny Tech II", "Exit the Premises", "Go Cart - Loop Mix"
+Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+http://creativecommons.org/licenses/by/4.0/
+Geändert: auf 128 kbps verkleinert und in der Lautstärke angeglichen.
