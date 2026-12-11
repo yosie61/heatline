@@ -2000,6 +2000,7 @@ const CAR_KINDS = {
   proto_sc: { name: 'Supersportwagen', S: [1, 1, 1] },
   proto_wg: { name: 'Sport-Kombi', S: [1, 1, 1] },
   proto_sp: { name: 'Roadster', S: [1, 1, 1] },
+  proto_st: { name: 'Kompakt', S: [1, 1, 1] },
   proto_tr: { name: 'Track-Racer', S: [1, 1, 1] },
   proto_bg: { name: 'Rallye-Buggy', S: [1, 1, 1] },
   proto_hy: { name: 'Hypercar', S: [1, 1, 1] },
@@ -2260,7 +2261,8 @@ const GLB_CARS = { proto_lm: { file: 'cars/lm', pl: 0, light: { head: [-1.9, 0.5
   proto_hy: { file: 'cars/hy', pl: 0.27, light: { head: null, tail: [2.10, 0.6, 0.95, 0.3] } },
   proto_ep: { file: 'cars/ep', pl: 0.91, light: { head: null, tail: [2.20, 0.6, 0.95, 0.3] } },
   proto_rm: { file: 'cars/rm', pl: 0.23, light: { head: [-1.90, 0.55, 0.8, 0.5, 1.05], tail: null } },
-  proto_sw: { file: 'cars/sw', pl: 0.43, light: { head: [-2.15, 0.55, 0.8, 0.5, 1.05], tail: [2.15, 0.6, 0.95, 0.3] } } };
+  proto_sw: { file: 'cars/sw', pl: 0.43, light: { head: [-2.15, 0.55, 0.8, 0.5, 1.05], tail: [2.15, 0.6, 0.95, 0.3] } },
+  proto_st: { file: 'cars/st', pl: 0.306, key: [0.035, 0.306, 0.251], light: { head: [-1.80, 0.6, 0.85, 0.5, 1.05], tail: [1.80, 0.7, 1.0, 0.3] } } };
 const GLB_DATA = {}, GLB_ORIG = 0x3a3c42; // GLB_ORIG: Lackfarbe „Original“ (Textur unverändert)
 function loadGlbCar(kind) {
   const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
@@ -2283,14 +2285,14 @@ function loadGlbCar(kind) {
     D.mk = () => {
     const m = new THREE.MeshPhysicalMaterial({ map: tx.map, roughnessMap: tx.mr, metalnessMap: tx.mr, normalMap: tx.nm, roughness: 0.85, metalness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 1.0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.5, -0.5) });
     m.customProgramCacheKey = () => 'glb_' + kind;
-    const u = m.userData.u = { uPaint: { value: new THREE.Color(1, 1, 1) }, uPaintOn: { value: 0 }, uTint: { value: 1 }, uPL: { value: cfg.pl || 1 }, uWh: { value: wh }, uHW: { value: bb[3] }, uBelt: { value: bb[4] * 0.55 } };
+    const u = m.userData.u = { uPaint: { value: new THREE.Color(1, 1, 1) }, uPaintOn: { value: 0 }, uTint: { value: 1 }, uPL: { value: cfg.pl || 1 }, uWh: { value: wh }, uKey: { value: cfg.key ? new THREE.Vector4(cfg.key[0] / Math.max(...cfg.key), cfg.key[1] / Math.max(...cfg.key), cfg.key[2] / Math.max(...cfg.key), 1) : new THREE.Vector4() }, uHW: { value: bb[3] }, uBelt: { value: bb[4] * 0.55 } };
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       // Lackfarbe und Scheibentönung: graue Lackflächen der Textur umfärben (Schattierung bleibt), dunkle Scheiben oberhalb der Gürtellinie abdunkeln oder aufhellen
-      sh.fragmentShader = 'uniform vec3 uPaint; uniform float uPaintOn, uTint, uPL, uHW, uBelt; uniform vec3 uWh;\nvarying vec3 vLP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = 'uniform vec3 uPaint; uniform float uPaintOn, uTint, uPL, uHW, uBelt; uniform vec3 uWh; uniform vec4 uKey;\nvarying vec3 vLP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         { vec3 sc = sqrt(max(diffuseColor.rgb, 0.0)); float mx = max(sc.r, max(sc.g, sc.b)), sat = (mx - min(sc.r, min(sc.g, sc.b))) / max(mx, 0.001), ax = abs(vLP.x);
           float wd = min(length(vec2(vLP.y - uWh.z, vLP.z - uWh.x)), length(vec2(vLP.y - uWh.z, vLP.z - uWh.y))), inW = (ax > uHW - 0.45 && wd < uWh.z + 0.07) ? 1.0 : 0.0;
-          float pm = (1.0 - smoothstep(0.08, 0.16, sat)) * (1.0 - smoothstep(0.1, 0.2, abs(mx - uPL))) * (1.0 - inW) * uPaintOn;
+          float pm = (uKey.w > 0.0 ? (1.0 - smoothstep(0.1, 0.22, length(sc / max(mx, 0.001) - uKey.rgb))) * smoothstep(0.03, 0.08, mx) : (1.0 - smoothstep(0.08, 0.16, sat)) * (1.0 - smoothstep(0.1, 0.2, abs(mx - uPL))) * (1.0 - inW)) * uPaintOn;
           sc = mix(sc, uPaint * (mx / uPL), pm);
           float gm = (1.0 - smoothstep(0.1, 0.2, sat)) * (1.0 - smoothstep(0.17, 0.28, mx)) * step(uBelt, vLP.y) * (1.0 - inW) * (1.0 - pm);
           sc *= mix(1.0, uTint, gm); diffuseColor.rgb = sc * sc; }`);
@@ -2919,13 +2921,15 @@ else SAVE.cineV = 1;
 SAVE.cars = SAVE.cars || {}; SAVE.seen = SAVE.seen || {}; SAVE.sw = SAVE.sw || {};
 // Händler-Autos aus älteren Spielständen bekommen die aktuellen Namen
 for (const d of DEALER) if (SAVE.cars[d.id]) SAVE.cars[d.id].car = d.car;
+// Startwagen und Story-Schrottkarre sind jetzt die dunkelgrüne „Kröte“ (Modell-Auto)
+for (const id of ['start', 'junk']) { const e = SAVE.cars[id]; if (e && e.kind !== 'proto_st') { e.kind = 'proto_st'; e.car = 'Kröte'; e.look.paint = GLB_ORIG; e.look.tint = 1; } }
 // Heatlist-Autos fahren jetzt Modell-Autos: schon gewonnene Gegnerautos entsprechend umstellen
 for (const r of RIVALS) { const e = SAVE.cars['r' + r.id]; if (e && e.kind !== r.kind) { e.kind = r.kind; e.car = r.car; e.look.paint = GLB_ORIG; } }
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
   let e = null;
-  if (id === 'start') e = newEntry('coupe', 'Heatline Coupé', 0xff5a0a, 55, 1);
-  if (id === 'junk') { e = newEntry('hatch', 'Kröte', 0x5f6e4c, 42, 0.8); e.tk = { eng: 2.6, turbo: 1.8 }; Object.assign(e.look, { livery: 3, wing: 0, rims: 'schwarz', tint: 0 }); }
+  if (id === 'start') e = newEntry('proto_st', 'Kröte', GLB_ORIG, 55, 1);
+  if (id === 'junk') { e = newEntry('proto_st', 'Kröte', GLB_ORIG, 42, 0.8); e.tk = { eng: 2.6, turbo: 1.8 }; }
   const rv = RIVALS.find(r => 'r' + r.id === id); if (rv) { e = newEntry(rv.kind, rv.car, rv.color, rv.max + 1, rv.acc + 0.02); Object.assign(e.look, { accent: rv.accent, livery: rv.livery, wing: rv.wing }); }
   const d = DEALER.find(x => x.id === id); if (d) e = newEntry(d.kind, d.car, d.color, d.max, d.acc);
   if (e) SAVE.cars[id] = e; return e;
@@ -3699,7 +3703,7 @@ const ENGINES = {
 const ENGINE_OF = { start: 'm5', coupe: 'm5', hatch: 'i4t', sedan: 'm5', suv: 'v6', muscle: 'v8x', super: 'v8f', v12: 'v12',
   proto_lm: 'v10', proto_wg: 'i5t', proto_pk: 'v8big', proto_sd: 'm5', proto_sp: 'b6', proto_sc: 'v10',
   proto_su: 'm5', proto_rd: 'i6t', proto_hb: 'i4t', proto_cp: 'v8x', proto_rs: 'i4t',
-  proto_tr: 'v10', proto_bg: 'i4j', proto_hy: 'v12', proto_ep: 'v8f', proto_rm: 'v8big', proto_sw: 'm5' };
+  proto_tr: 'v10', proto_bg: 'i4j', proto_hy: 'v12', proto_ep: 'v8f', proto_rm: 'v8big', proto_sw: 'm5', proto_st: 'i4j' };
 function engineLoop(E, rpm, sr, seed) {
   const cycles = 8, cycT = 120 / rpm, n = Math.round(cycles * cycT * sr), x = new Float32Array(n);
   let s = seed | 0 || 1; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
