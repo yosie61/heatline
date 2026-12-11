@@ -467,7 +467,8 @@ new THREE.TextureLoader().load(PHOTO.sky, t => { t.minFilter = THREE.LinearFilte
     const base = pos.length / 3, C = 2 * Math.PI * R1;
     for (let k = 0; k <= K; k++) for (let m = 0; m <= M; m++) {
       const a = k / K * Math.PI * 2, t = m / M, R = R0 + (R1 - R0) * t, sArc = (k % K) / K * C; // Naht schließen
-      const env = Math.pow(Math.sin(Math.min(1, t * 1.25) * Math.PI / 2), 1.3) * (lowOnly ? 1 : 0.55 + 0.45 * n2(sArc / 900 + seedX, 3.1));
+      const ea = Math.min(a, Math.PI * 2 - a), sea = Math.min(1, Math.max(0, (ea - 0.45) / 0.6)); // Richtung Osten (Meer): keine Berge
+      const env = Math.pow(Math.sin(Math.min(1, t * 1.25) * Math.PI / 2), 1.3) * (lowOnly ? 1 : 0.55 + 0.45 * n2(sArc / 900 + seedX, 3.1)) * sea * sea * (3 - 2 * sea);
       let h = (0.22 + 0.78 * ridged(sArc / scale + seedX, t * (R1 - R0) / scale, 6)) * hMax * env;
       if (m === M) h *= 0.85; // hinterste Reihe minimal tiefer, keine harte Kante gegen den Himmel
       const y = -20 + h;
@@ -499,7 +500,8 @@ new THREE.TextureLoader().load(PHOTO.sky, t => { t.minFilter = THREE.LinearFilte
     g.setAttribute('color', new THREE.BufferAttribute(out, 3)); }
   const mrock = new THREE.TextureLoader().load(NAT.mrock, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = anis; t.needsUpdate = true; });
   const mountMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: mrock, fog: false, side: THREE.DoubleSide });
-  const mountains = new THREE.Mesh(g, mountMat); skyGroup.add(mountains); scene.userData.mountMat = mountMat;
+  mountMat.depthWrite = false; // Kulisse: wird zuerst gezeichnet, die Spielwelt liegt immer davor (größere Welt schneidet sonst in die Berge)
+  const mountains = new THREE.Mesh(g, mountMat); mountains.renderOrder = -9; skyGroup.add(mountains); scene.userData.mountMat = mountMat;
 }
 const hemi = new THREE.HemisphereLight(0x8a80ff, 0x302040, 0.85); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xaab4ff, 0.5); moon.position.set(-1, 2, 1); scene.add(moon);
@@ -982,14 +984,16 @@ function propLOD(px, pz) {
 const NX = 19, NZ = 21, BLOCK = 30, ROAD = 12, CELL = BLOCK + ROAD, EXTX = NX * CELL, EXTZ = NZ * CELL, EXT = Math.max(EXTX, EXTZ);
 const RIVER_J = 12, CANAL_I = 12;
 // Umland rund um die Stadt: Felder, Wald, Höfe, Landstraßen und ein Autobahnring ganz außen
-const M_LAND = 7, I0 = -M_LAND, I1 = NX + M_LAND, J0 = -M_LAND, J1 = NZ + M_LAND, MID = 3;
+const M_LAND = 10, I0 = -M_LAND, I1 = NX + M_LAND, J0 = -M_LAND, J1 = NZ + M_LAND, MID = 4, MID2 = 7;
+const BEACH = 3; // Strand östlich der Küstenautobahn, dahinter das Meer
 const WX0 = I0 * CELL, WX1 = I1 * CELL, WZ0 = J0 * CELL, WZ1 = J1 * CELL;
 const LAND_I = new Set([3, 9, 16]);   // Landstraßen nach Norden und Süden (Spalte i)
 const LAND_J = new Set([4, 9, 17]);   // Landstraßen nach Westen und Osten (Zeile j)
 const inCity = (bi, bj) => bi >= 0 && bj >= 0 && bi < NX && bj < NZ;
 const hwH = j => j === J0 || j === J1, hwV = i => i === I0 || i === I1;   // Autobahnring
-const landH = (i, j) => hwH(j) || ((j === -MID || j === NZ + MID) && i >= -MID && i < NX + MID) || (LAND_J.has(j) && (i < 0 || i >= NX));
-const landV = (i, j) => hwV(i) || ((i === -MID || i === NX + MID) && j >= -MID && j < NZ + MID) || (LAND_I.has(i) && (j < 0 || j >= NZ));
+const ringH = (i, j, m) => (j === -m || j === NZ + m) && i >= -m && i < NX + m, ringV = (i, j, m) => (i === -m || i === NX + m) && j >= -m && j < NZ + m;
+const landH = (i, j) => hwH(j) || ringH(i, j, MID) || ringH(i, j, MID2) || (LAND_J.has(j) && (i < 0 || i >= NX));
+const landV = (i, j) => hwV(i) || ringV(i, j, MID) || ringV(i, j, MID2) || (LAND_I.has(i) && (j < 0 || j >= NZ));
 let seed2 = 99; const rnd2 = () => (seed2 = (seed2 * 16807) % 2147483647) / 2147483647;
 const BR_V = new Set([0, 2, 6, 10, 15, 17, NX]);   // Brücken über den Fluss (Spalte i)
 const BR_H = new Set([2, 6, 10]);           // Brücken über den Kanal (Zeile j)
@@ -1042,14 +1046,16 @@ const BRUSH = new Map(), brush = (sx, sz, x, z) => { const k = Math.floor(x / 20
 const tint = () => new THREE.Color().setHSL(rr(0, 1), 0.08, rr(0.75, 1));
 
 function district(bi, bj) {
-  if (bi < I0 || bj < J0 || bi >= I1 || bj >= J1) return 'out';
+  if (bi >= I1 + BEACH) return 'sea';
+  if (bi < I0 || bj < J0 || bj >= J1) return 'out';
   if (bj === RIVER_J) return 'water';
+  if (bi >= I1) return 'beach';
   if (!inCity(bi, bj)) return 'land';
   if (bi === CANAL_I && bj < RIVER_J) return 'water';
   if (bj > RIVER_J) return 'harbor';
   return bi > CANAL_I ? 'east' : 'down';
 }
-const wet = (bi, bj) => { const d = district(bi, bj); return d === 'water' || d === 'out'; };
+const wet = (bi, bj) => { const d = district(bi, bj); return d === 'water' || d === 'out' || d === 'sea'; };
 // Straßenabschnitte zwischen Kreuzungen: liegt einer im Wasser, gibt es ihn nicht (außer Brücken)
 // In der Stadt gibt es jeden Abschnitt; im Umland nur die Landstraßen und den Autobahnring
 const segH = (i, j) => {
@@ -1243,24 +1249,88 @@ function farm(cx, cz) {
   for (let n = 0; n < 3; n++) { const x = cx + ox * rr(-2, 4), z = cz - oz * rr(8, 12); addProp('bale', x, 0, z, rr(0, 3)); solid(1.6, 1.6, x, z, true, 'bale'); }
   addGlow(0.4, 0.4, 0.4, bx, 5.6, bz + 7.2, 1, 0.75, 0.4, 2.5); addPool(10, 10, bx, bz + 10, 1, 0.65, 0.3);
 }
+// Zusammenhängende Zonen: weiches Rauschen entscheidet, wo Wald und wo Felder liegen (keine Flickenteppich-Blöcke)
+const zh2 = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+const zn2 = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  return (zh2(ix, iy) * (1 - ux) + zh2(ix + 1, iy) * ux) * (1 - uy) + (zh2(ix, iy + 1) * (1 - ux) + zh2(ix + 1, iy + 1) * ux) * uy; };
+const ZONE = new Map(), zoneOf = (bi, bj) => ZONE.get(bi * 1000 + bj);
+// Hochstraßen: geschwungene, befahrbare Brückenstrecken [x, z, Höhe]; die Physik fragt deckAt() nach der Fahrbahnhöhe
+const DECK_W = 11, DECK_ROUTES = (() => {
+  // A: Westtangente parallel zur Stadt, an beiden Enden große Schleifen hinunter zur Autobahn
+  const A = [[-406, -30, 0], [-406, -95, 0.4], [-404, -160, 3], [-392, -215, 6], [-360, -255, 8.5], [-310, -272, 9.5], [-262, -255, 10], [-236, -215, 10], [-231, -150, 10],
+    [-231, 100, 10], [-231, 400, 10], [-231, 650, 10], [-231, 960, 10],
+    [-231, 1030, 10], [-236, 1095, 10], [-262, 1135, 10], [-310, 1152, 9.5], [-360, 1135, 8.5], [-392, 1095, 6], [-404, 1040, 3], [-406, 975, 0.4], [-406, 910, 0]];
+  // B: Nordtangente; im Westen eine Spirale (eine volle Runde) vom Landstraßenring hinauf, im Osten über die Küstenautobahn hinunter an den Strand
+  const B = [[-175, -182, 0], [-135, -182, 0.6]], cx = -95, cz = -214, R = 32;
+  for (let k = 0; k <= 24; k++) { const th = Math.PI / 2 - k / 24 * Math.PI * 2; B.push([cx + R * Math.cos(th), cz + R * Math.sin(th), 1.6 + 8.6 * k / 24]); }
+  B.push([-40, -186, 10.4], [5, -205, 10.5], [60, -229, 10.5], [140, -231, 10.5], [400, -231, 10.5], [700, -231, 10.5], [1000, -231, 10.5], [1120, -228, 10.5], [1190, -214, 10.5],
+    [1245, -190, 9.5], [1282, -150, 7], [1296, -95, 3.5], [1298, -40, 0.8], [1298, 15, 0]);
+  return [A, B];
+})();
+const DECKS = DECK_ROUTES.map(pts => { const c = new THREE.CatmullRomCurve3(pts.map(([x, z, h]) => new THREE.Vector3(x, h, z)), false, 'centripetal');
+  const n = Math.ceil(c.getLength() / 4); return c.getSpacedPoints(n).map(v => [v.x, v.z, Math.max(0, v.y)]); });
+const DECK_SEGS = [], DECK_GRID = new Map();
+for (const P of DECKS) for (let k = 0; k < P.length - 1; k++) { const [ax, az, ha] = P[k], [bx, bz, hb] = P[k + 1], L = Math.hypot(bx - ax, bz - az);
+  const sg = { ax, az, ha, hb, L, tx: (bx - ax) / L, tz: (bz - az) / L }; DECK_SEGS.push(sg);
+  for (let i = Math.floor((Math.min(ax, bx) - DECK_W) / CELL); i <= Math.floor((Math.max(ax, bx) + DECK_W) / CELL); i++)
+    for (let j = Math.floor((Math.min(az, bz) - DECK_W) / CELL); j <= Math.floor((Math.max(az, bz) + DECK_W) / CELL); j++) { const key = i * 1000 + j; if (!DECK_GRID.has(key)) DECK_GRID.set(key, []); DECK_GRID.get(key).push(sg); } }
+const deckProj = (sg, x, z) => { const rx = x - sg.ax, rz = z - sg.az, t = Math.max(0, Math.min(sg.L, rx * sg.tx + rz * sg.tz)); return [t, -rx * sg.tz + rz * sg.tx, sg.ha + (sg.hb - sg.ha) * t / sg.L, rx * sg.tx + rz * sg.tz]; };
+// Höchste Hochstraßen-Fläche unter (oder knapp über) dem Auto; Autos darunter fahren einfach weiter
+function deckAt(x, z, cy) {
+  const L = DECK_GRID.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)); if (!L) return 0; let h = 0;
+  for (const sg of L) { const [t, sd, hh, tr] = deckProj(sg, x, z); if (tr < -0.3 || tr > sg.L + 0.3 || Math.abs(sd) > DECK_W / 2) continue; if (hh <= cy + 0.6 && hh > h) h = hh; }
+  return h; }
+const groundAt = (x, z, cy) => Math.max(RAMPS.length ? rampAt(x, z) : 0, deckAt(x, z, cy || 0));
+// Leitwand: hält Autos oben auf der Hochstraße
+function deckRail(c, fx, fz) {
+  const cy = c.y || 0; if (cy < 1.2) return; const L = DECK_GRID.get(Math.floor(c.x / CELL) * 1000 + Math.floor(c.z / CELL)); if (!L) return;
+  let best = null;
+  for (const sg of L) { const [t, sd, hh, tr] = deckProj(sg, c.x, c.z); if (tr < -0.3 || tr > sg.L + 0.3 || Math.abs(hh - cy) > 1.5 || Math.abs(sd) > DECK_W / 2 + 3) continue; if (!best || Math.abs(sd) < Math.abs(best[1])) best = [sg, sd, hh]; }
+  if (!best) return; const [sg, sd] = best, lim = DECK_W / 2 - 1.0; if (Math.abs(sd) <= lim) return;
+  const sgn = Math.sign(sd), nx = -sg.tz * sgn, nz = sg.tx * sgn; // nach außen
+  c.x -= nx * (Math.abs(sd) - lim); c.z -= nz * (Math.abs(sd) - lim);
+  const vn = (fx * c.speed + c.lx) * nx + (fz * c.speed + c.lz) * nz;
+  if (vn > 0) { if (c === player && vn > 5) { G.shake = Math.min(0.4, vn * 0.03); sfx.thud(Math.min(8, vn)); sparks(c.x + nx * 1.2, c.z + nz * 1.2, Math.min(16, vn | 0)); } hit(c, -nx, -nz, fx, fz, null); }
+}
+const DECK_BLOCKS = new Set(); for (const sg of DECK_SEGS) for (let t = 0; t <= sg.L; t += 3) for (const o of [-DECK_W, 0, DECK_W]) DECK_BLOCKS.add(Math.floor((sg.ax + sg.tx * t - sg.tz * o) / CELL) * 1000 + Math.floor((sg.az + sg.tz * t + sg.tx * o) / CELL));
+const underDeck = (x, z, m = 2) => { const L = DECK_GRID.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)); if (!L) return false;
+  for (const sg of L) { const [t, sd, hh, tr] = deckProj(sg, x, z); if (tr >= -2 && tr <= sg.L + 2 && Math.abs(sd) < DECK_W / 2 + m) return true; } return false; };
+function pickZone(bi, bj, dCity) {
+  const n = zn2(bi / 3.3 + 11.3, bj / 3.3 + 5.1) * 0.75 + zn2(bi / 1.3 + 3.7, bj / 1.3 + 9.2) * 0.25, h = zh2(bi * 1.7 + 0.3, bj * 2.9 + 0.7);
+  if (dCity === 0 && h < 0.8) return h < 0.1 ? 'ind' : 'suburb';   // Vorstadt direkt am Stadtrand
+  if (dCity === 1 && h < 0.35) return 'suburb';
+  if (n > 0.6 && dCity > 1) return 'forest';
+  if (h > 0.91) return 'farm';
+  if (n > 0.55) return 'meadow';
+  return 'field';
+}
+function suburb(cx, cz) { // Einfamilienhäuser mit Garten und Hecke: weicher Übergang von der Stadt ins Grüne
+  for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.85) { house(cx + ox * 7.5, cz + oz * 7.5); if (rnd() < 0.5) cTree(cx + ox * 12, cz + oz * 3, false); }
+  for (const s of [-1, 1]) for (let t = -12; t <= 12; t += 4.2) if (Math.abs(t) > 2) addProp('hedge', cx + t, 0.05, cz + s * (BLOCK / 2 - 0.8), 0);
+}
 function countryBlock(bi, bj) {
-  const cx = (bi + 0.5) * CELL, cz = (bj + 0.5) * CELL, k = rnd(), along = rnd() < 0.5;
+  const cx = (bi + 0.5) * CELL, cz = (bj + 0.5) * CELL, k0 = rnd(), along = rnd() < 0.5;
   const dCity = Math.max(-1 - bi, bi - NX, -1 - bj, bj - NZ); // 0 = direkt an der Stadt
   const uvG = (f, u, v) => [(cx + (u - 0.5) * BLOCK) / 5, (cz + (v - 0.5) * BLOCK) / 5];
+  const z = DECK_BLOCKS.has(bi * 1000 + bj) ? (dCity === 0 ? 'meadow' : 'field') : pickZone(bi, bj, dCity); ZONE.set(bi * 1000 + bj, z); // unter Hochstraßen keine Häuser und Wälder
+  const k = z === 'ind' ? 0.01 : z === 'field' ? 0.3 : z === 'forest' ? 0.6 : z === 'farm' ? 0.8 : 0.9; // altes Schema weiterverwenden
   let open = true;
-  if (k < 0.08 && dCity <= 1) { plain.box(BLOCK, 0.1, BLOCK, cx, 0, cz, lin(0x4a4946)); warehouse(cx, cz); open = false; } // Gewerbe am Stadtrand
-  else if (k < 0.46) { // Acker
-    const fk = FIELD_COLS.indexOf(pick(FIELD_COLS)); fields[FIELD_TYPE[fk]].box(BLOCK, 0.1, BLOCK, cx, 0, cz, FIELD_TINT[fk], (f, u, v) => along ? [u * BLOCK / 20, v * BLOCK / 20] : [v * BLOCK / 20, u * BLOCK / 20]);
+  if (z === 'suburb') { meadow.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); suburb(cx, cz); return; }
+  if (k < 0.08) { plain.box(BLOCK, 0.1, BLOCK, cx, 0, cz, lin(0x4a4946)); warehouse(cx, cz); open = false; } // Gewerbe am Stadtrand
+  else if (k < 0.46) { // Acker: Nachbarfelder haben ähnliche Frucht
+    const fk = Math.min(FIELD_COLS.length - 1, Math.floor(zn2(bi / 2.2 + 40.5, bj / 2.2 + 7.7) * FIELD_COLS.length * 1.3) % FIELD_COLS.length); fields[FIELD_TYPE[fk]].box(BLOCK, 0.1, BLOCK, cx, 0, cz, FIELD_TINT[fk], (f, u, v) => along ? [u * BLOCK / 20, v * BLOCK / 20] : [v * BLOCK / 20, u * BLOCK / 20]);
     if (rnd() < 0.25) for (let n = 0, m = 3 + Math.floor(rnd() * 5); n < m; n++) { const x = cx + rr(-11, 11), z = cz + rr(-11, 11); addProp('bale', x, 0, z, rr(0, 3)); solid(1.6, 1.6, x, z, true, 'bale'); }
   } else if (k < 0.74) { // Wald
     forestG.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); open = false;
-    for (let a = -1.5; a <= 1.5; a++) for (let b = -1.5; b <= 1.5; b++) if (rnd() < 0.85) cTree(cx + a * 7 + rr(-2, 2), cz + b * 7 + rr(-2, 2), rnd() < 0.65);
+    const pf = zn2(bi / 4 + 70, bj / 4 + 3) < 0.5 ? 0.85 : 0.35; // Nadel- oder Laubwald, in großen Flecken
+    for (let a = -1.5; a <= 1.5; a++) for (let b = -1.5; b <= 1.5; b++) if (rnd() < 0.85) cTree(cx + a * 7 + rr(-2.5, 2.5), cz + b * 7 + rr(-2.5, 2.5), rnd() < pf);
   } else if (k < 0.85) { meadow.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); farm(cx, cz); pasture(cx, cz, 2); open = false; } // Bauernhof
   else { meadow.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); if (rndD() < 0.7) pasture(cx, cz, 4);
     const rs = [[0, -1, segH(bi, bj), hwH(bj)], [0, 1, segH(bi, bj + 1), hwH(bj + 1)], [-1, 0, segV(bi, bj), hwV(bi)], [1, 0, segV(bi + 1, bj), hwV(bi + 1)]].filter(q => q[2] === 'road' && !q[3]);
     if (rs.length && rndD() < 0.4) { const q = rs[Math.floor(rndD() * rs.length)]; ramp(cx + q[0] * 7, cz + q[1] * 7, -q[0], -q[1], 9, 5, 2.4, false); } // Holzrampe auf der Wiese, Anfahrt von der Straße durchs Tor
     else for (let n = 0, m = 1 + Math.floor(rnd() * 4); n < m; n++) cTree(cx + rr(-11, 11), cz + rr(-11, 11), rnd() < 0.3); } // Wiese
   if (!open) return;
+  if (z === 'meadow') return; // Wiesen bleiben offen
   // Allee entlang der Landstraßen (an der Autobahn stehen Leitplanken)
   for (const [sx, sz, kind, hw] of [[0, -1, segH(bi, bj), hwH(bj)], [0, 1, segH(bi, bj + 1), hwH(bj + 1)], [-1, 0, segV(bi, bj), hwV(bi)], [1, 0, segV(bi + 1, bj), hwV(bi + 1)]])
     if (kind === 'road' && !hw) for (let t = -12; t <= 12; t += 8) if (rnd() < 0.8) cTree(cx + sx * (BLOCK / 2 - 1.6) + (sz ? t : 0), cz + sz * (BLOCK / 2 - 1.6) + (sx ? t : 0), false);
@@ -1378,8 +1448,11 @@ function cityBlock(bi, bj) {
   plain.box(0.3, 0.2, BLOCK + 0.3, cx + BLOCK / 2, 0.1, cz, curb); plain.box(0.3, 0.2, BLOCK + 0.3, cx - BLOCK / 2, 0.1, cz, curb);
   if ((d === 'down' || d === 'east') && rndB() < 0.035) { site(cx, cz); return; } // Baustelle
   if (d === 'down') {
-    const f = Math.max(0, 1 - Math.hypot(cx - 6 * CELL, cz - 6 * CELL) / (12 * CELL * 0.62)), hm = 0.55 + 1.25 * f * f;
-    if (rnd() < 0.05 + 0.14 * (1 - f)) park(cx, cz);
+    const f = Math.max(0, 1 - Math.hypot(cx - 6 * CELL, cz - 6 * CELL) / (12 * CELL * 0.62)), hm = 0.6 + 1.75 * f * f;
+    const LM = { '6,6': 215, '5,7': 172, '7,5': 158, '4,5': 136 }[bi + ',' + bj]; // Wahrzeichen von Heatcity: die höchsten Türme
+    if (LM) { building(cx, cz, BLOCK - 7, BLOCK - 7, LM); plain.box(BLOCK - 12, 10, BLOCK - 12, cx, LM + 5, cz, lin(0x2a2c34)); plain.box(0.6, 22, 0.6, cx, LM + 21, cz, lin(0xd0d0d8));
+      addGlow(0.8, 0.8, 0.8, cx, LM + 32.4, cz, 1, 0.1, 0.1, 4); for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) addGlow(ox ? 0.1 : BLOCK - 12, 0.4, oz ? 0.1 : BLOCK - 12, cx + ox * (BLOCK / 2 - 5.95), LM + 9.5, cz + oz * (BLOCK / 2 - 5.95), 1, 0.35, 0.15, 2.5); }
+    else if (rnd() < 0.05 + 0.14 * (1 - f)) park(cx, cz);
     else if (rnd() < 0.3) building(cx, cz, BLOCK - 4, BLOCK - 4, rr(28, 64) * hm);
     else for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.88) building(cx + ox * 7.25, cz + oz * 7.25, 12, 12, Math.max(6, rr(9, 40) * hm));
   } else if (d === 'east') {
@@ -1445,8 +1518,15 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
   for (const [kind, x0, z0, x1, z1, alongX] of [[segH(i, j), i * CELL, j * CELL, (i + 1) * CELL, j * CELL, true], [segV(i, j), i * CELL, j * CELL, i * CELL, (j + 1) * CELL, false]]) {
     if (kind === 'none') {
       if ((alongX ? i < I1 && j <= J1 : j < J1 && i <= I1) && !(alongX ? wet(i, j - 1) && wet(i, j) : wet(i - 1, j) && wet(i, j))) { // Wiese zwischen Feldern
-        alongX ? meadow.box(BLOCK, 0.1, ROAD, (x0 + x1) / 2, 0, z0, W1, (f, u, v) => [(x0 + ROAD / 2 + u * BLOCK) / 5, (z0 + (v - 0.5) * ROAD) / 5])
-          : meadow.box(ROAD, 0.1, BLOCK, x0, 0, (z0 + z1) / 2, W1, (f, u, v) => [(x0 + (u - 0.5) * ROAD) / 5, (z0 + ROAD / 2 + v * BLOCK) / 5]);
+        const za = alongX ? zoneOf(i, j - 1) : zoneOf(i - 1, j), zb = zoneOf(i, j), M = za === 'forest' && zb === 'forest' ? forestG : meadow, cxg = alongX ? (x0 + x1) / 2 : x0, czg = alongX ? z0 : (z0 + z1) / 2;
+        alongX ? M.box(BLOCK, 0.1, ROAD, cxg, 0, czg, W1, (f, u, v) => [(x0 + ROAD / 2 + u * BLOCK) / 5, (z0 + (v - 0.5) * ROAD) / 5])
+          : M.box(ROAD, 0.1, BLOCK, cxg, 0, czg, W1, (f, u, v) => [(x0 + (u - 0.5) * ROAD) / 5, (z0 + ROAD / 2 + v * BLOCK) / 5]);
+        const keep = seed; seed = 9000 + i * 131 + j * 17;
+        if (M === forestG) for (let t = -12; t <= 12; t += 8) cTree(cxg + (alongX ? t + rr(-2, 2) : rr(-3, 3)), czg + (alongX ? rr(-3, 3) : t + rr(-2, 2)), rnd() < 0.6);
+        else if ((za === 'field' || zb === 'field') && za !== 'suburb' && zb !== 'suburb' && rnd() < 0.55) { // Knick: Heckenreihe mit einzelnen Bäumen
+          for (let t = -13; t <= 13; t += 4.2) if (rnd() < 0.85) addProp('hedge', cxg + (alongX ? t : 0), 0.05, czg + (alongX ? 0 : t), alongX ? 0 : Math.PI / 2);
+          for (let t = -10; t <= 10; t += 10) if (rnd() < 0.4) cTree(cxg + (alongX ? t : 0), czg + (alongX ? 0 : t), rnd() < 0.2); }
+        seed = keep;
       } else if ((alongX ? i < I1 && j <= J1 : j < J1 && i <= I1)) { // Wasserabschnitt
         const a = alongX ? [x0 + ROAD / 2, z0 - ROAD / 2, x1 - ROAD / 2, z0 + ROAD / 2] : [x0 - ROAD / 2, z0 + ROAD / 2, x0 + ROAD / 2, z1 - ROAD / 2];
         waterQuads.push(a); solids.push({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] });
@@ -1476,8 +1556,9 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
       for (const o of [-0.22, 0.22]) alongX ? marks.box(BLOCK, 0.02, 0.15, (x0 + x1) / 2, 0.02, z0 + o, YEL) : marks.box(0.15, 0.02, BLOCK, x0 + o, 0.02, (z0 + z1) / 2, YEL);
       for (let t = ROAD / 2 + 1; t < CELL - ROAD / 2 - 3; t += 9) for (const o of [-3, 3]) mk(start + t + 2, 0.15, o, 4);
       if (kind === 'road') for (const sd of [-1, 1]) {
-        const bx = alongX ? i : i + (sd > 0 ? 0 : -1), bz = alongX ? j + (sd > 0 ? 0 : -1) : j; if (district(bx, bz) === 'out') continue;
+        const bx = alongX ? i : i + (sd > 0 ? 0 : -1), bz = alongX ? j + (sd > 0 ? 0 : -1) : j; if (district(bx, bz) === 'out' || district(bx, bz) === 'beach') continue;
         const off = sd * (ROAD / 2 + 0.6), cxs = (x0 + x1) / 2, czs = (z0 + z1) / 2;
+        if (alongX ? underDeck(cxs, z0 + off, 3) : underDeck(x0 + off, czs, 3)) continue; // Lücke für die Hochstraßen-Auffahrt
         alongX ? plain.box(BLOCK, 0.32, 0.1, cxs, 0.62, z0 + off, lin(0xb8bcc4)) : plain.box(0.1, 0.32, BLOCK, x0 + off, 0.62, czs, lin(0xb8bcc4));
         for (let t = ROAD / 2; t <= CELL - ROAD / 2 + 0.01; t += 4) alongX ? plain.box(0.12, 0.7, 0.12, start + t, 0.35, z0 + off + sd * 0.1, lin(0x6a6c72)) : plain.box(0.12, 0.7, 0.12, x0 + off + sd * 0.1, 0.35, start + t, lin(0x6a6c72));
         alongX ? solid(BLOCK, 0.4, cxs, z0 + off) : solid(0.4, BLOCK, x0 + off, czs);
@@ -1498,12 +1579,16 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
 for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
   const x = i * CELL, z = j * CELL;
   if (!validNode(i, j)) {
-    if (!(wet(i - 1, j - 1) && wet(i, j - 1) && wet(i - 1, j) && wet(i, j))) { meadow.box(ROAD, 0.1, ROAD, x, 0, z, W1, (f, u, v) => [(x + (u - 0.5) * ROAD) / 5, (z + (v - 0.5) * ROAD) / 5]); continue; }
+    if (!(wet(i - 1, j - 1) && wet(i, j - 1) && wet(i - 1, j) && wet(i, j))) {
+      const fo = [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].every(([a, b]) => zoneOf(a, b) === 'forest');
+      (fo ? forestG : meadow).box(ROAD, 0.1, ROAD, x, 0, z, W1, (f, u, v) => [(x + (u - 0.5) * ROAD) / 5, (z + (v - 0.5) * ROAD) / 5]);
+      if (fo) cTree(x + (zh2(i, j) - 0.5) * 6, z + (zh2(j, i) - 0.5) * 6, zh2(i + 3, j) < 0.6);
+      continue; }
     const a = [x - ROAD / 2, z - ROAD / 2, x + ROAD / 2, z + ROAD / 2]; waterQuads.push(a); solids.push({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); continue; }
   landQuads.push([x - ROAD / 2, z - ROAD / 2, x + ROAD / 2, z + ROAD / 2]);
   if (!cityNode(i, j)) { // Umland: nur an Abzweigungen eine Laterne, auf der Seite mit festem Boden
     if (edgesOf(i, j).length < 3) continue;
-    const c = [[1, 1], [-1, -1], [1, -1], [-1, 1]].find(([a, b]) => { const d = district(i + (a > 0 ? 0 : -1), j + (b > 0 ? 0 : -1)); return d !== 'water' && d !== 'out'; }); if (!c) continue;
+    const c = [[1, 1], [-1, -1], [1, -1], [-1, 1]].find(([a, b]) => { const d = district(i + (a > 0 ? 0 : -1), j + (b > 0 ? 0 : -1)); return d !== 'water' && d !== 'out' && d !== 'beach'; }); if (!c) continue;
     const px = x + c[0] * (ROAD / 2 + 0.8), pz = z + c[1] * (ROAD / 2 + 0.8), hx = px - c[0] * 2.2, lc = [1, 0.78, 0.5];
     plain.box(0.22, 8, 0.22, px, 4, pz, lin(0x222229)); plain.box(2.6, 0.18, 0.22, px - c[0] * 1.2, 8, pz, lin(0x222229)); solid(0.4, 0.4, px, pz, true);
     addGlow(0.9, 0.12, 0.5, hx, 7.88, pz, ...lc, 4); cones.push([hx, pz]); addPool(14, 14, hx, pz, lc[0], lc[1] * 0.85, lc[2] * 0.7);
@@ -1534,22 +1619,73 @@ for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) {
   // Straßenschild
   plain.box(0.08, 2.4, 0.08, px + 0.3, 1.2, pz + 0.3, lin(0x8a8a95)); addGlow(1.4, 0.35, 0.04, px + 0.3, 2.5, pz + 0.3, 0.1, 0.45, 0.25, 1.2);
 }
-// Lärmschutzwand außen am Autobahnring = Rand der Spielwelt; dahinter Waldgürtel
-{ const t = 1.2, h = 6, pad = ROAD / 2 + 0.6 + t / 2, WX = WX1 - WX0, WZ = WZ1 - WZ0, mx = (WX0 + WX1) / 2, mz = (WZ0 + WZ1) / 2;
-  for (const w of [[WX + 2 * pad + t, t, mx, WZ0 - pad], [WX + 2 * pad + t, t, mx, WZ1 + pad], [t, WZ + 2 * pad + t, WX0 - pad, mz], [t, WZ + 2 * pad + t, WX1 + pad, mz]]) {
-    const n = Math.ceil(Math.max(w[0], w[1]) / 40), alongX = w[0] > w[1];
-    for (let k = 0; k < n; k++) { const L = Math.max(w[0], w[1]) / n, o = -Math.max(w[0], w[1]) / 2 + L * (k + 0.5); // in Stücken, damit die Kacheln greifen
-      alongX ? plain.box(L, h, t, w[2] + o, h / 2, w[3], lin(0x5a6a5e)) : plain.box(t, h, L, w[2], h / 2, w[3] + o, lin(0x5a6a5e));
-      alongX ? plain.box(L, 0.3, t + 0.3, w[2] + o, h, w[3], lin(0x3a3f3c)) : plain.box(t + 0.3, 0.3, L, w[2], h, w[3] + o, lin(0x3a3f3c)); }
-    solid(w[0], w[1], w[2], w[3]);
-    const L = Math.max(w[0], w[1]), sg = alongX ? Math.sign(mz - w[3]) : Math.sign(mx - w[2]); // Stahlpfosten auf der Straßenseite
-    for (let o = -L / 2 + 3; o < L / 2; o += 6) alongX ? plain.box(0.35, h + 0.2, 0.3, w[2] + o, h / 2, w[3] + sg * (t / 2 + 0.12), lin(0x2c302e)) : plain.box(0.3, h + 0.2, 0.35, w[2] + sg * (t / 2 + 0.12), h / 2, w[3] + o, lin(0x2c302e)); }
+// Rand der Spielwelt: begrünter Erdwall neben der Autobahn (weich statt Mauer); im Osten Strand und Meer
+const SX = WX1 + BEACH * CELL - 16; // hier beginnt der Strand ins Wasser abzufallen
+{ const quadAuto = (M, c, uvs, col) => { const n = new THREE.Vector3().subVectors(c[1], c[0]).cross(new THREE.Vector3().subVectors(c[2], c[0])).normalize();
+    if (n.y < 0) { c = [c[0], c[3], c[2], c[1]]; uvs = [uvs[0], uvs[3], uvs[2], uvs[1]]; n.negate(); } M.quad(c, n, uvs, col); };
+  const PROF = [[1.0, 0], [13, 7.5], [18, 7.5], [32, 0]]; // Abstand vom Fahrbahnrand -> Höhe
+  // side: [Richtung nach außen dx, dz, Linie, von, bis]
+  for (const [dx, dz, line, from, to] of [[-1, 0, WX0 - ROAD / 2, WZ0 - 40, WZ1 + 40], [0, -1, WZ0 - ROAD / 2, WX0 - 40, SX + 30], [0, 1, WZ1 + ROAD / 2, WX0 - 40, SX + 30]]) {
+    for (let a0 = from; a0 < to; a0 += 40) { const a1 = Math.min(to, a0 + 40);
+      for (let k = 0; k < PROF.length - 1; k++) { const [o0, y0] = PROF[k], [o1, y1] = PROF[k + 1];
+        const P = (o, a, y) => dx ? new THREE.Vector3(line + dx * o, y, a) : new THREE.Vector3(a, y, line + dz * o);
+        quadAuto(meadow, [P(o0, a0, y0), P(o0, a1, y0), P(o1, a1, y1), P(o1, a0, y1)], [[a0 / 5, o0 / 5], [a1 / 5, o0 / 5], [a1 / 5, o1 / 5], [a0 / 5, o1 / 5]], W1); } }
+    const L = to - from, c = (from + to) / 2; dx ? solid(1.2, L, line - 1.8, c) : solid(L, 1.2, c, line + dz * 1.8); // Fuß des Walls
+    const keep = seed; seed = 555 + dx * 7 + dz * 3; // Büsche und Bäume auf dem Wall
+    for (let a = from + 6; a < to - 6; a += rr(9, 16)) { const o = rr(12, 24), x = dx ? line + dx * o : a, z = dx ? a : line + dz * o; if (x > SX - 10) continue; cTree(x, z, rnd() < 0.5, false); }
+    seed = keep; }
   const keep = seed; seed = 777;
-  for (let bi = I0 - 2; bi < I1 + 2; bi++) for (let bj = J0 - 2; bj < J1 + 2; bj++) { if (district(bi, bj) !== 'out') continue;
+  for (let bi = I0 - 3; bi < I1 + 2; bi++) for (let bj = J0 - 3; bj < J1 + 3; bj++) { if (district(bi, bj) !== 'out') continue;
     const cx = (bi + 0.5) * CELL, cz = (bj + 0.5) * CELL;
-    for (let n = 0; n < 7; n++) { const x = cx + rr(-18, 18), z = cz + rr(-18, 18); if (x > WX0 - 12 && x < WX1 + 12 && z > WZ0 - 12 && z < WZ1 + 12) continue; cTree(x, z, rnd() < 0.7, false); } }
+    for (let n = 0; n < 7; n++) { const x = cx + rr(-18, 18), z = cz + rr(-18, 18); if ((x > WX0 - 40 && x < WX1 + 12 && z > WZ0 - 40 && z < WZ1 + 40) || x > SX - 20) continue; cTree(x, z, rnd() < 0.7, false); } }
+  seed = keep; }
+// Strand: Sand von der Küstenautobahn bis ins flache Wasser, Flussmündung, Sonnenschirme, Liegen, Kiosk, Rettungsturm
+const sandTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d9c49a'; g.fillRect(0, 0, w, h); const R = Math.random;
+  for (let i = 0; i < 9000; i++) { const v = R(); g.fillStyle = v < 0.5 ? `rgba(120,95,60,${R() * 0.25})` : `rgba(255,250,235,${R() * 0.3})`; g.fillRect(R() * w, R() * h, 1 + R() * 1.5, 1 + R() * 1.5); }
+  for (let i = 0; i < 18; i++) { g.strokeStyle = 'rgba(150,120,80,0.12)'; g.lineWidth = 2; g.beginPath(); const y = R() * h; g.moveTo(0, y); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x * 0.05 + i) * 5); g.stroke(); } });
+sandTex.wrapS = sandTex.wrapT = THREE.RepeatWrapping;
+const sand = new Merger();
+defProp('umbrella', [[G_CYL6, [0, 1.2, 0], [0.04, 2.4, 0.04], 0, 0xdddddd], [G_CONE, [0, 2.45, 0], [1.6, 0.55, 1.6], 0, W1]], { range: 150 });
+defProp('lounger', [[G_BOX, [0, 0.3, 0], [0.7, 0.08, 1.9], 0, W1], [G_BOX, [0, 0.55, -0.75], [0.7, 0.08, 0.6], [0.7, 0, 0], W1], [G_BOX, [0, 0.13, 0], [0.6, 0.26, 1.6], 0, 0x8a8a8a]], { range: 110, cast: false });
+defProp('dune', [[G_CONE, [0, 0.35, 0], [0.5, 0.7, 0.5], 0, 0x8a9a5a], [G_CONE, [0.4, 0.3, 0.2], [0.4, 0.6, 0.4], 0, 0x9aa868], [G_CONE, [-0.3, 0.28, 0.3], [0.35, 0.55, 0.35], 0, 0x7a8a4a]], { range: 140, cast: false, flat: true });
+defProp('tower', [[G_BOX, [0, 1.6, 0], [0.15, 3.2, 0.15], 0, 0xe8e8e8], [G_BOX, [1.4, 1.6, 0], [0.15, 3.2, 0.15], 0, 0xe8e8e8], [G_BOX, [0, 1.6, 1.4], [0.15, 3.2, 0.15], 0, 0xe8e8e8], [G_BOX, [1.4, 1.6, 1.4], [0.15, 3.2, 0.15], 0, 0xe8e8e8],
+  [G_BOX, [0.7, 3.9, 0.7], [1.9, 1.4, 1.9], 0, 0xd8302a], [G_BOX, [0.7, 4.75, 0.7], [2.3, 0.15, 2.3], 0, 0xf0f0f0], [G_BOX, [0.7, 1.4, 2.3], [0.5, 0.06, 2.4], [0.9, 0, 0], 0xc8a878]], { range: 260 });
+{ const zr0 = RIVER_J * CELL + ROAD / 2, zr1 = (RIVER_J + 1) * CELL - ROAD / 2, xA = WX1 + ROAD / 2, sandC = W1, SL = 16, bottom = -2.2;
+  const sandBand = (z0, z1) => { // flacher Sand bis SX, dann abfallend ins Meer
+    for (let z = z0; z < z1; z += 40) { const za = z, zb = Math.min(z1, z + 40);
+      for (let x = xA; x < SX; x += 40) { const xb = Math.min(SX, x + 40); { const P = (x, z) => new THREE.Vector3(x, 0.02, z), u = (x, z) => [x / 6, z / 6]; sand.quad([P(x, za), P(x, zb), P(xb, zb), P(xb, za)], new THREE.Vector3(0, 1, 0), [u(x, za), u(x, zb), u(xb, zb), u(xb, za)], sandC); } }
+      sand.quad([new THREE.Vector3(SX, 0.02, za), new THREE.Vector3(SX, 0.02, zb), new THREE.Vector3(SX + SL, bottom, zb), new THREE.Vector3(SX + SL, bottom, za)], new THREE.Vector3(0.14, 0.99, 0).normalize(),
+        [[SX / 6, za / 6], [SX / 6, zb / 6], [(SX + SL) / 6, zb / 6], [(SX + SL) / 6, za / 6]], sandC); } };
+  sandBand(WZ0 - ROAD / 2, zr0); sandBand(zr1, WZ1 + ROAD / 2);
+  // Flussmündung quer durch den Strand
+  waterQuads.push([xA, zr0, SX + SL, zr1]); solids.push({ x0: xA, z0: zr0, x1: SX + SL, z1: zr1 });
+  for (const zz of [zr0, zr1]) under.box(SX - xA, 2.2, 0.4, (xA + SX) / 2, -1.1, zz, lin(0xb8a47c));
+  // Meer bis zum Horizont; ein Streifen vor dem Ufer ist schon tief genug, um nicht hineinzufahren
+  waterQuads.push([SX + 8, WZ0 - 1500, SX + 2000, WZ1 + 1500]); solids.push({ x0: SX + 7, z0: WZ0 - 1500, x1: SX + 2000, z1: WZ1 + 1500 });
+  solids.push({ x0: WX1 + ROAD / 2, z0: WZ0 - ROAD / 2 - 2.5, x1: SX + 8, z1: WZ0 - ROAD / 2 - 1.5 }, { x0: WX1 + ROAD / 2, z0: WZ1 + ROAD / 2 + 1.5, x1: SX + 8, z1: WZ1 + ROAD / 2 + 2.5 }); // Ende des Strands an den Wällen
+  const keep = seed; seed = 31337;
+  for (let z = WZ0 + 4; z < WZ1 - 4; z += rr(5, 9)) { if (z > zr0 - 4 && z < zr1 + 4) continue;
+    if (rnd() < 0.8) addProp('dune', xA + rr(2, 14), 0, z, rr(0, 6), rr(0.8, 1.6)); // Dünengras an der Straße
+    if (rnd() < 0.45) { const x = rr(xA + 30, SX - 6), c = pick([0xe0403a, 0x2a7ad8, 0xf2c230, 0x30b070, 0xf2f2f2, 0xff7a2a]); addProp('umbrella', x, 0, z, 0, 1, c); solid(0.3, 0.3, x, z, true);
+      for (const s of [-1, 1]) if (rnd() < 0.7) addProp('lounger', x + s * 1.1, 0, z + rr(0.6, 1.2), rr(-0.3, 0.3) + Math.PI / 2 * (rnd() < 0.3 ? 1 : 0), 1, pick([0xffffff, 0x2a7ad8, 0xe0403a])); } }
+  for (let z = WZ0 + 80; z < WZ1 - 40; z += 210) { if (Math.abs(z - (zr0 + zr1) / 2) < 40) continue; const x = SX - 10; addProp('tower', x, 0, z, -Math.PI / 2); solid(2.2, 2.2, x + 0.7, z + 0.7); }
+  for (const z of [WZ0 + 0.3 * (WZ1 - WZ0), WZ0 + 0.75 * (WZ1 - WZ0)]) { const x = xA + 34; // Strandkiosk
+    plain.box(6, 3, 4, x, 1.5, z, lin(0xe8dcc0)); plain.box(7.2, 0.3, 5.2, x, 3.15, z, lin(0x2a6aa8)); solid(6, 4, x, z);
+    addGlow(4.5, 0.3, 0.1, x, 2.4, z - 2.05, 1, 0.8, 0.5, 2.2); addPool(10, 8, x, z - 5, 1, 0.7, 0.4); }
   seed = keep; }
 
+// Gelbe Ortsschilder "Heatcity" an jeder Landstraße, die in die Stadt führt
+const citySignM = new Merger(), citySignTex = canvasTex(512, 224, (g, w, h) => { g.fillStyle = '#f2c200'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(14, 14, w - 28, h - 28);
+  g.fillStyle = '#111'; g.font = '900 104px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Heatcity', w / 2, h / 2 + 6); });
+{ const P = [];
+  for (const i of LAND_I) P.push([i * CELL, -CELL / 2, 0, 1], [i * CELL, NZ * CELL + CELL / 2, 0, -1]);
+  for (const j of LAND_J) P.push([-CELL / 2, j * CELL, 1, 0], [NX * CELL + CELL / 2, j * CELL, -1, 0]);
+  for (const [x0, z0, dx, dz] of P) { const rx = -dz, rz = dx, o = ROAD / 2 + 1.6, x = x0 + rx * o, z = z0 + rz * o, V = (a, y) => new THREE.Vector3(x + rx * a, y, z + rz * a);
+    for (const a of [-1.3, 1.3]) { plain.box(0.1, 2.4, 0.1, x + rx * a, 1.2, z + rz * a, lin(0x8a8a90)); }
+    solid(Math.abs(rx) * 3 + 0.3, Math.abs(rz) * 3 + 0.3, x, z, true);
+    const n = new THREE.Vector3(-dx, 0, -dz); // Vorderseite zeigt zum ankommenden Verkehr
+    quadF(citySignM, [V(-1.6, 1.6), V(-1.6, 3.0), V(1.6, 3.0), V(1.6, 1.6)], n, [[0, 0], [0, 1], [1, 1], [1, 0]]);
+    quadF(citySignM, [V(1.6, 1.6), V(1.6, 3.0), V(-1.6, 3.0), V(-1.6, 1.6)], n.clone().negate(), [[0, 0], [0, 1], [1, 1], [1, 0]]); } }
 // Blaue Autobahnschilder vor jeder Ausfahrt
 const HW_SIGNS = ['Innenstadt', 'Ostviertel', 'Hafen', 'Umland'];
 const hwSignTex = canvasTex(512, 512, (g, w, h) => {
@@ -1570,6 +1706,69 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
     hwSigns.quad([P(-2.6, 3.6), P(2.6, 3.6), P(2.6, 6.2), P(-2.6, 6.2)].map(p => p.add(n.clone().multiplyScalar(0.12))), n, [[0, v0], [1, v0], [1, v1], [0, v1]], W1);
     plain.box(dx ? 0.1 : 5.3, 2.7, dx ? 5.3 : 0.1, ox, 4.9, oz, lin(0x30343a)); solid(0.5, 0.5, ox, oz, true);
   }
+}
+// ---- Hochstraßen: Fahrbahn, Leitwände, Pfeiler, Laternen; dazu Bogen-, Schrägseil- und Fachwerkabschnitte
+function beam(M, p, q, w, col) { // vierkantiger Stab zwischen zwei Punkten (Bögen, Seile, Streben)
+  const d = new THREE.Vector3().subVectors(q, p).normalize(), up = Math.abs(d.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const u = new THREE.Vector3().crossVectors(d, up).normalize().multiplyScalar(w / 2), v = new THREE.Vector3().crossVectors(u, d).normalize().multiplyScalar(w / 2);
+  for (const [a, b] of [[u, v], [v, u.clone().negate()], [u.clone().negate(), v.clone().negate()], [v.clone().negate(), u]]) {
+    const n = new THREE.Vector3().addVectors(a, b).normalize(), c0 = p.clone().add(a).add(b), c1 = q.clone().add(a).add(b), e = new THREE.Vector3().subVectors(b, a);
+    quadF(M, [c0.clone().sub(e), c1.clone().sub(e), c1, c0], n, [[0, 0], [0, 1], [1, 1], [1, 0]], col); }
+}
+const deckM = new Merger(), deckLines = new Merger();
+{ const conc = lin(0x9a968e), concD = lin(0x6e6a66), rail = lin(0xc8ccd2), red = lin(0xc8402a), steel = lin(0xdfe2e8), wl = lin(0xeeeeee), V = (x, y, z) => new THREE.Vector3(x, y, z), UPV = V(0, 1, 0);
+  for (const P of DECKS) {
+    const N = P.map((p, k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; }); // nach links
+    const E = (k, o, y) => V(P[k][0] + N[k][0] * o, y, P[k][1] + N[k][1] * o), H = W2 => W2, hw = DECK_W / 2;
+    let acc = 0, lastPier = -99, lastLamp = 0;
+    for (let k = 0; k < P.length - 1; k++) {
+      const h0 = P[k][2], h1 = P[k + 1][2], sl = Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]), a0 = acc, a1 = acc + sl; acc = a1;
+      const y0 = h0 + 0.06, y1 = h1 + 0.06;
+      quadF(deckM, [E(k, -hw, y0), E(k + 1, -hw, y1), E(k + 1, hw, y1), E(k, hw, y0)], UPV, [[-hw / 5, a0 / 5], [-hw / 5, a1 / 5], [hw / 5, a1 / 5], [hw / 5, a0 / 5]]); // Fahrbahn
+      for (const o of [-(hw - 0.8), hw - 0.8]) quadF(deckLines, [E(k, o - 0.08, y0 + 0.02), E(k + 1, o - 0.08, y1 + 0.02), E(k + 1, o + 0.08, y1 + 0.02), E(k, o + 0.08, y0 + 0.02)], UPV, [[0, 0], [0, 1], [1, 1], [1, 0]], wl);
+      if (Math.floor(a0 / 9) % 2 === 0) quadF(deckLines, [E(k, -0.08, y0 + 0.02), E(k + 1, -0.08, y1 + 0.02), E(k + 1, 0.08, y1 + 0.02), E(k, 0.08, y0 + 0.02)], UPV, [[0, 0], [0, 1], [1, 1], [1, 0]], wl);
+      if (Math.max(h0, h1) < 0.25) continue;
+      const pr0 = Math.min(1, h0 / 1.5) * 1.0, pr1 = Math.min(1, h1 / 1.5) * 1.0; // Leitwand wächst mit der Höhe aus dem Boden
+      for (const sd of [-1, 1]) { const o = sd * hw, oi = sd * (hw - 0.45), n = V(N[k][0] * sd, 0, N[k][1] * sd);
+        quadF(plain, [E(k, o, h0 - 1.1), E(k + 1, o, h1 - 1.1), E(k + 1, o, y1 + pr1), E(k, o, y0 + pr0)], n, [[0, 0], [0, 1], [1, 1], [1, 0]], concD); // Außenseite
+        quadF(plain, [E(k, oi, y0), E(k + 1, oi, y1), E(k + 1, oi, y1 + pr1), E(k, oi, y0 + pr0)], n.clone().negate(), [[0, 0], [0, 1], [1, 1], [1, 0]], conc); // Innenseite
+        quadF(plain, [E(k, oi, y0 + pr0), E(k + 1, oi, y1 + pr1), E(k + 1, o, y1 + pr1), E(k, o, y0 + pr0)], UPV, [[0, 0], [0, 1], [1, 1], [1, 0]], rail);
+        if (h0 > 1 && Math.floor(a1 / 12) !== Math.floor(a0 / 12)) { const q = E(k, sd * (hw - 0.5), y0 + 0.75); addGlow(0.12, 0.12, 0.12, q.x, q.y, q.z, ...(sd > 0 ? [1, 0.5, 0.1] : [1, 1, 1]), 1.6); } }
+      if (Math.min(h0, h1) > 1.5) quadF(under, [E(k, -hw, h0 - 1.1), E(k + 1, -hw, h1 - 1.1), E(k + 1, hw, h1 - 1.1), E(k, hw, h0 - 1.1)], V(0, -1, 0), [[0, 0], [0, 1], [1, 1], [1, 0]], concD); // Unterseite
+      // Pfeiler (nicht auf Straßen), mit Querträger
+      if (h0 > 2.5 && a0 - lastPier > 30) { const x = P[k][0], z = P[k][1];
+        if (!roadSegs.some(r => { const dx = r[2] - r[0], dz = r[3] - r[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - r[0]) * dx + (z - r[1]) * dz) / L2)); return Math.hypot(x - r[0] - dx * t, z - r[1] - dz * t) < ROAD / 2 + 3; })) {
+          lastPier = a0; plain.box(1.8, h0 - 1.1, 1.8, x, (h0 - 1.1) / 2, z, conc); solid(1.8, 1.8, x, z); solids[solids.length - 1].top = h0 - 1.2;
+          beam(plain, E(k, -hw + 0.5, h0 - 1.5), E(k, hw - 0.5, h0 - 1.5), 1.2, conc); } }
+      if (h0 > 3 && a0 - lastLamp > 44) { lastLamp = a0; const sd = (Math.floor(a0 / 44) % 2) ? 1 : -1, b = E(k, sd * (hw - 0.25), y0), t = E(k, sd * (hw - 2.2), y0 + 7.2);
+        beam(plain, b, V(b.x, y0 + 7.4, b.z), 0.18, lin(0x30323a)); beam(plain, V(b.x, y0 + 7.3, b.z), t, 0.14, lin(0x30323a)); addGlow(0.6, 0.12, 0.6, t.x, t.y - 0.1, t.z, 1, 0.85, 0.6, 3.5); }
+    }
+  }
+  // Bogenbrücke: Westtangente über den Fluss (rote Stahlbögen beidseitig)
+  { const x = -231, zc = RIVER_J * CELL + CELL / 2, L = 120, h = 10.06;
+    for (const sd of [-1, 1]) { const xs = x + sd * (DECK_W / 2 + 0.7); let prev = null;
+      for (let k = 0; k <= 30; k++) { const t = k / 30 * 2 - 1, p = V(xs, h - 0.5 + 24 * (1 - t * t), zc + t * L / 2);
+        if (prev) beam(plain, prev, p, 1.1, red); prev = p;
+        if (k % 2 === 0 && k > 0 && k < 30) { beam(plain, V(xs, h + 1, p.z), p, 0.12, steel); if (k % 4 === 0) addGlow(0.3, 0.3, 0.3, xs, p.y - 0.6, p.z, 1, 0.3, 0.2, 2.4); } }
+      solid(1.2, 1.2, xs, zc - L / 2); solid(1.2, 1.2, xs, zc + L / 2); }
+    for (let k = 3; k <= 27; k += 4) { const t = k / 30 * 2 - 1; beam(plain, V(x - DECK_W / 2 - 0.7, h - 0.5 + 24 * (1 - t * t), zc + t * L / 2), V(x + DECK_W / 2 + 0.7, h - 0.5 + 24 * (1 - t * t), zc + t * L / 2), 0.5, red); } }
+  // Schrägseilbrücke: Nordtangente über den äußeren Landstraßenring im Osten (Pylon mit Seilfächer)
+  { const xc = (NX + MID2) * CELL, z = -231, h = 10.56, top = h + 34;
+    for (const sd of [-1, 1]) { const zs = z + sd * (DECK_W / 2 + 0.9);
+      plain.box(1.6, top, 1.6, xc, top / 2, zs, lin(0xe6e6ea)); solid(1.6, 1.6, xc, zs);
+      for (let k = 1; k <= 5; k++) for (const dir of [-1, 1]) { beam(plain, V(xc, top - 2 - k * 1.6, zs), V(xc + dir * k * 11, h + 0.8, zs), 0.14, steel); }
+      addGlow(0.5, 0.5, 0.5, xc, top + 0.4, zs, 1, 0.1, 0.1, 3); }
+    beam(plain, V(xc, top - 1, z - DECK_W / 2 - 0.9), V(xc, top - 1, z + DECK_W / 2 + 0.9), 1.4, lin(0xe6e6ea)); }
+  // Fachwerkbrücke: Nordtangente über die mittlere Landstraße
+  { const xc = 9 * CELL, z = -231, h = 10.56, L = 64, n = 8;
+    for (const sd of [-1, 1]) { const zs = z + sd * (DECK_W / 2 + 0.5);
+      beam(plain, V(xc - L / 2, h + 7, zs), V(xc + L / 2, h + 7, zs), 0.6, lin(0x3a6a9a));
+      for (let k = 0; k <= n; k++) { const x = xc - L / 2 + k * L / n; beam(plain, V(x, h + 0.8, zs), V(x, h + 7, zs), 0.45, lin(0x3a6a9a));
+        if (k < n) beam(plain, V(x, k < n / 2 ? h + 7 : h + 0.8, zs), V(x + L / n, k < n / 2 ? h + 0.8 : h + 7, zs), 0.35, lin(0x3a6a9a)); } }
+    for (let k = 0; k <= n; k += 2) { const x = xc - L / 2 + k * L / n; beam(plain, V(x, h + 7, z - DECK_W / 2 - 0.5), V(x, h + 7, z + DECK_W / 2 + 0.5), 0.4, lin(0x3a6a9a)); } }
+  // Unter den Hochstraßen: keine Bäume, Pfosten oder Zäune, die durch die Fahrbahn ragen
+  for (const name in PROPS) { const p = PROPS[name]; if (p.list.length) p.list = p.list.filter(it => !underDeck(it.x, it.z, 2.5)); }
+  for (let k = solids.length - 1; k >= 0; k--) { const so = solids[k]; if (so.top || so.x1 - so.x0 > 6 || so.z1 - so.z0 > 6) continue; if (underDeck((so.x0 + so.x1) / 2, (so.z0 + so.z1) / 2, 2.5)) solids.splice(k, 1); }
 }
 const staticMeshes = [];
 const addStatic = m => { world.add(m); staticMeshes.push(m); return m; };
@@ -1592,9 +1791,14 @@ function fieldPhotoMat(d, n, rep, key, color, nScale) {
   return mat;
 }
 const fieldMats = [fieldPhotoMat(NAT.soil_d, NAT.soil_n, 8, 's', 0xffffff, 1.2), fieldPhotoMat(NAT.straw_d, NAT.straw_n, 8, 'w', 0xf2c060, 1), fieldPhotoMat(NAT.grass_d, NAT.grass_n, 10, 'g', 0xb4c098, 1)];
+
+const deckMat = new THREE.MeshStandardMaterial({ color: 0x8a8890, map: asphaltTex, roughness: 0.75 });
+addStatic(deckM.mesh(deckMat)); addStatic(deckLines.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })));
 const rampWMat = new THREE.MeshStandardMaterial({ color: 0xa88a64, map: natTex(NAT.plank_d, 1, 1), normalMap: natTex(NAT.plank_n, 1, 1, false), roughness: 0.85 }), rampDMat = new THREE.MeshStandardMaterial({ color: 0xd8c8b0, map: natTex(NAT.soil_d, 0.5, 0.5), normalMap: natTex(NAT.soil_n, 0.5, 0.5, false), roughness: 1 });
 const rampWMesh = addStatic(rampW.mesh(rampWMat)), rampDMesh = addStatic(rampD.mesh(rampDMat));
+addStatic(sand.mesh(new THREE.MeshStandardMaterial({ color: 0x9c8a6c, map: sandTex, normalMap: normalFrom(sandTex, 2, 256), roughness: 0.95 })));
 const meadowMesh = addStatic(meadow.mesh(meadowMat)), fieldMesh = addStatic(new THREE.Group().add(...fields.map((f, k) => f.mesh(fieldMats[k])))), forestMesh = addStatic(forestG.mesh(forestMat));
+addStatic(citySignM.mesh(new THREE.MeshStandardMaterial({ map: citySignTex, emissiveMap: citySignTex, emissive: 0x404040, roughness: 0.5 })));
 addStatic(hwSigns.mesh(new THREE.MeshStandardMaterial({ map: hwSignTex, emissiveMap: hwSignTex, emissive: 0x606060, roughness: 0.5 })));
 for (const [x, z, type, sc, r] of treeList) { const c = new THREE.Color(0.85 + r * 0.3, 0.9 + r * 0.25, 0.8 + (1 - r) * 0.2); addProp(type ? 'pine' : 'oak', x, 0, z, r * 6.28, sc * (type ? 1.0 : 1.1), type ? null : null); addProp(type ? 'pineLeaf' : 'oakLeaf', x, 0, z, r * 6.28, sc * (type ? 1.0 : 1.1), c); }
 // ---- Fahrzeugmodell: eigenes, markenfreies Coupé aus glatten Querschnitten ----
@@ -1811,7 +2015,7 @@ function flatQuad(M, [x0, z0, x1, z1], y, uvs) {
 for (const q of landQuads) flatQuad(groundM, q, 0, 18);
 // Wiese außerhalb der Spielwelt (bis zum Horizont)
 { const m = ROAD / 2, F = 900, apron = new Merger();
-  for (const q of [[WX0 - F, WZ0 - F, WX1 + F, WZ0 - m], [WX0 - F, WZ1 + m, WX1 + F, WZ1 + F], [WX0 - F, WZ0 - m, WX0 - m, WZ1 + m], [WX1 + m, WZ0 - m, WX1 + F, WZ1 + m]]) flatQuad(apron, q, 0, 6);
+  for (const q of [[WX0 - F, WZ0 - F, SX + 8, WZ0 - m], [WX0 - F, WZ1 + m, SX + 8, WZ1 + F], [WX0 - F, WZ0 - m, WX0 - m, WZ1 + m]]) flatQuad(apron, q, -0.01, 6);
   scene.add(apron.mesh(new THREE.MeshStandardMaterial({ color: 0x7a8a68, map: grassTex, roughness: 1 }))); }
 const ground = groundM.mesh(groundMat); eachMesh(ground, m => { m.renderOrder = 1; m.receiveShadow = true; }); scene.add(ground);
 // Wasser: tiefer als die Straße, halbtransparent über der gespiegelten Stadt, mit bewegten Wellen
@@ -2013,7 +2217,7 @@ function drive(c, dt) {
     c.x += (ax * c.speed + c.lx) * dt; c.z += (az * c.speed + c.lz) * dt; c.speed *= Math.exp(-0.05 * dt);
     c.tilt += (Math.max(-0.6, Math.min(0.6, Math.atan2(c.vy, Math.max(10, Math.abs(c.speed))))) - c.tilt) * (1 - Math.exp(-2.5 * dt));
     c.boost = false; c.drift = false;
-    const gh = RAMPS.length ? rampAt(c.x, c.z) : 0; if (c.y <= gh) land(c, -c.vy, gh);
+    const gh = groundAt(c.x, c.z, c.y); if (c.y <= gh) land(c, -c.vy, gh);
     if (c.y < 3) collide(c, ax, az); return;
   }
   let [fx, fz] = fwd(c);
@@ -2037,9 +2241,10 @@ function drive(c, dt) {
   c.speed = vx * fx + vz * fz; c.lx = vx - fx * c.speed; c.lz = vz - fz * c.speed;
   const k = 1 - Math.exp(-(c.drift ? 1.6 : 9 * (c.grip || 1)) * dt); c.lx -= c.lx * k; c.lz -= c.lz * k;
   c.x += (fx * c.speed + c.lx) * dt; c.z += (fz * c.speed + c.lz) * dt;
-  { const gh = RAMPS.length ? rampAt(c.x, c.z) : 0, cy = c.y || 0; // Rampe: hochfahren, an der Kante abheben
+  deckRail(c, fx, fz);
+  { const cy = c.y || 0, gh = groundAt(c.x, c.z, cy); // Rampe/Hochstraße: hochfahren, an der Kante abheben
     if (gh - cy > 0.7) { c.x -= (fx * c.speed + c.lx) * dt; c.z -= (fz * c.speed + c.lz) * dt; if (c === player && Math.abs(c.speed) > 4) { G.shake = 0.2; sfx.thud(4); } c.speed *= -0.25; c.lx = c.lz = 0; }
-    else if (gh < cy - 0.15) { c.air = true; c.vy = Math.max(c.vy || 0, 0); }
+    else if (gh < cy - 0.15 && !(gh > 0 && gh > cy - 0.6 && deckAt(c.x, c.z, cy) === gh)) { c.air = true; c.vy = Math.max(c.vy || 0, 0); } // auf der Hochstraße bergab nicht abheben
     else { c.vy = (gh - cy) / dt; c.y = gh; }
     c.tilt = (c.tilt || 0) + ((gh > 0.02 ? Math.atan2(c.vy, Math.max(4, Math.abs(c.speed))) : 0) - (c.tilt || 0)) * (1 - Math.exp(-12 * dt)); }
   collide(c, fx, fz);
@@ -2065,7 +2270,7 @@ function near(x0, z0, x1, z1) {
 function collide(c, fx, fz) {
   const R = 1.4;
   for (const s of near(c.x - R, c.z - R, c.x + R, c.z + R)) {
-    if (s.broken || (s.small && (c.y || 0) > 1.2)) continue;
+    if (s.broken || (s.small && (c.y || 0) > 1.2) || (s.top !== undefined ? (c.y || 0) > s.top - 0.3 : (c.y || 0) > 3)) continue; // oben auf der Hochstraße stört nichts am Boden
     if (c.x < s.x0 - R || c.x > s.x1 + R || c.z < s.z0 - R || c.z > s.z1 + R) continue;
     const qx = Math.max(s.x0, Math.min(c.x, s.x1)), qz = Math.max(s.z0, Math.min(c.z, s.z1));
     let dx = c.x - qx, dz = c.z - qz, d = Math.hypot(dx, dz);
@@ -2364,7 +2569,7 @@ function trCrash(c, o, nx, nz, imp) { // Verkehrsauto wird angefahren: ab jetzt 
 function trCollide(o) { // o: Spieler, Polizei oder Rivale gegen alle Verkehrsautos
   const [ofx, ofz] = fwd(o);
   for (const c of traffic) {
-    if (!c.on || Math.abs(c.x - o.x) > 6 || Math.abs(c.z - o.z) > 6) continue;
+    if (!c.on || Math.abs(c.x - o.x) > 6 || Math.abs(c.z - o.z) > 6 || (o.y || 0) > 2.5) continue;
     const [cfx, cfz] = fwd(c); let best = null;
     for (const so of [-TR_OFF, TR_OFF]) for (const sc of [-TR_OFF, TR_OFF]) {
       const ax = o.x + ofx * so, az = o.z + ofz * so, bx = c.x + cfx * sc, bz = c.z + cfz * sc, d = Math.hypot(ax - bx, az - bz);
@@ -3045,6 +3250,8 @@ function drawEvMap(r) {
   const cv = $('evMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height, EW = WX1 - WX0, EH = WZ1 - WZ0, sc = Math.min(W / EW, H / EH) * 0.95;
   g.clearRect(0, 0, W, H); g.save(); g.translate((W - EW * sc) / 2 - WX0 * sc, (H - EH * sc) / 2 - WZ0 * sc); g.scale(sc, sc);
   g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 0, NX * CELL, NZ * CELL); // Stadtgebiet
+  g.fillStyle = 'rgba(255,255,255,0.22)'; g.font = '900 120px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HEATCITY', NX * CELL / 2, NZ * CELL / 2);
+  g.lineCap = 'round'; g.lineWidth = DECK_W * 1.2; g.strokeStyle = 'rgba(255,200,80,0.55)'; for (const P of DECKS) { g.beginPath(); P.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); }
   g.lineCap = 'round'; g.lineWidth = ROAD * 0.9; g.strokeStyle = 'rgba(190,175,255,0.28)'; g.beginPath(); for (const q of roadSegs) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
   g.strokeStyle = 'rgba(80,140,255,0.35)'; g.beginPath(); for (const q of roadSegs) if (q[4]) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
   if (r) { g.strokeStyle = '#3fe0ff'; g.lineWidth = 9; g.shadowColor = '#3fe0ff'; g.shadowBlur = 12; g.beginPath(); r.nodes.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); g.shadowBlur = 0;
@@ -3318,6 +3525,7 @@ function hud() {
   mapC.lineWidth = ROAD; mapC.lineCap = 'square';
   mapC.strokeStyle = 'rgba(200,180,255,0.4)'; mapC.beginPath(); for (const r of roadSegs) if (!r[4] && r[5] !== 'hw' && nb(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3]))) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
   mapC.strokeStyle = 'rgba(255,200,80,0.6)'; mapC.beginPath(); for (const r of roadSegs) if (!r[4] && r[5] === 'hw' && nb(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3]))) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
+  mapC.strokeStyle = 'rgba(255,200,80,0.6)'; mapC.lineWidth = DECK_W; for (const P of DECKS) { mapC.beginPath(); P.forEach(([x, z], k) => k ? mapC.lineTo(x, z) : mapC.moveTo(x, z)); mapC.stroke(); } mapC.lineWidth = ROAD;
   mapC.strokeStyle = 'rgba(255,90,190,0.85)'; mapC.beginPath(); for (const r of roadSegs) if (r[4]) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
   for (const c of police) { mapC.fillStyle = c.state === 'chase' ? (blink ? '#ff2040' : '#3050ff') : '#ffffff'; mapC.beginPath(); mapC.arc(c.x, c.z, 4, 0, 7); mapC.fill(); }
   if (R.active) {
@@ -3478,7 +3686,7 @@ function syncMesh(c) {
   const rx = c.rx ?? c.x, rz = c.rz ?? c.z, rh = c.rh ?? c.h;
   c.bounce = (c.bounce || 0) * 0.9;
   c.g.position.set(rx, c.y || 0, rz); c.g.rotation.set(0, rh, 0); c.body.rotation.set(c.pitch + (c.tilt || 0) - (c.bounce || 0) * Math.sin(G.t * 30), 0, c.lean);
-  if (c.shadowM) c.shadowM.position.y = 0.03 + (c.y ? (RAMPS.length ? rampAt(rx, rz) : 0) - c.y : 0);
+  if (c.shadowM) c.shadowM.position.y = 0.03 + (c.y ? groundAt(rx, rz, c.y) - c.y : 0);
   c.mg.position.copy(c.g.position); c.mg.rotation.copy(c.g.rotation); if (c.mg.children[0]) { c.mg.children[0].rotation.copy(c.body.rotation); c.mg.children[0].position.y = c.body.position.y; }
   c.mg.visible = mirror.visible;
   if (c.police) {
@@ -3750,8 +3958,8 @@ function frame(now) {
   if (sunL.intensity > 0) { sunL.position.set(player.x + skyU.sun.value.x * 120, skyU.sun.value.y * 120, player.z + skyU.sun.value.z * 120); sunL.target.position.set(player.x, 0, player.z); }
   waterNormal.offset.set((now / 40000) % 1, (now / 55000) % 1);
   if (running && (G.distT = (G.distT || 0) - dt) <= 0) { G.distT = 0.5; const onHw = Math.min(Math.abs(player.x - WX0), Math.abs(player.x - WX1), Math.abs(player.z - WZ0), Math.abs(player.z - WZ1)) < ROAD / 2 + 1;
-    const d = onHw ? 'hw' : districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', water: 'Brücke', land: 'Umland', hw: 'Autobahn' };
-    if (d !== 'water' && d !== 'out' && d !== G.dist) { if (G.dist) flash(names[d]); G.dist = d; } }
+    const d = (player.y || 0) > 3 ? 'deck' : onHw ? 'hw' : districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', water: 'Brücke', land: 'Umland', hw: 'Autobahn', beach: 'Strand', deck: 'Hochstraße' }, CITY = { down: 1, east: 1, harbor: 1 };
+    if (d !== 'water' && d !== 'out' && d !== 'sea' && d !== G.dist) { if (G.dist) flash(CITY[d] && !CITY[G.dist] ? 'Heatcity · ' + names[d] : names[d]); G.dist = d; } }
   // Physik läuft fest mit 60 Hz; gezeichnet wird zwischen den letzten beiden Schritten interpoliert (flüssig bei 120 Hz und schwankender Bildrate)
   const al = running ? Math.min(1, acc * 60) : 1;
   for (const c of movers()) { if (c.ix === undefined || Math.hypot(c.x - c.ix, c.z - c.iz) > 8) { c.rx = c.x; c.rz = c.z; c.rh = c.h; continue; }
