@@ -3938,7 +3938,7 @@ const music = (() => {
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const ORD = {}; for (const k in LISTS) ORD[k] = shuffle(LISTS[k]);
   // Eigene Musik (z. B. Spotify): Ist die Spielmusik aus, mischen sich die Spielgeräusche nur dazu und halten sie nicht an (iOS Safari)
-  const setSession = () => { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'ambient'; } catch (e) {} };
+  const setSession = () => { try { if (navigator.audioSession && (!on || navigator.audioSession.type === 'ambient')) navigator.audioSession.type = on ? 'auto' : 'ambient'; } catch (e) {} };
   const BASE = 0.55, FADE = 1.6;
   let on = true, vol = 60;
   try { const v = localStorage.getItem('heatline_mvol'); if (v !== null) vol = Math.max(0, Math.min(100, +v || 0)); on = localStorage.getItem('heatline_mon') !== '0'; } catch (e) {}
@@ -3989,7 +3989,12 @@ const music = (() => {
   }
   for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
   // iOS: nach Anrufen, App-Wechsel oder Spotify kann der Ton „unterbrochen“ bleiben, bei der nächsten Berührung wieder anwerfen
-  addEventListener('pointerdown', () => { for (const c of [A, sfx.ctx]) if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); }, { capture: true, passive: true });
+  const wake = () => { for (const c of [A, sfx.ctx]) if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});
+    const d = decks[cur]; if (on && d && d.el.paused && mood) d.el.play().catch(() => {}); };
+  for (const ev of ['touchend', 'click']) addEventListener(ev, wake, { capture: true, passive: true });
+  // Testmodus: kleine Ton-Anzeige zur Fehlersuche auf dem Handy
+  if (/[?&]test\b/.test(location.search)) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;font:11px monospace;color:#0f0;background:rgba(0,0,0,.6);padding:2px 5px;pointer-events:none';
+    document.body.appendChild(el); setInterval(() => { const d = decks[cur]; el.textContent = 'Ton: Effekte ' + (sfx.ctx ? sfx.ctx.state : '–') + ' · Musik ' + (on ? 'an' : 'aus') + ' ' + (A ? A.state : '–') + (d ? (d.el.paused ? ' pausiert' : ' läuft') + ' ' + (d.el.error ? 'Fehler ' + d.el.error.code : '') : '') + ' · Sitzung ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a'); }, 500); }
   document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); });
   function sync() {
     document.querySelectorAll('.mus').forEach(b => b.classList.toggle('sel', (b.dataset.mus === '1') === on));
