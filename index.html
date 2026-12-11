@@ -84,8 +84,8 @@ body.title .hud,body.title .btn,body.title #pause,body.title #camBtn,body.title 
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 #pause{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:48px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(11,6,24,.55);color:#fff;font-size:22px;z-index:4;cursor:pointer}
 #race{display:none;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);background:rgba(11,6,24,.65);padding:5px 14px;border-radius:14px;font-size:15px;white-space:nowrap;pointer-events:none}
-#guide{display:none;z-index:6;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);align-items:center;gap:10px;padding:6px 16px 6px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(8,22,34,.82),rgba(8,22,34,.62));border:1px solid rgba(63,224,255,.45);color:#3fe0ff;text-shadow:0 0 8px rgba(63,224,255,.8);pointer-events:none;font-family:"Chakra Petch",sans-serif}
-#guide svg{width:44px;height:44px;filter:drop-shadow(0 0 6px rgba(63,224,255,.9))}#guide b{display:block;font-size:24px;line-height:1}#guide small{font-size:12px;opacity:.85;color:#bff4ff}
+#guide{display:none;z-index:6;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);align-items:center;gap:10px;padding:6px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(8,22,34,.82),rgba(8,22,34,.62));border:1px solid rgba(63,224,255,.45);color:#3fe0ff;text-shadow:0 0 8px rgba(63,224,255,.8);pointer-events:none;font-family:"Chakra Petch",sans-serif}
+#guide svg{display:none;width:44px;height:44px;filter:drop-shadow(0 0 6px rgba(63,224,255,.9))}#guide b{display:block;font-size:24px;line-height:1}#guide small{font-size:12px;opacity:.85;color:#bff4ff}
 #guide.near{color:#ffb02e;border-color:rgba(255,176,46,.6);text-shadow:0 0 8px rgba(255,176,46,.8)}#guide.near svg{filter:drop-shadow(0 0 6px rgba(255,176,46,.9))}
 #guide #gBar{display:block;width:150px;height:5px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#guide #gFill{display:block;height:100%;width:0;background:currentColor;box-shadow:0 0 8px currentColor;border-radius:3px}
 #guide.brake{color:#ff3b4e;border-color:rgba(255,59,78,.8);text-shadow:0 0 10px rgba(255,59,78,.9);animation:gBlink .35s steps(2) infinite}#guide.brake svg{filter:drop-shadow(0 0 8px rgba(255,59,78,1))}
@@ -3108,7 +3108,7 @@ function spotAction(sp) { $('spotBtn').style.display = 'none'; NAV.on = false;
   startEvent(sp.e); }
 addEventListener('keydown', e => { if (e.code === 'KeyE' && $('spotBtn').style.display === 'block') $('spotBtn').click(); });
 function updateGuide(now) {
-  const S = R.active ? R : NAV, show = running && (R.active ? R.count <= 0 : NAV.on && !!NAV.route); $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = show; if (!show) { hideTurnMark(); R.hold = NAV.hold = null; return; }
+  const S = R.active ? R : NAV, show = running && (R.active ? R.count <= 0 : NAV.on && !!NAV.route); $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = false; /* keine Pfeile in der Bildmitte: Entfernung bleibt, Richtung zeigen die Pfeiltafeln */ if (!show) { hideTurnMark(); R.hold = NAV.hold = null; return; }
   const N = S.route, loop = S.laps > 1, n = N.length;
   if (S.ni == null) S.ni = 1;
   for (let t = 0; t < 3; t++) { const [x, z] = N[S.ni % n]; if (Math.hypot(player.x - x, player.z - z) < 15 && (loop || S.ni < n - 1)) S.ni++; else break; }
@@ -3158,7 +3158,7 @@ function updateGuide(now) {
   // 3D-Pfeil vor dem Auto: zeigt kurz vor der Kurve schon in die neue Richtung
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, gx = -Math.sin(ph), gz = -Math.cos(ph);
   const ax = px + gx * 17, az = pz + gz * 17, [tx, tz] = tb && dist < 45 ? tc : at(S.ni);
-  guideArrow.visible = !R.active && !(tb && dist < 30); // im Rennen keine schwebenden Pfeile vor dem Auto
+  guideArrow.visible = false;
   guideArrow.position.set(ax, 0.35 + Math.sin(now / 250) * 0.06, az); guideArrow.rotation.y = Math.atan2(-(tx - ax), -(tz - az));
   const pulse = 0.55 + 0.3 * (0.5 + 0.5 * Math.sin(now / 160)), ac = state ? col : [0.25, 1.4, 1.8]; guideArrow.userData.m.forEach((mm, k) => { mm.opacity = pulse * (1 - k * 0.25); mm.color.setRGB(...ac); });
 }
