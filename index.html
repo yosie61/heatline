@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;-webkit-text-size-adjust:100%;background:var(--ni
 #status{font-weight:700;font-size:16px;margin-top:4px;text-shadow:0 0 10px currentColor}
 #money{font-weight:700;font-size:26px;color:#7dffa8;text-shadow:0 2px 6px #000}
 #bounty{font-size:15px;color:var(--pink);min-height:20px}
-#map{margin-top:6px;width:110px;height:110px;border-radius:10px;background:rgba(10,4,24,.7);border:1px solid rgba(255,255,255,.2)}
+#map{display:block;margin:6px 0 0 auto;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(14,8,34,.72) 60%,rgba(10,4,24,.85));border:2px solid rgba(63,224,255,.55);box-shadow:0 0 12px rgba(63,224,255,.35),inset 0 0 14px rgba(0,0,0,.6)}
 .spd{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center}
 #kmh{font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1;text-shadow:0 0 18px rgba(63,224,255,.6)}
 .spd .bar{width:150px;margin:4px auto 0}
@@ -80,7 +80,7 @@ body.title .hud,body.title .btn,body.title #pause,body.title #camBtn,body.title 
 @media (orientation:portrait){#rotHint{display:block}}
 #rot{display:none;margin-top:10px;color:var(--pink);font-size:14px}
 @media (orientation:portrait) and (max-width:600px){#rot{display:block}}
-@media (max-height:420px){#map{width:80px;height:80px}#money{font-size:20px}}
+@media (max-height:420px){#map{width:100px;height:100px}#money{font-size:20px}}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 #pause{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:48px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(11,6,24,.55);color:#fff;font-size:22px;z-index:4;cursor:pointer}
 #race{display:none;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);background:rgba(11,6,24,.65);padding:5px 14px;border-radius:14px;font-size:15px;white-space:nowrap;pointer-events:none}
@@ -246,7 +246,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div class="tr">
     <div id="money">0 $</div>
     <div id="bounty"></div>
-    <canvas id="map" width="220" height="220"></canvas>
+    <canvas id="map" width="280" height="280"></canvas>
   </div>
   <div class="spd"><div id="kmh">0</div><div class="lbl">km/h · Nitro</div><div class="bar"><b id="nitro"></b></div></div>
 </div>
@@ -3984,7 +3984,7 @@ function hud() {
     else { st.textContent = 'VERFOLGUNG'; st.style.color = '#ff3fa4'; }
   } else { st.textContent = G.driftS > 1 ? 'Drift ' + Math.floor(G.driftS) : ''; st.style.color = '#ff3fa4'; }
   // Minikarte
-  const W = 220, s = W / 200; mapC.clearRect(0, 0, W, W); mapC.save(); mapC.translate(W / 2, W / 2); mapC.rotate(player.h); mapC.scale(s, s); mapC.translate(-player.x, -player.z);
+  const W = 280, s = W / 230; mapC.clearRect(0, 0, W, W); mapC.save(); mapC.translate(W / 2, W / 2); mapC.rotate(player.h); mapC.scale(s, s); mapC.translate(-player.x, -player.z);
   const nb = (x0, z0, x1, z1) => x1 > player.x - 160 && x0 < player.x + 160 && z1 > player.z - 160 && z0 < player.z + 160; // nur, was auf die Karte passt
   mapC.fillStyle = 'rgba(40,110,200,0.55)'; for (const q of waterQuads) if (nb(q[0], q[1], q[2], q[3])) mapC.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]);
   mapC.lineWidth = ROAD; mapC.lineCap = 'square';
