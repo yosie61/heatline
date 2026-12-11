@@ -1254,7 +1254,10 @@ function countryBlock(bi, bj) {
     forestG.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); open = false;
     for (let a = -1.5; a <= 1.5; a++) for (let b = -1.5; b <= 1.5; b++) if (rnd() < 0.85) cTree(cx + a * 7 + rr(-2, 2), cz + b * 7 + rr(-2, 2), rnd() < 0.65);
   } else if (k < 0.85) { meadow.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); farm(cx, cz); pasture(cx, cz, 2); open = false; } // Bauernhof
-  else { meadow.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); if (rndD() < 0.7) pasture(cx, cz, 4); for (let n = 0, m = 1 + Math.floor(rnd() * 4); n < m; n++) cTree(cx + rr(-11, 11), cz + rr(-11, 11), rnd() < 0.3); } // Wiese
+  else { meadow.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, uvG); if (rndD() < 0.7) pasture(cx, cz, 4);
+    const rs = [[0, -1, segH(bi, bj), hwH(bj)], [0, 1, segH(bi, bj + 1), hwH(bj + 1)], [-1, 0, segV(bi, bj), hwV(bi)], [1, 0, segV(bi + 1, bj), hwV(bi + 1)]].filter(q => q[2] === 'road' && !q[3]);
+    if (rs.length && rndD() < 0.4) { const q = rs[Math.floor(rndD() * rs.length)]; ramp(cx + q[0] * 7, cz + q[1] * 7, -q[0], -q[1], 9, 5, 2.4, false); } // Holzrampe auf der Wiese, Anfahrt von der Straße durchs Tor
+    else for (let n = 0, m = 1 + Math.floor(rnd() * 4); n < m; n++) cTree(cx + rr(-11, 11), cz + rr(-11, 11), rnd() < 0.3); } // Wiese
   if (!open) return;
   // Allee entlang der Landstraßen (an der Autobahn stehen Leitplanken)
   for (const [sx, sz, kind, hw] of [[0, -1, segH(bi, bj), hwH(bj)], [0, 1, segH(bi, bj + 1), hwH(bj + 1)], [-1, 0, segV(bi, bj), hwV(bi)], [1, 0, segV(bi + 1, bj), hwV(bi + 1)]])
@@ -1263,6 +1266,83 @@ function countryBlock(bi, bj) {
 
 // --- Blöcke
 const waterQuads = [], landQuads = [];
+// ---------------------------------------------------------------- Rampen und Baustellen
+// Rampe: (x, z) = Fuß, (dx, dz) = Richtung bergauf; die Fahrphysik fragt rampAt() nach der Bodenhöhe
+const RAMPS = [], rampW = new Merger(), rampD = new Merger();
+function quadF(M, q, n, uv, col = W1) { // Viereck mit richtiger Vorderseite (zeigt in Richtung n)
+  const a = new THREE.Vector3().subVectors(q[1], q[0]), b = new THREE.Vector3().subVectors(q[2], q[0]);
+  if (a.cross(b).dot(n) < 0) { q = [q[0], q[3], q[2], q[1]]; uv = [uv[0], uv[3], uv[2], uv[1]]; }
+  M.quad(q, n, uv, col);
+}
+function ramp(x, z, dx, dz, L, W, H, dirt) {
+  RAMPS.push({ x, z, dx, dz, L, W, H, r: Math.hypot(L, W / 2) + 0.5 });
+  const px = -dz, pz = dx, M = dirt ? rampD : rampW, P = (t, s, y) => new THREE.Vector3(x + dx * t + px * s, y, z + dz * t + pz * s);
+  const a0 = P(0, -W / 2, 0.03), a1 = P(0, W / 2, 0.03), b0 = P(L, -W / 2, H), b1 = P(L, W / 2, H), c0 = P(L, -W / 2, 0), c1 = P(L, W / 2, 0), sl = Math.hypot(L, H);
+  quadF(M, [a0, a1, b1, b0], new THREE.Vector3(-dx * H / sl, L / sl, -dz * H / sl), [[0, 0], [W / 2, 0], [W / 2, sl / 2], [0, sl / 2]]); // Fahrfläche
+  quadF(M, [c0, c1, b1, b0], new THREE.Vector3(dx, 0, dz), [[0, 0], [W / 2, 0], [W / 2, H / 2], [0, H / 2]]); // Rückseite
+  for (const sd of [-1, 1]) { const e0 = sd < 0 ? a0 : a1, e1 = sd < 0 ? c0 : c1, e2 = sd < 0 ? b0 : b1;
+    quadF(M, [e0, e1, e2, e2], new THREE.Vector3(px * sd, 0, pz * sd), [[0, 0], [L / 2, 0], [L / 2, H / 2], [L / 2, H / 2]]); }
+  if (!dirt) { // gelb-schwarze Kante an der Absprungkante
+    for (let k = 0; k < Math.round(W / 0.5); k++) { const s = -W / 2 + 0.25 + k * 0.5, p = P(L - 0.08, s, H + 0.02);
+      plain.box(Math.abs(px) * 0.5 + Math.abs(dx) * 0.16 + 0.001, 0.05, Math.abs(pz) * 0.5 + Math.abs(dz) * 0.16 + 0.001, p.x, p.y, p.z, lin(k % 2 ? 0x111111 : 0xf2c200)); } }
+}
+function rampAt(x, z) {
+  let h = 0;
+  for (const r of RAMPS) { const rx = x - r.x, rz = z - r.z; if (rx * rx + rz * rz > r.r * r.r) continue;
+    const t = rx * r.dx + rz * r.dz, s = -rx * r.dz + rz * r.dx; if (t < 0 || t > r.L || Math.abs(s) > r.W / 2) continue; h = Math.max(h, r.H * t / r.L); }
+  return h;
+}
+// Bauzaun (Rahmen und Betonfüße; Drahtgitter als eigenes Objekt), Gerüstfeld, Leitbake, Sandhaufen, Turmdrehkran
+defProp('bzaun', [[G_BOX, [-1.72, 1.0, 0], [0.05, 2.0, 0.05], 0, 0xb8bcc0], [G_BOX, [1.72, 1.0, 0], [0.05, 2.0, 0.05], 0, 0xb8bcc0], [G_BOX, [0, 1.98, 0], [3.45, 0.05, 0.05], 0, 0xb8bcc0], [G_BOX, [0, 0.06, 0], [3.45, 0.05, 0.05], 0, 0xb8bcc0],
+  [G_BOX, [-1.72, 0.08, 0], [0.25, 0.16, 0.65], 0, 0x9a9590], [G_BOX, [1.72, 0.08, 0], [0.25, 0.16, 0.65], 0, 0x9a9590]], { range: 140, cast: false });
+defProp('bzaunNet', [[G_BOX, [0, 1.02, 0], [3.4, 1.9, 0.01], 0, 0xd0d4d8]], { range: 140, map: chainTex, alpha: true, rough: 0.5, metal: 0.4, cast: false });
+PROP_LO.bzaun = 'bzaunNet';
+{ const g = 0x9aa0a6, wd = 0xa07a4c, P = [];
+  for (const sx of [-1.25, 1.25]) for (const sz of [-0.4, 0.4]) P.push([G_CYL6, [sx, 1, sz], [0.03, 2, 0.03], 0, g]);
+  for (const sz of [-0.4, 0.4]) { P.push([G_CYL6, [0, 1.95, sz], [0.03, 2.5, 0.03], [0, 0, Math.PI / 2], g]); P.push([G_CYL6, [0, 1.0, sz], [0.03, 2.5, 0.03], [0, 0, Math.PI / 2], g]); }
+  P.push([G_CYL6, [0, 1.0, 0.42], [0.025, 3.2, 0.025], [0, 0, Math.atan2(2.5, 2)], g]); // Diagonale
+  P.push([G_BOX, [0, 0.03, 0], [2.5, 0.05, 0.75], 0, wd], [G_BOX, [0, 0.12, 0.4], [2.5, 0.15, 0.02], 0, 0xd8d0c0]); // Bohlen und Bordbrett
+  defProp('scaff', P, { range: 170, rough: 0.6, metal: 0.4 }); }
+defProp('bake', [[G_BOX, [0, 0.5, 0], [0.25, 1.0, 0.06], 0, 0xf0f0f0], ...[0, 1, 2].map(k => [G_BOX, [0, 0.18 + k * 0.32, 0], [0.26, 0.12, 0.07], [0, 0, 0.6], 0xd01818]), [G_BOX, [0, 0.03, 0], [0.4, 0.06, 0.5], 0, 0x222222]], { range: 110, cast: false });
+defProp('pile', [[G_CONE, [0, 0.9, 0], [2.4, 1.8, 2.4], 0, 0xc8a878]], { range: 180, map: natTex(NAT.soil_d, 2, 1), rough: 1 });
+{ const y = 0xf2b705, P = [];
+  P.push([G_BOX, [0, 0.4, 0], [3.4, 0.8, 3.4], 0, 0x8a8884]); // Fundament
+  for (const sx of [-0.8, 0.8]) for (const sz of [-0.8, 0.8]) P.push([G_BOX, [sx, 20, sz], [0.16, 40, 0.16], 0, y]);
+  for (let h = 1; h < 40; h += 2) { P.push([G_BOX, [0, h, 0.8], [1.6, 0.1, 0.1], [0, 0, h % 4 < 2 ? 0.9 : -0.9], y]); P.push([G_BOX, [0.8, h, 0], [0.1, 0.1, 1.6], [h % 4 < 2 ? 0.9 : -0.9, 0, 0], y]);
+    P.push([G_BOX, [0, h, -0.8], [1.6, 0.1, 0.1], [0, 0, h % 4 < 2 ? -0.9 : 0.9], y]); P.push([G_BOX, [-0.8, h, 0], [0.1, 0.1, 1.6], [h % 4 < 2 ? -0.9 : 0.9, 0, 0], y]); }
+  P.push([G_BOX, [0, 41, 0], [2.2, 2.2, 2.4], 0, 0xe8e8e8], [G_BOX, [0, 41.4, -1.4], [1.6, 1.4, 0.4], 0, 0x2a3440]); // Kabine
+  P.push([G_BOX, [0, 42.6, -18], [1.2, 1.2, 36], 0, y], [G_BOX, [0, 42.6, 6], [1.2, 1.0, 12], 0, y], [G_BOX, [0, 41.6, 11], [2.4, 2.4, 2.4], 0, 0x6a6a6a]); // Ausleger, Gegenausleger, Ballast
+  P.push([G_BOX, [0, 45, 0], [0.5, 5, 0.5], 0, y], [G_BOX, [0, 44.2, -12], [0.06, 0.06, 24.5], [0.2, 0, 0], 0x333333], [G_BOX, [0, 44.2, 5], [0.06, 0.06, 10.4], [-0.45, 0, 0], 0x333333]);
+  for (let k = 0; k < 10; k++) P.push([G_BOX, [0, 37.5 - k * 2, -26], [0.04, 2, 0.04], 0, 0x222222]); P.push([G_BOX, [0, 18, -26], [0.6, 0.5, 0.6], 0, 0xd01818]);
+  defProp('tcrane', P, { range: 9999, metal: 0.3, rough: 0.55 }); }
+const NOPARK = []; // vor Toren und Rampen keine geparkten Autos
+let seedB = 777; const rndB = () => (seedB = (seedB * 16807) % 2147483647) / 2147483647;
+// Baustelle: Rohbau mit Gerüst, Turmkran, Bauzaun mit zwei Toren und einer Erdrampe dazwischen (durchs Tor rein, springen, hinten wieder raus)
+function site(cx, cz) {
+  const s = rndB() < 0.5 ? 1 : -1, lane = cx + 6, e = BLOCK / 2 - 0.5;
+  plain.box(BLOCK - 1, 0.1, BLOCK - 1, cx, 0.21, cz, lin(0x6a5c4a));
+  for (const sz of [-1, 1]) for (let t = -13.25; t <= 13.3; t += 3.5) { const x = cx + t; if (x > lane - 4 && x < lane + 4) continue; // Tore auf der Rampenspur
+    addProp('bzaun', x, 0.2, cz + sz * e, 0); solid(3.5, 0.4, x, cz + sz * e); }
+  for (const sx of [-1, 1]) for (let t = -13.25; t <= 13.3; t += 3.5) { addProp('bzaun', cx + sx * e, 0.2, cz + t, Math.PI / 2); solid(0.4, 3.5, cx + sx * e, cz + t); }
+  for (const sz of [-1, 1]) for (const ox of [-4.2, 4.2]) addProp('bake', lane + ox, 0.2, cz + sz * (e + 0.6), 0);
+  ramp(lane, cz + s * 13.5, 0, -s, 9, 6, 2.2, true); // Erdrampe
+  NOPARK.push([lane - 5, lane + 5, cz - e - 9, cz - e + 1], [lane - 5, lane + 5, cz + e - 1, cz + e + 9]);
+  // Rohbau: Stützen und Decken, oberstes Geschoss erst halb
+  const bx = cx - 7.5, bw = 12, bd = 20, con = lin(0xa8a6a0);
+  for (let f = 0; f < 4; f++) { const y0 = 0.2 + f * 3.3;
+    for (let ix = 0; ix <= 3; ix++) for (let iz = 0; iz <= 5; iz++) if (f < 3 || iz < 3) plain.box(0.45, 3.0, 0.45, bx - bw / 2 + 0.3 + ix * (bw - 0.6) / 3, y0 + 1.5, cz - bd / 2 + 0.3 + iz * (bd - 0.6) / 5, con);
+    if (f < 3) plain.box(bw + 0.4, 0.3, bd + 0.4, bx, y0 + 3.15, cz, con); }
+  plain.box(bw - 1, 0.25, bd - 1, bx, 0.33, cz, lin(0x8e8c86)); solid(bw + 0.6, bd + 0.6, bx, cz);
+  plain.box(0.25, 3.0, bd * 0.6, bx - bw / 2 + 0.15, 1.7, cz - bd * 0.2, lin(0x9a8f84)); // erste Wand (Kalksandstein)
+  for (let lv = 0; lv < 4; lv++) for (let k = 0; k < 8; k++) addProp('scaff', bx + bw / 2 + 0.75, 0.2 + lv * 2, cz - bd / 2 + 1.25 + k * 2.5, Math.PI / 2); // Gerüst zur Rampenspur
+  for (let lv = 0; lv < 4; lv++) for (let k = 0; k < 5; k++) addProp('scaff', bx - bw / 2 + 1.25 + k * 2.5 - 0.25, 0.2 + lv * 2, cz - s * (bd / 2 + 0.75), 0);
+  solid(1.2, bd, bx + bw / 2 + 0.75, cz); solid(bw, 1.2, bx, cz - s * (bd / 2 + 0.75));
+  addProp('tcrane', bx - 3, 0.2, cz + s * 12.3, rndB() * 6.28); solid(3.4, 3.4, bx - 3, cz + s * 12.3);
+  addGlow(0.4, 0.4, 0.4, bx - 3, 44, cz + s * 12.3, 3, 0.1, 0.1, 2.5);
+  addProp('cont', cx + 12.6, 0.2, cz - s * 3, Math.PI / 2, 1, lin(0xd8d8d0)); solid(2.6, 6.2, cx + 12.6, cz - s * 3); // Baucontainer
+  addProp('pile', cx + 12.2, 0.2, cz + s * 6, rndB() * 6); solid(2.6, 2.6, cx + 12.2, cz + s * 6, true);
+  addProp('pallets', cx + 12.3, 0.2, cz - s * 9, rndB() * 3);
+}
 function cityBlock(bi, bj) {
   const cx = (bi + 0.5) * CELL, cz = (bj + 0.5) * CELL, d = district(bi, bj);
   if (d === 'water') {
@@ -1294,6 +1374,7 @@ function cityBlock(bi, bj) {
   walks.box(BLOCK, 0.18, BLOCK, cx, 0.09, cz, walk, (face, u, v) => [(cx - BLOCK / 2 + u * BLOCK) / 2, (cz - BLOCK / 2 + v * BLOCK) / 2]);
   plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz + BLOCK / 2, curb); plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz - BLOCK / 2, curb);
   plain.box(0.3, 0.2, BLOCK + 0.3, cx + BLOCK / 2, 0.1, cz, curb); plain.box(0.3, 0.2, BLOCK + 0.3, cx - BLOCK / 2, 0.1, cz, curb);
+  if ((d === 'down' || d === 'east') && rndB() < 0.035) { site(cx, cz); return; } // Baustelle
   if (d === 'down') {
     const f = Math.max(0, 1 - Math.hypot(cx - 6 * CELL, cz - 6 * CELL) / (12 * CELL * 0.62)), hm = 0.55 + 1.25 * f * f;
     if (rnd() < 0.05 + 0.14 * (1 - f)) park(cx, cz);
@@ -1309,7 +1390,9 @@ function cityBlock(bi, bj) {
     if (bj === RIVER_J + 1 && bi % 3 === 1) { crane(cx, cz + 2); containers(cx, cz + 6, false); }
     else if (rnd() < 0.45) warehouse(cx, cz);
     else if (rnd() < 0.8) containers(cx, cz);
-    else { plain.box(BLOCK - 2, 0.1, BLOCK - 2, cx, 0.2, cz, lin(0x26252b)); trees(cx, cz, 3, 12); }
+    else { plain.box(BLOCK - 2, 0.1, BLOCK - 2, cx, 0.2, cz, lin(0x26252b));
+      if (rndB() < 0.6) { const a = Math.floor(rndB() * 4), dx = [1, -1, 0, 0][a], dz = [0, 0, 1, -1][a]; ramp(cx - dx * 10, cz - dz * 10, dx, dz, 8, 4.5, 1.8, false); const ax = cx - dx * 17, az = cz - dz * 17; NOPARK.push([ax - 6, ax + 6, az - 6, az + 6]); } // Stahlrampe auf dem Hafengelände
+      else trees(cx, cz, 3, 12); }
   }
 }
 for (let bi = 0; bi < NX; bi++) for (let bj = 0; bj < NZ; bj++) cityBlock(bi, bj);
@@ -1376,6 +1459,7 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
       const bx = alongX ? Math.floor((x0 + t) / CELL) : Math.floor((x0 + sd * 8) / CELL), bz = alongX ? Math.floor((z0 + sd * 8) / CELL) : Math.floor((z0 + t) / CELL), dd = district(bx, bz);
       if (dd === 'water' || dd === 'out' || rnd() > (dd === 'harbor' ? 0.12 : 0.3)) continue;
       const px = alongX ? x0 + t : x0 + sd * 4.4, pz = alongX ? z0 + sd * 4.4 : z0 + t, ry = (alongX ? Math.PI / 2 : 0) + (sd > 0 ? Math.PI : 0);
+      if (NOPARK.some(r => px > r[0] && px < r[1] && pz > r[2] && pz < r[3])) continue;
       const type = dd === 'harbor' ? 'van' : rnd() < 0.55 ? 'sedan' : rnd() < 0.7 ? 'hatch' : 'van';
       addProp(type, px, 0, pz, ry, 1, pick([0xb8bcc4, 0x1d1d22, 0xf2f2f2, 0x7a1d1d, 0x1d3f7a, 0x5c6b4a, 0xc9a227, 0x6a6a72]));
       solid(alongX ? 5.2 : 2.2, alongX ? 2.2 : 5.2, px, pz, true); const sl = solids[solids.length - 1];
@@ -1506,6 +1590,8 @@ function fieldPhotoMat(d, n, rep, key, color, nScale) {
   return mat;
 }
 const fieldMats = [fieldPhotoMat(NAT.soil_d, NAT.soil_n, 8, 's', 0xffffff, 1.2), fieldPhotoMat(NAT.straw_d, NAT.straw_n, 8, 'w', 0xf2c060, 1), fieldPhotoMat(NAT.grass_d, NAT.grass_n, 10, 'g', 0xb4c098, 1)];
+const rampWMat = new THREE.MeshStandardMaterial({ color: 0xa88a64, map: natTex(NAT.plank_d, 1, 1), normalMap: natTex(NAT.plank_n, 1, 1, false), roughness: 0.85 }), rampDMat = new THREE.MeshStandardMaterial({ color: 0xd8c8b0, map: natTex(NAT.soil_d, 0.5, 0.5), normalMap: natTex(NAT.soil_n, 0.5, 0.5, false), roughness: 1 });
+const rampWMesh = addStatic(rampW.mesh(rampWMat)), rampDMesh = addStatic(rampD.mesh(rampDMat));
 const meadowMesh = addStatic(meadow.mesh(meadowMat)), fieldMesh = addStatic(new THREE.Group().add(...fields.map((f, k) => f.mesh(fieldMats[k])))), forestMesh = addStatic(forestG.mesh(forestMat));
 addStatic(hwSigns.mesh(new THREE.MeshStandardMaterial({ map: hwSignTex, emissiveMap: hwSignTex, emissive: 0x606060, roughness: 0.5 })));
 for (const [x, z, type, sc, r] of treeList) { const c = new THREE.Color(0.85 + r * 0.3, 0.9 + r * 0.25, 0.8 + (1 - r) * 0.2); addProp(type ? 'pine' : 'oak', x, 0, z, r * 6.28, sc * (type ? 1.0 : 1.1), type ? null : null); addProp(type ? 'pineLeaf' : 'oakLeaf', x, 0, z, r * 6.28, sc * (type ? 1.0 : 1.1), c); }
@@ -1873,7 +1959,7 @@ function carMesh(color, police, rival = false, kind = 'coupe') {
   const lipM = add(CAR.lip, paint); lipM.name = 'lip'; lipM.visible = !police && kind === 'muscle';
   add(CAR.tire, tireMat, g); add(CAR.hub, hubMat, g); add(CAR.rim, police ? hubMat : rm, g); add(CAR.disc, discMat, g); add(CAR.caliper, police ? darkMat : caliperMat, g);
   }
-  const shadow = add(SHADOW, shadowMat, g); shadow.position.y = 0.03; shadow.renderOrder = 2; shadow.userData.noMirror = true;
+  const shadow = add(SHADOW, shadowMat, g); shadow.position.y = 0.03; shadow.renderOrder = 2; shadow.userData.noMirror = true; r.shadowM = shadow;
   if (police) {
     r.pool = new THREE.Mesh(new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2), poolMat.clone()); r.pool.position.y = 0.05; r.pool.material.color.set(0); r.pool.renderOrder = 2; r.pool.userData.noMirror = true; g.add(r.pool);
   } else {
@@ -1908,7 +1994,22 @@ function makeCar(color, police, rival = false, kind = 'coupe') {
 
 const fwd = c => [-Math.sin(c.h), -Math.cos(c.h)];
 
+// Sprung: in der Luft keine Lenkung und kein Gas, Schwerkraft zieht nach unten, Nase folgt der Flugbahn
+function land(c, imp, gh) {
+  c.air = false; c.y = gh; c.vy = 0; c.speed *= imp > 12 ? 0.85 : 0.96; c.bounce = Math.min(0.16, imp * 0.012);
+  if (c === player) { G.shake = Math.min(0.6, 0.12 + imp * 0.04); sfx.thud(Math.min(10, imp)); const [fx, fz] = fwd(c);
+    for (let i = 0; i < 10; i++) emit('smoke', c.x + (Math.random() - 0.5) * 2.4, 0.3, c.z + (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 4 + fx * 3, 0.7, (Math.random() - 0.5) * 4 + fz * 3);
+    if (imp > 9) sparks(c.x - fx * 1.5, c.z - fz * 1.5, Math.min(24, imp | 0)); }
+}
 function drive(c, dt) {
+  if (c.air) {
+    const [ax, az] = fwd(c); c.vy -= 22 * dt; c.y += c.vy * dt;
+    c.x += (ax * c.speed + c.lx) * dt; c.z += (az * c.speed + c.lz) * dt; c.speed *= Math.exp(-0.05 * dt);
+    c.tilt += (Math.max(-0.6, Math.min(0.6, Math.atan2(c.vy, Math.max(10, Math.abs(c.speed))))) - c.tilt) * (1 - Math.exp(-2.5 * dt));
+    c.boost = false; c.drift = false;
+    const gh = RAMPS.length ? rampAt(c.x, c.z) : 0; if (c.y <= gh) land(c, -c.vy, gh);
+    if (c.y < 3) collide(c, ax, az); return;
+  }
   let [fx, fz] = fwd(c);
   c.boost = c.nos && c.nitro > 0 && c.thr > 0;
   c.nitro = c.boost ? Math.max(0, c.nitro - dt * 0.3 / (c.nosK || 1)) : Math.min(1, c.nitro + dt * 0.04 * (c.nosK || 1));
@@ -1930,6 +2031,11 @@ function drive(c, dt) {
   c.speed = vx * fx + vz * fz; c.lx = vx - fx * c.speed; c.lz = vz - fz * c.speed;
   const k = 1 - Math.exp(-(c.drift ? 1.6 : 9 * (c.grip || 1)) * dt); c.lx -= c.lx * k; c.lz -= c.lz * k;
   c.x += (fx * c.speed + c.lx) * dt; c.z += (fz * c.speed + c.lz) * dt;
+  { const gh = RAMPS.length ? rampAt(c.x, c.z) : 0, cy = c.y || 0; // Rampe: hochfahren, an der Kante abheben
+    if (gh - cy > 0.7) { c.x -= (fx * c.speed + c.lx) * dt; c.z -= (fz * c.speed + c.lz) * dt; if (c === player && Math.abs(c.speed) > 4) { G.shake = 0.2; sfx.thud(4); } c.speed *= -0.25; c.lx = c.lz = 0; }
+    else if (gh < cy - 0.15) { c.air = true; c.vy = Math.max(c.vy || 0, 0); }
+    else { c.vy = (gh - cy) / dt; c.y = gh; }
+    c.tilt = (c.tilt || 0) + ((gh > 0.02 ? Math.atan2(c.vy, Math.max(4, Math.abs(c.speed))) : 0) - (c.tilt || 0)) * (1 - Math.exp(-12 * dt)); }
   collide(c, fx, fz);
   c.lean += ((c.steer * 0.07 * (c.stab || 1) * sf * dir * (c.drift ? 1.6 : 1)) - c.lean) * (1 - Math.exp(-8 * dt));
 }
@@ -1953,7 +2059,7 @@ function near(x0, z0, x1, z1) {
 function collide(c, fx, fz) {
   const R = 1.4;
   for (const s of near(c.x - R, c.z - R, c.x + R, c.z + R)) {
-    if (s.broken) continue;
+    if (s.broken || (s.small && (c.y || 0) > 1.2)) continue;
     if (c.x < s.x0 - R || c.x > s.x1 + R || c.z < s.z0 - R || c.z > s.z1 + R) continue;
     const qx = Math.max(s.x0, Math.min(c.x, s.x1)), qz = Math.max(s.z0, Math.min(c.z, s.z1));
     let dx = c.x - qx, dz = c.z - qz, d = Math.hypot(dx, dz);
@@ -3357,7 +3463,9 @@ scene.add(copLightR, copLightB);
 const movers = () => R.active && R.rival ? [player, ...police, R.rival] : [player, ...police];
 function syncMesh(c) {
   const rx = c.rx ?? c.x, rz = c.rz ?? c.z, rh = c.rh ?? c.h;
-  c.g.position.set(rx, 0, rz); c.g.rotation.set(0, rh, 0); c.body.rotation.set(c.pitch, 0, c.lean);
+  c.bounce = (c.bounce || 0) * 0.9;
+  c.g.position.set(rx, c.y || 0, rz); c.g.rotation.set(0, rh, 0); c.body.rotation.set(c.pitch + (c.tilt || 0) - (c.bounce || 0) * Math.sin(G.t * 30), 0, c.lean);
+  if (c.shadowM) c.shadowM.position.y = 0.03 + (c.y ? (RAMPS.length ? rampAt(rx, rz) : 0) - c.y : 0);
   c.mg.position.copy(c.g.position); c.mg.rotation.copy(c.g.rotation); if (c.mg.children[0]) { c.mg.children[0].rotation.copy(c.body.rotation); c.mg.children[0].position.y = c.body.position.y; }
   c.mg.visible = mirror.visible;
   if (c.police) {
@@ -3380,11 +3488,11 @@ const camPos = new THREE.Vector3(), look = new THREE.Vector3();
 function updateCamera(dt) {
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
   const dist = 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
-  camPos.set(px - fx * dist - player.lx * 0.25, 1.85 + sf * 0.3, pz - fz * dist - player.lz * 0.25);
+  const py = player.y || 0; camPos.set(px - fx * dist - player.lx * 0.25, 1.85 + sf * 0.3 + py * 0.85, pz - fz * dist - player.lz * 0.25);
   camera.position.lerp(camPos, 1 - Math.exp(-dt * 8));
   G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.05 : 0);
   if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake, 0));
-  camera.lookAt(look.set(px + fx * 12, 1.35, pz + fz * 12));
+  camera.lookAt(look.set(px + fx * 12, 1.35 + py * 0.9, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
   const fov = 64 + sf * 15 + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
 }
@@ -3521,7 +3629,7 @@ function setMode(day) {
 }
 // Schatten: Gebäude, Bäume und Autos werfen, Boden und Gehwege empfangen
 for (const m of staticMeshes) if (m.material && (FACADE_MATS.includes(m.material) || m === plainMesh)) eachMesh(m, t => t.castShadow = true);
-for (const o of [plainMesh, walkMesh, marksMesh, meadowMesh, fieldMesh, forestMesh]) eachMesh(o, t => t.receiveShadow = true);
+for (const o of [plainMesh, walkMesh, marksMesh, meadowMesh, fieldMesh, forestMesh, rampWMesh, rampDMesh]) eachMesh(o, t => t.receiveShadow = true);
 function shadowCar(c) { c.g.traverse(o => { if (o.isMesh && !o.userData.noMirror) o.castShadow = true; }); }
 shadowCar(player);
 for (const b of document.querySelectorAll('.md')) b.addEventListener('click', () => { document.querySelectorAll('.md').forEach(x => x.classList.toggle('sel', x === b)); setMode(b.dataset.m === 'day'); });
