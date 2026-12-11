@@ -2221,18 +2221,18 @@ function copGeo() {
   return COP_GEO;
 }
 // Modell-Autos (aus Meshy erzeugt, als eigene Dateien nachgeladen): Langstreckenrenner „lm“
-const GLB_CARS = { proto_lm: { file: 'cars/lm', light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
-  proto_sc: { file: 'cars/sc', light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] }  },
-  proto_wg: { file: 'cars/wg', light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } },
-  proto_sp: { file: 'cars/sp', light: { head: [-2.0, 0.5, 0.72, 0.5, 1.0], tail: [2.02, 0.6, 0.85, 0.3] }  },
-  proto_pk: { file: 'cars/pk', light: { head: [-2.45, 0.8, 1.1, 0.5, 1.05], tail: [2.45, 0.75, 1.2, 0.5] } },
-  proto_sd: { file: 'cars/sd', light: { head: [-2.2, 0.55, 0.8, 0.5, 1.0], tail: [2.2, 0.7, 0.95, 0.3] } },
-  proto_su: { file: 'cars/su', light: { head: [-2.20, 0.75, 1.05, 0.5, 1.05], tail: [2.20, 0.85, 1.15, 0.3] } },
-  proto_rd: { file: 'cars/rd', light: { head: [-1.85, 0.55, 0.8, 0.5, 1.05], tail: [1.85, 0.65, 0.9, 0.3] } },
-  proto_hb: { file: 'cars/hb', light: { head: [-1.80, 0.6, 0.9, 0.5, 1.05], tail: [1.80, 0.75, 1.05, 0.3] } },
-  proto_cp: { file: 'cars/cp', light: { head: [-2.00, 0.55, 0.8, 0.5, 1.05], tail: [2.00, 0.65, 0.95, 0.3] } },
-  proto_rs: { file: 'cars/rs', light: { head: [-2.05, 0.6, 0.85, 0.5, 1.05], tail: [2.05, 0.7, 1.0, 0.3] } } };
-const GLB_DATA = {};
+const GLB_CARS = { proto_lm: { file: 'cars/lm', pl: 0, light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
+  proto_sc: { file: 'cars/sc', pl: 0.49, light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] }  },
+  proto_wg: { file: 'cars/wg', pl: 0.53, light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } },
+  proto_sp: { file: 'cars/sp', pl: 0.37, light: { head: [-2.0, 0.5, 0.72, 0.5, 1.0], tail: [2.02, 0.6, 0.85, 0.3] }  },
+  proto_pk: { file: 'cars/pk', pl: 0.31, light: { head: [-2.45, 0.8, 1.1, 0.5, 1.05], tail: [2.45, 0.75, 1.2, 0.5] } },
+  proto_sd: { file: 'cars/sd', pl: 0.51, light: { head: [-2.2, 0.55, 0.8, 0.5, 1.0], tail: [2.2, 0.7, 0.95, 0.3] } },
+  proto_su: { file: 'cars/su', pl: 0.51, light: { head: [-2.20, 0.75, 1.05, 0.5, 1.05], tail: [2.20, 0.85, 1.15, 0.3] } },
+  proto_rd: { file: 'cars/rd', pl: 0.35, light: { head: [-1.85, 0.55, 0.8, 0.5, 1.05], tail: [1.85, 0.65, 0.9, 0.3] } },
+  proto_hb: { file: 'cars/hb', pl: 0.35, light: { head: [-1.80, 0.6, 0.9, 0.5, 1.05], tail: [1.80, 0.75, 1.05, 0.3] } },
+  proto_cp: { file: 'cars/cp', pl: 0.29, light: { head: [-2.00, 0.55, 0.8, 0.5, 1.05], tail: [2.00, 0.65, 0.95, 0.3] } },
+  proto_rs: { file: 'cars/rs', pl: 0.35, light: { head: [-2.05, 0.6, 0.85, 0.5, 1.05], tail: [2.05, 0.7, 1.0, 0.3] } } };
+const GLB_DATA = {}, GLB_ORIG = 0x3a3c42; // GLB_ORIG: Lackfarbe „Original“ (Textur unverändert)
 function loadGlbCar(kind) {
   const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
   if (D.p) return D.p;
@@ -2247,18 +2247,34 @@ function loadGlbCar(kind) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const L = new THREE.TextureLoader(), T = (u, srgb) => { const t = L.load(u); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
     const lt = GLB_CARS[kind].light;
-    const m = new THREE.MeshPhysicalMaterial({ map: T(f + '_c.jpg', true), roughnessMap: T(f + '_m.jpg'), metalnessMap: T(f + '_m.jpg'), normalMap: T(f + '_n.jpg'), roughness: 0.85, metalness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 1.0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.5, -0.5) });
+    // Achsen und Radgröße aus dem Modell: dort bleiben Felgen und Reifen beim Umlackieren unberührt
+    let zf = 0, nf = 0, zr = 0, nr = 0; for (let i = 0; i < nv; i++) { const y = P[i * 3 + 1], x = Math.abs(P[i * 3]), z = P[i * 3 + 2]; if (y < 0.12 && x > bb[3] * 0.5) { if (z < 0) { zf += z; nf++; } else { zr += z; nr++; } } }
+    const wh = new THREE.Vector3(nf ? zf / nf : -1.4, nr ? zr / nr : 1.4, 0.37), cfg = GLB_CARS[kind];
+    const tx = { map: T(f + '_c.jpg', true), mr: T(f + '_m.jpg'), nm: T(f + '_n.jpg') };
+    D.mk = () => {
+    const m = new THREE.MeshPhysicalMaterial({ map: tx.map, roughnessMap: tx.mr, metalnessMap: tx.mr, normalMap: tx.nm, roughness: 0.85, metalness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 1.0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.5, -0.5) });
     m.customProgramCacheKey = () => 'glb_' + kind;
+    const u = m.userData.u = { uPaint: { value: new THREE.Color(1, 1, 1) }, uPaintOn: { value: 0 }, uTint: { value: 1 }, uPL: { value: cfg.pl || 1 }, uWh: { value: wh }, uHW: { value: bb[3] }, uBelt: { value: bb[4] * 0.55 } };
     m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      // Lackfarbe und Scheibentönung: graue Lackflächen der Textur umfärben (Schattierung bleibt), dunkle Scheiben oberhalb der Gürtellinie abdunkeln oder aufhellen
+      sh.fragmentShader = 'uniform vec3 uPaint; uniform float uPaintOn, uTint, uPL, uHW, uBelt; uniform vec3 uWh;\nvarying vec3 vLP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 sc = sqrt(max(diffuseColor.rgb, 0.0)); float mx = max(sc.r, max(sc.g, sc.b)), sat = (mx - min(sc.r, min(sc.g, sc.b))) / max(mx, 0.001), ax = abs(vLP.x);
+          float wd = min(length(vec2(vLP.y - uWh.z, vLP.z - uWh.x)), length(vec2(vLP.y - uWh.z, vLP.z - uWh.y))), inW = (ax > uHW - 0.45 && wd < uWh.z + 0.07) ? 1.0 : 0.0;
+          float pm = (1.0 - smoothstep(0.08, 0.16, sat)) * (1.0 - smoothstep(0.1, 0.2, abs(mx - uPL))) * (1.0 - inW) * uPaintOn;
+          sc = mix(sc, uPaint * (mx / uPL), pm);
+          float gm = (1.0 - smoothstep(0.1, 0.2, sat)) * (1.0 - smoothstep(0.17, 0.28, mx)) * step(uBelt, vLP.y) * (1.0 - inW) * (1.0 - pm);
+          sc *= mix(1.0, uTint, gm); diffuseColor.rgb = sc * sc; }`);
       sh.vertexShader = 'varying vec3 vLP; varying vec3 vLN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLP = position; vLN = normal;');
       if (!lt) return; const hd = lt.head, tl = lt.tail;
-      sh.fragmentShader = 'varying vec3 vLP; varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.fragmentShader = 'varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float ax = abs(vLP.x), y = vLP.y, z = vLP.z; vec3 dc = diffuseColor.rgb; float dmx = max(dc.r, max(dc.g, dc.b)), dmn = min(dc.r, min(dc.g, dc.b));
         float mRed = smoothstep(0.012, 0.06, dc.r - 1.5 * max(dc.g, dc.b)) * (1.0 - smoothstep(0.1, 0.18, max(dc.g, dc.b) / max(dc.r, 0.001))), mWht = smoothstep(0.25, 0.55, dmx) * (1.0 - smoothstep(0.35, 0.6, (dmx - dmn) / max(dmx, 0.001)));
         if (z < ${(hd[0] + 0.35).toFixed(3)} && y > ${(hd[1] - 0.15).toFixed(3)} && y < ${(hd[2] + 0.15).toFixed(3)} && ax > 0.2 && vLN.z < 0.3) totalEmissiveRadiance += vec3(3.0, 3.0, 3.3) * mWht;
         if (z > ${(tl[0] - 0.35).toFixed(3)} && y > ${(tl[1] - 0.15).toFixed(3)} && y < ${(tl[2] + 0.15).toFixed(3)} && ax > 0.15 && vLN.z > -0.3) totalEmissiveRadiance += vec3(4.0, 0.08, 0.12) * mRed;`);
     };
-    D.geo = geo; D.mat = m; D.ready = true;
+    return m; };
+    D.geo = geo; D.mat = D.mk(); D.ready = true;
     // Autos, die noch mit dem Platzhalter fahren, jetzt umbauen
     for (const c of [player, ...police]) if (c && c.kind === kind && c.glbWait) { swapMesh(c, kind); if (c === player) { const e = entryFor(SAVE.sel); if (e) applyLook(c, e.look); } }
   }).catch(e => { D.err = e; });
@@ -2268,8 +2284,8 @@ function buildGlbCar(kind, body, g, r, add) {
   const D = GLB_DATA[kind];
   if (!D || !D.ready) { loadGlbCar(kind); r.glbWait = true; // Platzhalter: dunkle Silhouette, bis das Modell geladen ist
     const m = new THREE.MeshStandardMaterial({ color: lin(0x2a2c32), roughness: 0.5, metalness: 0.4 }); const b = new THREE.Mesh(roundBox(2.0, 0.8, 4.6, 0.3), m); b.position.y = 0.55; body.add(b); }
-  else { r.glbWait = false; add(D.geo, D.mat); }
-  // Lack, Felgen und Scheiben stecken in der Textur: Tuning-Farben wirken hier (noch) nicht
+  else { r.glbWait = false; const m = D.mk(); r.glbU = m.userData.u; add(D.geo, m); }
+  // Felgen und Folierung stecken in der Textur; Lackfarbe und Tönung wirken über den Shader (applyLook)
   r.gm = new THREE.MeshStandardMaterial(); r.rm = new THREE.MeshStandardMaterial(); r.glb = true;
 }
 function carMesh(color, police, rival = false, kind = 'coupe') {
@@ -2320,6 +2336,7 @@ function applyLook(c, L) {
   c.body.position.y = -[0, 0.035, 0.07][L.height || 0];
   const u = c.paint.userData.u; if (u) { u.uMode.value = L.livery; u.uAcc.value.copy(lin(L.accent)); }
   const junk = L.livery === 3; c.paint.roughness = junk ? 0.72 : 0.26; c.paint.clearcoat = junk ? 0 : 1; c.paint.metalness = junk ? 0.25 : 0.6;
+  if (c.glbU) { c.glbU.uPaintOn.value = L.paint === GLB_ORIG || !GLB_CARS[c.kind].pl ? 0 : 1; c.glbU.uPaint.value.setHex(L.paint); c.glbU.uTint.value = [1.7, 1, 0.3][L.tint ?? 1]; }
 }
 function makeCar(color, police, rival = false, kind = 'coupe') {
   return { x: 0, z: 0, h: 0, speed: 0, lx: 0, lz: 0, nitro: 1, boost: false, drift: false, thr: 0, steer: 0, hb: false, nos: false,
@@ -3567,12 +3584,14 @@ function renderTune() {
   const chips = (label, items, cur, set, isColor) => { const row = document.createElement('div'); row.className = 'hr col'; row.innerHTML = `<span class="nm">${label}</span>`;
     const w = document.createElement('div'); w.className = 'chips';
     for (const [v, t] of items) { const c = document.createElement('button'); c.className = 'chip' + (v === cur ? ' sel' : '');
-      if (isColor) { c.style.background = '#' + v.toString(16).padStart(6, '0'); c.setAttribute('aria-label', 'Farbe'); } else c.textContent = t;
+      if (isColor && t === undefined) { c.style.background = '#' + v.toString(16).padStart(6, '0'); c.setAttribute('aria-label', 'Farbe'); } else c.textContent = t;
       c.addEventListener('click', () => { set(v); applyLook(player, e.look); save(); renderTune(); }); w.appendChild(c); }
     row.appendChild(w); O.appendChild(row); };
-  chips('Lackfarbe', PAINTS.map(c => [c]), e.look.paint, v => e.look.paint = v, true);
-  chips('Folierungsfarbe', PAINTS.map(c => [c]), e.look.accent, v => e.look.accent = v, true);
-  for (const o of LOOK_OPTS) chips(o.name, o.opts, e.look[o.k], v => e.look[o.k] = v);
+  const glb = !!GLB_CARS[e.kind]; // Modell-Autos: nur Lack, Scheiben und Fahrwerkshöhe (Folierung, Felgen, Spoiler sind Teil des Modells)
+  if (!glb || GLB_CARS[e.kind].pl) // schwarzer Langstreckenrenner: Lack nicht von Anbauteilen zu trennen, daher ohne Lackwahl
+  chips('Lackfarbe', (glb ? [[GLB_ORIG, 'Original']] : []).concat(PAINTS.map(c => [c])), e.look.paint, v => e.look.paint = v, true);
+  if (!glb) chips('Folierungsfarbe', PAINTS.map(c => [c]), e.look.accent, v => e.look.accent = v, true);
+  for (const o of LOOK_OPTS) if (!glb || o.k === 'tint' || o.k === 'height') chips(o.name, o.opts, e.look[o.k], v => e.look[o.k] = v);
 }
 
 // ---------------------------------------------------------------- Eingabe
