@@ -345,6 +345,7 @@ if (typeof THREE === 'undefined') { $('start').querySelector('p').textContent = 
 
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+renderer.localClippingEnabled = true; // für die Fahrersicht: Dach und Scheiben des eigenen Autos wegschneiden
 const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1400);
 let DPR = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(DPR);
@@ -3802,7 +3803,7 @@ try { camMode = Math.max(0, Math.min(2, +localStorage.getItem('heatline_cam') ||
 function carEye(c) { // Augenhöhe und Sitzposition aus der Form des Autos
   const b = new THREE.Box3(), g = c.g, rh = g.rotation.y; g.rotation.y = 0; g.updateMatrixWorld(true); b.setFromObject(c.body); g.rotation.y = rh; g.updateMatrixWorld(true);
   const top = b.max.y - g.position.y, len = b.max.z - b.min.z;
-  return { y: Math.max(0.95, top * 0.86), f: Math.min(0.6, len * 0.06), len };
+  return { y: Math.max(1.0, top * 0.9), f: Math.min(0.6, len * 0.06), cut: Math.min(1.2, len * 0.16), len };
 }
 function setCam(m, quiet) {
   camMode = (m + 3) % 3; camSnap = true; camEye = null; try { localStorage.setItem('heatline_cam', camMode); } catch (e) {}
@@ -3815,17 +3816,25 @@ function updateCamera(dt) {
   if (camMode === 2) return cockpitCam(dt);
   camRoll = -0.6;
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
-  const near = camMode === 1, dist = near ? 4.3 + sf * 0.9 - (player.boost ? 0.3 : 0) : 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
-  const py = player.y || 0; camPos.set(px - fx * dist - player.lx * 0.25, (near ? 1.5 + sf * 0.12 : 1.85 + sf * 0.3) + py * 0.85, pz - fz * dist - player.lz * 0.25);
-  if (camSnap) { camera.position.copy(camPos); camSnap = false; } else camera.position.lerp(camPos, 1 - Math.exp(-dt * 8));
+  const near = camMode === 1, dist = near ? 4.6 + sf * 0.3 : 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
+  const py = player.y || 0; camPos.set(px - fx * dist - player.lx * 0.25, (near ? 2.45 : 1.85 + sf * 0.3) + py * 0.85, pz - fz * dist - player.lz * 0.25);
+  if (camSnap) { camera.position.copy(camPos); camSnap = false; } else camera.position.lerp(camPos, 1 - Math.exp(-dt * (near ? 30 : 8)));
   G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.05 : 0);
   if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake, 0));
-  camera.lookAt(look.set(px + fx * 12, 1.35 + py * 0.9, pz + fz * 12));
+  if (near) camera.lookAt(look.set(px + fx * 7, 0.45 + py * 0.9, pz + fz * 7)); // schräg von oben: Straße vor dem Auto gut sichtbar
+  else camera.lookAt(look.set(px + fx * 12, 1.35 + py * 0.9, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
-  const fov = (near ? 66 + sf * 11 : 64 + sf * 15) + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
+  const fov = (near ? 66 + sf * 6 : 64 + sf * 15) + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
 }
+// Fahrersicht: alles vom eigenen Auto, was hinter der Windschutzscheibe liegt (Dach, Säulen, Innenraum), wird nicht gezeichnet; nur die Motorhaube bleibt sichtbar
+const cutPlane = new THREE.Plane(), cutPlanes = [cutPlane], cutN = new THREE.Vector3(), cutP = new THREE.Vector3();
+function cutBefore(r, sc, cam, geo, mat) { if (camMode !== 2 || !running || cam !== camera || !camEye) return;
+  cam.getWorldDirection(cutN); cutN.y = 0; cutN.normalize(); cutP.copy(cam.position).addScaledVector(cutN, camEye.cut); cutPlane.setFromNormalAndCoplanarPoint(cutN, cutP);
+  this.userData.cutSave = mat.clippingPlanes; mat.clippingPlanes = cutPlanes; }
+function cutAfter(r, sc, cam, geo, mat) { if (this.userData.cutSave !== undefined) { mat.clippingPlanes = this.userData.cutSave; this.userData.cutSave = undefined; } }
 function cockpitCam(dt) { // aus dem Auto heraus: fest an der Fahrerposition, Motorhaube unten im Bild
-  if (!camEye || camEye.car !== player.body) { camEye = carEye(player); camEye.car = player.body; }
+  if (!camEye || camEye.car !== player.body || camEye.n !== player.body.children.length) { camEye = carEye(player); camEye.car = player.body; camEye.n = player.body.children.length; }
+  player.g.traverse(o => { if (o.isMesh && o.onBeforeRender !== cutBefore) { o.onBeforeRender = cutBefore; o.onAfterRender = cutAfter; } });
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
   const py = player.y || 0, pitch = (player.pitch || 0) + (player.tilt || 0), e = camEye;
   camera.position.set(px + fx * e.f, py + e.y, pz + fz * e.f); camSnap = false;
