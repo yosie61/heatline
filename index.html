@@ -3939,7 +3939,13 @@ const music = (() => {
   const ORD = {}; for (const k in LISTS) ORD[k] = shuffle(LISTS[k]);
   // Eigene Musik (z. B. Spotify): Ist die Spielmusik aus, mischen sich die Spielgeräusche nur dazu und halten sie nicht an (iOS Safari)
   // Die Audio-Sitzung wird nicht mehr umgestellt: „ambient“ hat auf dem iPhone auch die Effekte stumm geschaltet. Mischen mit Spotify kommt später in der App.
-  const setSession = () => { try { if (navigator.audioSession && navigator.audioSession.type !== 'auto') navigator.audioSession.type = 'auto'; } catch (e) {} };
+  // iOS schaltet reinen Web-Audio-Ton im Lautlos-Modus stumm. „playback“ (wie ein Video) lässt Effekte und Musik immer hörbar,
+  // für ältere iOS-Versionen spielt zusätzlich ein stummer Audio-Schnipsel in Dauerschleife.
+  const setSession = () => { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {} };
+  let keepAlive = null;
+  const startKeepAlive = () => { if (keepAlive) return; try { const sr = 8000, n = sr, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    keepAlive = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); keepAlive.loop = true; keepAlive.setAttribute('playsinline', ''); keepAlive.play().catch(() => { keepAlive = null; }); } catch (e) { keepAlive = null; } };
   const BASE = 0.55, FADE = 1.6;
   let on = true, vol = 60;
   try { const v = localStorage.getItem('heatline_mvol'); if (v !== null) vol = Math.max(0, Math.min(100, +v || 0)); on = localStorage.getItem('heatline_mon') !== '0'; } catch (e) {}
@@ -3977,7 +3983,7 @@ const music = (() => {
       if (!d.ending && !d.el.paused && d.el.duration > 10 && d.el.duration - d.el.currentTime < FADE + 0.6) next(); } }
   }
   function unlock() {
-    if (unlocked) return; unlocked = true; setInterval(tick, 500);
+    if (unlocked) return; unlocked = true; setInterval(tick, 500); setSession(); startKeepAlive();
     if (on) startPlayer(); // Musik aus: gar keinen Spieler starten, sonst hält iOS die eigene Musik (Spotify) an
   }
   function startPlayer() {
@@ -3990,12 +3996,13 @@ const music = (() => {
   }
   for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
   // iOS: nach Anrufen, App-Wechsel oder Spotify kann der Ton „unterbrochen“ bleiben, bei der nächsten Berührung wieder anwerfen
-  const wake = () => { for (const c of [A, sfx.ctx]) if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (keepAlive) { if (document.hidden) keepAlive.pause(); else keepAlive.play().catch(() => {}); } });
+  const wake = () => { if (keepAlive && keepAlive.paused) keepAlive.play().catch(() => {}); for (const c of [A, sfx.ctx]) if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});
     const d = decks[cur]; if (on && d && d.el.paused && mood) d.el.play().catch(() => {}); };
   for (const ev of ['touchend', 'click']) addEventListener(ev, wake, { capture: true, passive: true });
   // Testmodus: kleine Ton-Anzeige zur Fehlersuche auf dem Handy
   if (/[?&]test\b/.test(location.search)) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;font:11px monospace;color:#0f0;background:rgba(0,0,0,.6);padding:2px 5px;pointer-events:none';
-    document.body.appendChild(el); setInterval(() => { const d = decks[cur]; el.textContent = 'Ton: Effekte ' + (sfx.ctx ? sfx.ctx.state : '–') + ' · Musik ' + (on ? 'an' : 'aus') + ' ' + (A ? A.state : '–') + (d ? (d.el.paused ? ' pausiert' : ' läuft') + ' ' + (d.el.error ? 'Fehler ' + d.el.error.code : '') : '') + ' · Sitzung ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a'); }, 500); }
+    document.body.appendChild(el); setInterval(() => { const d = decks[cur]; el.textContent = 'Ton: Effekte ' + (sfx.ctx ? sfx.ctx.state : '–') + ' · Musik ' + (on ? 'an' : 'aus') + ' ' + (A ? A.state : '–') + (d ? (d.el.paused ? ' pausiert' : ' läuft') + ' ' + (d.el.error ? 'Fehler ' + d.el.error.code : '') : '') + ' · Sitzung ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a') + ' · Halter ' + (keepAlive ? (keepAlive.paused ? 'pausiert' : 'läuft') : 'aus'); }, 500); }
   document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); });
   function sync() {
     document.querySelectorAll('.mus').forEach(b => b.classList.toggle('sel', (b.dataset.mus === '1') === on));
