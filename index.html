@@ -3725,8 +3725,14 @@ function startAudio() {
     const tbOsc = A.createOscillator(); tbOsc.type = 'sine'; const tbOg = A.createGain(); tbOg.gain.value = 0.25;
     const tbGain = A.createGain(); tbGain.gain.value = 0; tbSrc.connect(tbBp); tbBp.connect(tbGain); tbOsc.connect(tbOg); tbOg.connect(tbGain); tbGain.connect(master); tbSrc.start(); tbOsc.start();
     // Sirene
-    const sg = A.createGain(); sg.gain.value = 0; sg.connect(master);
-    const so = A.createOscillator(); so.type = 'triangle'; so.connect(sg); so.start();
+    // Sirene: echte Aufnahmen (Whelen Wail und Yelp, CC0), Wail auf Abstand, Yelp wenn die Polizei dicht dran ist
+    const sg = A.createGain(); sg.gain.value = 0; const sPan = A.createStereoPanner ? A.createStereoPanner() : null;
+    if (sPan) { sg.connect(sPan); sPan.connect(master); } else sg.connect(master);
+    const gWail = A.createGain(), gYelp = A.createGain(); gWail.gain.value = 1; gYelp.gain.value = 0; gWail.connect(sg); gYelp.connect(sg);
+    const SIR = { wail: null, yelp: null, yelpOn: false };
+    for (const k of ['wail', 'yelp']) fetch('sfx/siren_' + k + '.wav').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(buf => {
+      const s = A.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(k === 'wail' ? gWail : gYelp); s.start(0, Math.random() * buf.duration); SIR[k] = s; }).catch(() => {});
+    const camR = new THREE.Vector3();
     const burst = (dur, f, q, vol, t0 = 0) => { const s = A.createBufferSource(), bp = A.createBiquadFilter(), g = A.createGain(), t = A.currentTime + t0;
       s.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(bp); bp.connect(g); g.connect(master); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05); };
@@ -3797,9 +3803,17 @@ function startAudio() {
         tbBp.frequency.setTargetAtTime(1800 + EN.boost * 4200, now, 0.05); tbOsc.frequency.setTargetAtTime(2200 + EN.boost * 5200, now, 0.05);
         tbGain.gain.setTargetAtTime(E.turbo * EN.boost * Math.min(1, EN.load) * 0.075, now, 0.06);
       }
-      let near = 999; for (const c of police) if (c.state === 'chase') near = Math.min(near, Math.hypot(c.x - player.x, c.z - player.z));
-      sg.gain.setTargetAtTime(G.heat ? Math.max(0, 0.06 * (1 - near / 120)) : 0, now, 0.2);
-      so.frequency.setTargetAtTime(Math.sin(G.t * 5) > 0 ? 900 : 650, now, 0.03);
+      let near = 999, nc = null; for (const c of police) if (c.state === 'chase') { const d = Math.hypot(c.x - player.x, c.z - player.z); if (d < near) { near = d; nc = c; } }
+      if (G.heat && nc) {
+        const k = Math.max(0, 1 - near / 220); sg.gain.setTargetAtTime(0.03 + 0.32 * k * k, now, 0.15);
+        if (SIR.yelpOn ? near > 60 : near < 42) SIR.yelpOn = !SIR.yelpOn;
+        gWail.gain.setTargetAtTime(SIR.yelpOn ? 0 : 1, now, 0.12); gYelp.gain.setTargetAtTime(SIR.yelpOn ? 1 : 0, now, 0.12);
+        // Doppler: kommt die Polizei näher, klingt die Sirene etwas höher, fährt sie weg, tiefer
+        const dx = (nc.x - player.x) / (near || 1), dz = (nc.z - player.z) / (near || 1), [cfx, cfz] = fwd(nc), [pfx, pfz] = fwd(player);
+        const vr = (cfx * nc.speed - pfx * player.speed) * -dx + (cfz * nc.speed - pfz * player.speed) * -dz, rate = Math.max(0.85, Math.min(1.15, 1 + vr / 343 * 1.6));
+        for (const s of [SIR.wail, SIR.yelp]) if (s) s.playbackRate.setTargetAtTime(rate, now, 0.1);
+        if (sPan) { camR.setFromMatrixColumn(camera.matrixWorld, 0); const l = Math.hypot(camR.x, camR.z) || 1; sPan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, (dx * camR.x + dz * camR.z) / l * 0.8)), now, 0.1); }
+      } else { sg.gain.setTargetAtTime(0, now, 0.4); SIR.yelpOn = false; }
     };
     // Motor verstummt in Menüs, Pause und auf dem Titelbild
     setInterval(() => { if (!running) { eGain.gain.setTargetAtTime(0, A.currentTime, 0.1); evGain.gain.setTargetAtTime(0, A.currentTime, 0.1); tbGain.gain.setTargetAtTime(0, A.currentTime, 0.1); sg.gain.setTargetAtTime(0, A.currentTime, 0.1); } }, 200);

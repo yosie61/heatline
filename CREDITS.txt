@@ -40,3 +40,6 @@ Aufprall-Geräusche (CC0, Freesound.org), gekürzt und angeglichen:
 - sfx/crash_mid2.mp3: "metal_collision.wav" von RichieMcMullen, https://freesound.org/s/386798/
 - sfx/crash_light1.mp3: "Car Door Shutting" von Crimsonblaze, https://freesound.org/s/831891/
 - sfx/crash_light2.mp3: "car door close.wav" von monotraum, https://freesound.org/s/208695/
+Polizeisirene (CC0, Freesound.org), zu nahtlosen Schleifen geschnitten:
+- sfx/siren_wail.wav: "Whelen Wail.wav" von Jefflix, https://freesound.org/s/157867/
+- sfx/siren_yelp.wav: "Whelen Yelp.wav" von Jefflix, https://freesound.org/s/157866/
