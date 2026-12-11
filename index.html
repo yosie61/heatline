@@ -1983,6 +1983,11 @@ const CAR_KINDS = {
   proto_sc: { name: 'Supersportwagen', S: [1, 1, 1] },
   proto_wg: { name: 'Sport-Kombi', S: [1, 1, 1] },
   proto_sp: { name: 'Roadster', S: [1, 1, 1] },
+  proto_su: { name: 'Performance-SUV', S: [1, 1, 1] },
+  proto_rd: { name: 'Roadster', S: [1, 1, 1] },
+  proto_hb: { name: 'Kompakt', S: [1, 1, 1] },
+  proto_cp: { name: 'Sportcoupé', S: [1, 1, 1] },
+  proto_rs: { name: 'Rallye-Limousine', S: [1, 1, 1] },
   proto_pk: { name: 'Pickup', S: [1, 1, 1] },
   proto_sd: { name: 'Limousine', S: [1, 1, 1] },
 };
@@ -2221,7 +2226,12 @@ const GLB_CARS = { proto_lm: { file: 'cars/lm', light: { head: [-1.9, 0.5, 0.62,
   proto_wg: { file: 'cars/wg', light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } },
   proto_sp: { file: 'cars/sp', light: { head: [-2.0, 0.5, 0.72, 0.5, 1.0], tail: [2.02, 0.6, 0.85, 0.3] }  },
   proto_pk: { file: 'cars/pk', light: { head: [-2.45, 0.8, 1.1, 0.5, 1.05], tail: [2.45, 0.75, 1.2, 0.5] } },
-  proto_sd: { file: 'cars/sd', light: { head: [-2.2, 0.55, 0.8, 0.5, 1.0], tail: [2.2, 0.7, 0.95, 0.3] } } };
+  proto_sd: { file: 'cars/sd', light: { head: [-2.2, 0.55, 0.8, 0.5, 1.0], tail: [2.2, 0.7, 0.95, 0.3] } },
+  proto_su: { file: 'cars/su', light: { head: [-2.20, 0.75, 1.05, 0.5, 1.05], tail: [2.20, 0.85, 1.15, 0.3] } },
+  proto_rd: { file: 'cars/rd', light: { head: [-1.85, 0.55, 0.8, 0.5, 1.05], tail: [1.85, 0.65, 0.9, 0.3] } },
+  proto_hb: { file: 'cars/hb', light: { head: [-1.80, 0.6, 0.9, 0.5, 1.05], tail: [1.80, 0.75, 1.05, 0.3] } },
+  proto_cp: { file: 'cars/cp', light: { head: [-2.00, 0.55, 0.8, 0.5, 1.05], tail: [2.00, 0.65, 0.95, 0.3] } },
+  proto_rs: { file: 'cars/rs', light: { head: [-2.05, 0.6, 0.85, 0.5, 1.05], tail: [2.05, 0.7, 1.0, 0.3] } } };
 const GLB_DATA = {};
 function loadGlbCar(kind) {
   const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
@@ -2826,8 +2836,12 @@ const DEALER = [
   { id: 'd_pk', kind: 'proto_pk', car: 'Ostwerk Bulle', color: 0x3a3c42, price: 12000, max: 58, acc: 1.08 },
   { id: 'd_sd', kind: 'proto_sd', car: 'Brennholt Regent', color: 0x3a3c42, price: 14000, max: 61, acc: 1.12 },
   { id: 'd_sp', kind: 'proto_sp', car: 'Valtrano Serpa', color: 0x3a3c42, price: 22000, max: 64, acc: 1.18 },
+  { id: 'd_su', kind: 'proto_su', car: 'Ostwerk Hauer', color: 0x3a3c42, price: 26000, max: 63, acc: 1.15 },
+  { id: 'd_rd', kind: 'proto_rd', car: 'Kaido Ryu R', color: 0x3a3c42, price: 20000, max: 64, acc: 1.17 },
+  { id: 'd_hb', kind: 'proto_hb', car: 'Aurex Ion S', color: 0x3a3c42, price: 11000, max: 60, acc: 1.12 },
+  { id: 'd_cp', kind: 'proto_cp', car: 'Marlow & Pike Rattler', color: 0x3a3c42, price: 24000, max: 65, acc: 1.19 },
+  { id: 'd_rs', kind: 'proto_rs', car: 'Kaido Tengu RS', color: 0x3a3c42, price: 18000, max: 62, acc: 1.18 },
   { id: 'd_sc', kind: 'proto_sc', car: 'Valtrano Furia GT', color: 0x3a3c42, price: 36000, max: 69, acc: 1.25 }, // Preise und Werte sind Platzhalter
-  // Vorgemerkte Namen für kommende Autos: Ostwerk Hauer (stärkerer Pickup), Kaido Ryu R (kleiner Sportwagen), Aurex Ion S, Marlow & Pike Rattler
 ];
 const PARTS = [
   { k: 'eng', name: 'Motor', info: 'Höchstgeschwindigkeit' }, { k: 'turbo', name: 'Turbo', info: 'Beschleunigung' },
@@ -3616,7 +3630,8 @@ const ENGINES = {
   ev:    { ev: true, vol: 1 }
 };
 const ENGINE_OF = { start: 'm5', coupe: 'm5', hatch: 'i4t', sedan: 'm5', suv: 'v6', muscle: 'v8x', super: 'v8f', v12: 'v12',
-  proto_lm: 'ev', proto_wg: 'i5t', proto_pk: 'v8big', proto_sd: 'm5', proto_sp: 'b6', proto_sc: 'v10' };
+  proto_lm: 'ev', proto_wg: 'i5t', proto_pk: 'v8big', proto_sd: 'm5', proto_sp: 'b6', proto_sc: 'v10',
+  proto_su: 'm5', proto_rd: 'i6t', proto_hb: 'i4t', proto_cp: 'v8x', proto_rs: 'i4t' };
 function engineLoop(E, rpm, sr, seed) {
   const cycles = 8, cycT = 120 / rpm, n = Math.round(cycles * cycT * sr), x = new Float32Array(n);
   let s = seed | 0 || 1; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
