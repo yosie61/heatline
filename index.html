@@ -1664,7 +1664,7 @@ const CAR_KINDS = {
   proto_lm: { name: 'Langstrecken-Prototyp', S: [1, 1, 1] },
   proto_sc: { name: 'Supersportwagen', S: [1, 1, 1] },
   proto_wg: { name: 'Sport-Kombi', S: [1, 1, 1] },
-  proto_sp: { name: 'Sportwagen', S: [1, 1, 1] },
+  proto_sp: { name: 'Roadster', S: [1, 1, 1] },
   proto_pk: { name: 'Pickup', S: [1, 1, 1] },
   proto_sd: { name: 'Limousine', S: [1, 1, 1] },
 };
@@ -2485,18 +2485,19 @@ const RIVALS = [
 ];
 const HL = RIVALS.length;
 const DEALER = [
-  { id: 'd_hatch', kind: 'hatch', car: 'Pfeil 1.8T', color: 0xf2f2f2, price: 4000, max: 54, acc: 1.08 },
+  { id: 'd_hatch', kind: 'hatch', car: 'Kaido Kaze', color: 0xf2f2f2, price: 4000, max: 54, acc: 1.08 },
   { id: 'd_sedan', kind: 'sedan', car: 'Linie Q', color: 0x22262e, price: 6000, max: 56, acc: 1.05 },
   { id: 'd_suv', kind: 'suv', car: 'Gipfel X', color: 0x3d5a3a, price: 7000, max: 53, acc: 1.06 },
-  { id: 'd_muscle', kind: 'muscle', car: 'Donner V8', color: 0xc81e1e, price: 9000, max: 59, acc: 1.12 },
+  { id: 'd_muscle', kind: 'muscle', car: 'Marlow & Pike Thunder 8', color: 0xc81e1e, price: 9000, max: 59, acc: 1.12 },
   { id: 'd_super', kind: 'super', car: 'Komet SF', color: 0xffc21a, price: 25000, max: 66, acc: 1.2 },
   { id: 'd_v12', kind: 'v12', car: 'Falke V12', color: 0x1f6bff, price: 32000, max: 68, acc: 1.24 },
-  { id: 'd_lm', kind: 'proto_lm', car: 'Prototyp LM (Arbeitstitel)', color: 0x3a3c42, price: 40000, max: 70, acc: 1.27 }, 
-  { id: 'd_wg', kind: 'proto_wg', car: 'Sport-Kombi (Arbeitstitel)', color: 0x3a3c42, price: 15000, max: 62, acc: 1.14 },
-  { id: 'd_pk', kind: 'proto_pk', car: 'Pickup (Arbeitstitel)', color: 0x3a3c42, price: 12000, max: 58, acc: 1.08 },
-  { id: 'd_sd', kind: 'proto_sd', car: 'Limousine (Arbeitstitel)', color: 0x3a3c42, price: 14000, max: 61, acc: 1.12 },
-  { id: 'd_sp', kind: 'proto_sp', car: 'Sportwagen (Arbeitstitel)', color: 0x3a3c42, price: 22000, max: 64, acc: 1.18 },
-  { id: 'd_sc', kind: 'proto_sc', car: 'Supersportler (Arbeitstitel)', color: 0x3a3c42, price: 36000, max: 69, acc: 1.25 }, // Namen, Preise und Werte sind Platzhalter
+  { id: 'd_lm', kind: 'proto_lm', car: 'Aurex Nova', color: 0x3a3c42, price: 40000, max: 70, acc: 1.27 }, 
+  { id: 'd_wg', kind: 'proto_wg', car: 'Brennholt Tourer 7', color: 0x3a3c42, price: 15000, max: 62, acc: 1.14 },
+  { id: 'd_pk', kind: 'proto_pk', car: 'Ostwerk Bulle', color: 0x3a3c42, price: 12000, max: 58, acc: 1.08 },
+  { id: 'd_sd', kind: 'proto_sd', car: 'Brennholt Regent', color: 0x3a3c42, price: 14000, max: 61, acc: 1.12 },
+  { id: 'd_sp', kind: 'proto_sp', car: 'Valtrano Serpa', color: 0x3a3c42, price: 22000, max: 64, acc: 1.18 },
+  { id: 'd_sc', kind: 'proto_sc', car: 'Valtrano Furia GT', color: 0x3a3c42, price: 36000, max: 69, acc: 1.25 }, // Preise und Werte sind Platzhalter
+  // Vorgemerkte Namen für kommende Autos: Ostwerk Hauer (stärkerer Pickup), Kaido Ryu R (kleiner Sportwagen), Aurex Ion S, Marlow & Pike Rattler
 ];
 const PARTS = [
   { k: 'eng', name: 'Motor', info: 'Höchstgeschwindigkeit' }, { k: 'turbo', name: 'Turbo', info: 'Beschleunigung' },
@@ -2526,6 +2527,8 @@ else SAVE.hl = 15;
 if (SAVE.story && SAVE.cineV !== 1) { SAVE.seen = SAVE.seen || {}; const rv = RIVALS[Math.min(SAVE.beaten || 0, RIVALS.length - 1)]; for (const k of ['intro', 'near' + rv.id, 'ready' + rv.id]) delete SAVE.seen[k]; SAVE.cineV = 1; }
 else SAVE.cineV = 1;
 SAVE.cars = SAVE.cars || {}; SAVE.seen = SAVE.seen || {}; SAVE.sw = SAVE.sw || {};
+// Händler-Autos aus älteren Spielständen bekommen die aktuellen Namen
+for (const d of DEALER) if (SAVE.cars[d.id]) SAVE.cars[d.id].car = d.car;
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
   let e = null;
