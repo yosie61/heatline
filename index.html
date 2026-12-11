@@ -3817,12 +3817,13 @@ function updateCamera(dt) {
   camRoll = -0.6;
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
   const near = camMode === 1, dist = near ? 4.6 + sf * 0.3 : 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
-  const py = player.y || 0; camPos.set(px - fx * dist - player.lx * 0.25, (near ? 2.45 : 1.85 + sf * 0.3) + py * 0.85, pz - fz * dist - player.lz * 0.25);
+  const py = player.y || 0; camPos.set(px - fx * dist - player.lx * 0.25, (near ? 2.45 : 1.85 + sf * 0.3) + py, pz - fz * dist - player.lz * 0.25);
+  camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z, py + 1) + 1.2); // Hochstraße, Rampe, Hügel: Kamera bleibt über dem Auto und über der Fahrbahn
   if (camSnap) { camera.position.copy(camPos); camSnap = false; } else camera.position.lerp(camPos, 1 - Math.exp(-dt * (near ? 30 : 8)));
   G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.05 : 0);
   if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake, 0));
-  if (near) camera.lookAt(look.set(px + fx * 7, 0.45 + py * 0.9, pz + fz * 7)); // schräg von oben: Straße vor dem Auto gut sichtbar
-  else camera.lookAt(look.set(px + fx * 12, 1.35 + py * 0.9, pz + fz * 12));
+  if (near) camera.lookAt(look.set(px + fx * 7, 0.45 + py, pz + fz * 7)); // schräg von oben: Straße vor dem Auto gut sichtbar
+  else camera.lookAt(look.set(px + fx * 12, 1.35 + py, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
   const fov = (near ? 66 + sf * 6 : 64 + sf * 15) + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
 }
