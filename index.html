@@ -429,6 +429,7 @@ function photoMat(mat, P, rep, macro, macMean, gain, nScale) {
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.fragmentShader = 'uniform sampler2D uMacro;\nuniform float uMacMean, uGain, uRep;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', '#include <map_fragment>\n vec3 macC = pow(texture2D(uMacro, vUv / uRep).rgb, vec3(2.2)); diffuseColor.rgb *= clamp(dot(macC, vec3(0.333)) / uMacMean, 0.2, 2.2) * uGain;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.6);') // keine winzigen Glanzpunkte im Scheinwerferlicht
       .replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D(alphaMap, vUv / uRep).g;\n#endif'); };
   const L = new THREE.TextureLoader(), set = (url, k, srgb) => L.load(url, t => { if (k === 'normalMap') t = cleanNormal(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = anis; if (srgb) t.encoding = THREE.sRGBEncoding;
     mat[k] = t; if (k === 'normalMap') mat.normalScale.set(nScale, nScale); if (k === 'roughnessMap') mat.roughness = 1; mat.needsUpdate = true; });
@@ -1010,7 +1011,7 @@ function propLOD(px, pz) {
 
 // ---------------------------------------------------------------- Stadt
 // Drei Viertel: Innenstadt (Nordwest), Ostviertel (hinter dem Kanal), Hafen (südlich des Flusses).
-const NX0 = 19, NZ0 = 21, NX = 25, NZ = 27, BLOCK = 30, ROAD = 12, CELL = BLOCK + ROAD, EXTX = NX * CELL, EXTZ = NZ * CELL, EXT = Math.max(EXTX, EXTZ);
+const NX0 = 19, NZ0 = 21, NX = 25, NZ = 27, BLOCK = 28, ROAD = 14, CELL = BLOCK + ROAD, EXTX = NX * CELL, EXTZ = NZ * CELL, EXT = Math.max(EXTX, EXTZ);
 const RIVER_J = 12, CANAL_I = 12;
 // Umland rund um die Stadt: Felder, Wald, Höfe, Landstraßen und ein Autobahnring ganz außen
 const M_LAND = 10, I0 = -M_LAND, I1 = NX + M_LAND, J0 = -M_LAND, J1 = NZ + M_LAND, MID = 4, MID2 = 7;
@@ -1039,7 +1040,7 @@ function warpAt(x, z) { // -> [dx, dy, dz]
   const dw = Math.max(Math.max(WARP.wx0 - x, x - WARP.wx1, 0), Math.max(WARP.wz0 - z, z - WARP.wz1, 0)), fw = 1 - sstep(0, 150, dw), fe = 1 - sstep(WARP.ex0, WARP.ex1, x), a = rc * fw * fe;
   const fr = sstep(26, 100, Math.abs(z - WARP.rz));
   const pH = x * 0.0137 + z * 0.0035 + 0.4, pV = z * 0.0155 + x * 0.004 + 1.7, [oz, nz] = bankOff(BANK_H, z), [ox, nx] = bankOff(BANK_V, x);
-  const bank = 0.1 * Math.sin(pH) * oz * (1 - nx) + 0.12 * Math.sin(pV) * ox * (1 - nz);
+  const bank = 0.07 * Math.sin(pH) * oz * (1 - nx) + 0.085 * Math.sin(pV) * ox * (1 - nz);
   return [a * 10 * Math.sin(pV), a * fr * (6.5 * Math.sin(x * 0.009 + z * 0.004) + 4.2 * Math.sin(z * 0.011 - x * 0.003 + 2.0) + 1.8 * Math.sin(x * 0.021 - z * 0.017 + 0.9) + bank), a * 10 * Math.sin(pH)];
 }
 const hillAt = (x, z) => warpAt(x, z)[1];
@@ -1055,7 +1056,7 @@ vec3 hlWarp(vec2 p) {
   float pH = p.x * 0.0137 + p.y * 0.0035 + 0.4, pV = p.y * 0.0155 + p.x * 0.004 + 1.7, oz = 0.0, nz = 0.0, ox = 0.0, nx = 0.0;
   ${BANK_H.map(l => `oz += hlBO(p.y, ${f(l)}, nz);`).join(' ')}
   ${BANK_V.map(l => `ox += hlBO(p.x, ${f(l)}, nx);`).join(' ')}
-  float bank = 0.1 * sin(pH) * oz * (1.0 - nx) + 0.12 * sin(pV) * ox * (1.0 - nz);
+  float bank = 0.07 * sin(pH) * oz * (1.0 - nx) + 0.085 * sin(pV) * ox * (1.0 - nz);
   return vec3(a * 10.0 * sin(pV), a * fr * (6.5 * sin(p.x * 0.009 + p.y * 0.004) + 4.2 * sin(p.y * 0.011 - p.x * 0.003 + 2.0) + 1.8 * sin(p.x * 0.021 - p.y * 0.017 + 0.9) + bank), a * 10.0 * sin(pH));
 }
 `;
@@ -1078,14 +1079,15 @@ gl_Position = projectionMatrix * mvPosition;`;
   // Objekte sind bis zu ~10 m verschoben: Sichtprüfung etwas großzügiger, damit am Bildrand nichts verschwindet
   const fs = THREE.Frustum.prototype.intersectsSphere, sp = new THREE.Sphere();
   THREE.Frustum.prototype.intersectsSphere = function (s) { sp.copy(s); sp.radius += 14; return fs.call(this, sp); }; }
-const camSave = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+const camSave = { p: new THREE.Vector3(), q: new THREE.Quaternion() }; let camBank = 0;
 function warpCamera() { // Kamera an die verbogene Landschaft anpassen (nur zum Zeichnen)
   const p = camera.position; camSave.p.copy(p); camSave.q.copy(camera.quaternion);
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const roll = camera.rotation.z;
   const t = p.clone().addScaledVector(d, 10), wp = warpAt(p.x, p.z), wt = warpAt(t.x, t.z);
   p.x += wp[0]; p.y += wp[1]; p.z += wp[2]; camera.lookAt(t.x + wt[0], t.y + wt[1], t.z + wt[2]);
-  { const L = Math.hypot(d.x, d.z) || 1, rx = -d.z / L, rz = d.x / L, cx = camSave.p.x + d.x * 8, cz = camSave.p.z + d.z * 8; // Kamera kippt mit der Querneigung
-    camera.rotateZ(-Math.atan((warpAt(cx + rx * 3, cz + rz * 3)[1] - warpAt(cx - rx * 3, cz - rz * 3)[1]) / 6) * 0.8); }
+  { const ph = player.h, rx = Math.cos(ph), rz = -Math.sin(ph), px = player.x, pz = player.z; // Kamera kippt sanft und nur wenig mit der Querneigung unter dem Auto
+    const tgt = Math.max(-0.045, Math.min(0.045, -Math.atan((warpAt(px + rx * 3, pz + rz * 3)[1] - warpAt(px - rx * 3, pz - rz * 3)[1]) / 6) * 0.5));
+    camBank += (tgt - camBank) * 0.06; camera.rotateZ(camBank); }
   if (running) camera.rotation.z += player.lean * camRoll;
 }
 function unwarpCamera() { camera.position.copy(camSave.p); camera.quaternion.copy(camSave.q); }
@@ -1252,8 +1254,8 @@ function containers(cx, cz, yard = true) {
   if (yard) {
     addProp('forklift', cx + rr(-10, 10), 0, cz + 11.5, rr(0, 6.28));
     for (let k = 0; k < 2; k++) addProp('pallets', cx + rr(-11, 11), 0, cz - 12.5, rr(0, 3));
-    for (const s of [-1, 1]) for (let t = -13.5; t <= 13.5; t += 3) { addProp('fence', cx + t, 0, cz + s * 14.3, 0); addProp('fence', cx + s * 14.3, 0, cz + t, Math.PI / 2); }
-    for (const s of [-1, 1]) { solid(BLOCK - 1, 0.3, cx, cz + s * 14.3); solid(0.3, BLOCK - 1, cx + s * 14.3, cz); }
+    for (const s of [-1, 1]) for (let t = -(BLOCK / 2 - 1.5); t <= BLOCK / 2 - 1.5; t += 3) { addProp('fence', cx + t, 0, cz + s * (BLOCK / 2 - 0.7), 0); addProp('fence', cx + s * (BLOCK / 2 - 0.7), 0, cz + t, Math.PI / 2); }
+    for (const s of [-1, 1]) { solid(BLOCK - 1, 0.3, cx, cz + s * (BLOCK / 2 - 0.7)); solid(0.3, BLOCK - 1, cx + s * (BLOCK / 2 - 0.7), cz); }
   }
   addGlow(0.4, 0.4, 0.4, cx, 9, cz, 1, 0.55, 0.15, 3); addPool(16, 16, cx, cz, 1, 0.5, 0.15);
 }
@@ -1329,7 +1331,7 @@ function cTree(x, z, pine, hard = true) {
 function pasture(cx, cz, sides) { // Weidezaun am Rand des Blocks; Lücke in der Mitte jeder Seite als Tor
   const e = BLOCK / 2 - 0.6, first = Math.floor(rndD() * 4);
   for (let q = 0; q < sides; q++) { const sd = (first + q) % 4, sx = sd === 0 ? -1 : sd === 1 ? 1 : 0, sz = sd === 2 ? -1 : sd === 3 ? 1 : 0;
-    for (let t = -13.5; t <= 13.5; t += 3) { if (Math.abs(t) < 2) continue;
+    for (let t = -(BLOCK / 2 - 1.5); t <= BLOCK / 2 - 1.5; t += 3) { if (Math.abs(t) < 2) continue;
       const x = cx + sx * e + (sz ? t : 0), z = cz + sz * e + (sx ? t : 0), ry = sx ? Math.PI / 2 : 0;
       addProp('wfence', x, 0, z, ry + (rndD() - 0.5) * 0.03, 1, new THREE.Color().setScalar(0.75 + rndD() * 0.3)); solid(sx ? 0.3 : 3, sx ? 3 : 0.3, x, z, true, 'fence'); solids[solids.length - 1].prop = PROPS.wfence.list[PROPS.wfence.list.length - 1]; solids[solids.length - 1].ry = ry; } }
 }
@@ -1350,11 +1352,11 @@ const ZONE = new Map(), zoneOf = (bi, bj) => ZONE.get(bi * 1000 + bj);
 // Hochstraßen: geschwungene, befahrbare Brückenstrecken [x, z, Höhe]; die Physik fragt deckAt() nach der Fahrbahnhöhe
 const DECK_W = 11, DECK_ROUTES = (() => { const DX = (NX - 19) * CELL, DZ = (NZ - 21) * CELL;
   // A: Westtangente parallel zur Stadt, an beiden Enden große Schleifen hinunter zur Autobahn
-  const A = [[-406, -30, 0], [-406, -95, 0.4], [-404, -160, 3], [-392, -215, 6], [-360, -255, 8.5], [-310, -272, 9.5], [-262, -255, 10], [-236, -215, 10], [-231, -150, 10],
+  const A = [[-417, -20, 0], [-414, -95, 0.4], [-408, -160, 3], [-392, -215, 6], [-360, -255, 8.5], [-310, -272, 9.5], [-262, -255, 10], [-236, -215, 10], [-231, -150, 10],
     [-231, 100, 10], [-231, 400, 10], [-231, 650, 10], [-231, 960 + DZ, 10],
-    ...[[-231, 1030, 10], [-236, 1095, 10], [-262, 1135, 10], [-310, 1152, 9.5], [-360, 1135, 8.5], [-392, 1095, 6], [-404, 1040, 3], [-406, 975, 0.4], [-406, 910, 0]].map(([x, z, h]) => [x, z + DZ, h])];
+    ...[[-231, 1030, 10], [-236, 1095, 10], [-262, 1135, 10], [-310, 1152, 9.5], [-360, 1135, 8.5], [-392, 1095, 6], [-408, 1040, 3], [-414, 975, 0.4], [-417, 900, 0]].map(([x, z, h]) => [x, z + DZ, h])];
   // B: Nordtangente; im Westen eine Spirale (eine volle Runde) vom Landstraßenring hinauf, im Osten über die Küstenautobahn hinunter an den Strand
-  const B = [[-175, -182, 0], [-135, -182, 0.6]], cx = -95, cz = -214, R = 32;
+  const B = [[-185, -168, 0], [-140, -170, 0.6]], cx = -95, cz = -214, R = 32;
   for (let k = 0; k <= 24; k++) { const th = Math.PI / 2 - k / 24 * Math.PI * 2; B.push([cx + R * Math.cos(th), cz + R * Math.sin(th), 1.6 + 8.6 * k / 24]); }
   B.push([-40, -186, 10.4], [5, -205, 10.5], [60, -229, 10.5], [140, -231, 10.5], [400, -231, 10.5], [700, -231, 10.5],
     ...[[1000, -231, 10.5], [1120, -228, 10.5], [1190, -214, 10.5], [1245, -190, 9.5], [1282, -150, 7], [1296, -95, 3.5], [1298, -40, 0.8], [1298, 15, 0]].map(([x, z, h]) => [x + DX, z, h]));
@@ -1378,13 +1380,13 @@ function deckAt(x, z, cy) {
 const groundAt = (x, z, cy) => Math.max(RAMPS.length ? rampAt(x, z) : 0, deckAt(x, z, cy || 0));
 // Leitwand: hält Autos oben auf der Hochstraße
 function deckRail(c, fx, fz) {
-  const cy = c.y || 0; if (cy < 0.3) return;
+  const cy = c.y || 0; if (cy < 0.9) return; // ganz unten an den Enden keine Leitwand: dort geht es ebenerdig weiter
   let hitN = null;
   for (const [o, R] of [[0, 1.05], [1.3, 1.0], [-1.3, 1.0]]) { // Mitte, Front, Heck: die ganze Karosserie bleibt vor der Leitwand
     const px = c.x + fx * o, pz = c.z + fz * o, L = DECK_GRID.get(Math.floor(px / CELL) * 1000 + Math.floor(pz / CELL)); if (!L) continue;
     let best = null;
-    for (const sg of L) { const P = deckProj(sg, px, pz); if (P[2] < 0.3 || Math.abs(P[2] - cy) > 1.5 || Math.abs(P[1]) > DECK_W / 2 + 3) continue; if (!best || Math.abs(P[1]) < Math.abs(best[1])) best = P; }
-    if (!best) continue; const lim = DECK_W / 2 - 0.45 - R, ex = Math.abs(best[1]) - lim; if (ex <= 0) continue;
+    for (const sg of L) { const P = deckProj(sg, px, pz); if (Math.abs(P[2] - cy) > 1.5 || Math.abs(P[1]) > DECK_W / 2 + 3) continue; if (!best || Math.abs(P[1]) < Math.abs(best[1])) best = P; }
+    if (!best || best[2] < 1.2) continue; const lim = DECK_W / 2 - 0.45 - R, ex = Math.abs(best[1]) - lim; if (ex <= 0) continue;
     c.x -= best[4] * ex; c.z -= best[5] * ex; if (!hitN) hitN = [best[4], best[5]];
   }
   if (!hitN) return; const [nx, nz] = hitN; // nach außen
@@ -1496,7 +1498,7 @@ function site(cx, cz) {
     addProp('bzaun', x, 0.2, cz + sz * e, 0); solid(3.5, 0.4, x, cz + sz * e); }
   for (const sx of [-1, 1]) for (let t = -13.25; t <= 13.3; t += 3.5) { addProp('bzaun', cx + sx * e, 0.2, cz + t, Math.PI / 2); solid(0.4, 3.5, cx + sx * e, cz + t); }
   for (const sz of [-1, 1]) for (const ox of [-4.2, 4.2]) addProp('bake', lane + ox, 0.2, cz + sz * (e + 0.6), 0);
-  ramp(lane, cz + s * 13.5, 0, -s, 9, 6, 2.2, true); // Erdrampe
+  ramp(lane, cz + s * (BLOCK / 2 - 1.5), 0, -s, 9, 6, 2.2, true); // Erdrampe
   NOPARK.push([lane - 5, lane + 5, cz - e - 9, cz - e + 1], [lane - 5, lane + 5, cz + e - 1, cz + e + 9]);
   // Rohbau: Stützen und Decken, oberstes Geschoss erst halb
   const bx = cx - 7.5, bw = 12, bd = 20, con = lin(0xa8a6a0);
@@ -1534,12 +1536,12 @@ function cityBlock(bi, bj) {
   landQuads.push([cx - BLOCK / 2, cz - BLOCK / 2, cx + BLOCK / 2, cz + BLOCK / 2]);
   if (d === 'harbor' && bj === RIVER_J + 1) for (let t = -12; t <= 12; t += 6) addProp('bollard', cx + t, 0.18, cz - BLOCK / 2 + 0.7);
   if (d === 'down' || d === 'east' || d === 'neu' || d === 'sued') for (const [sx, sz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { // Straßenmöbel auf dem Gehweg
-    const ry = Math.atan2(-sx, -sz), o = 14.2, along = rr(-9, 9), px = cx + sx * o + sz * along, pz = cz + sz * o + sx * along;
+    const ry = Math.atan2(-sx, -sz), o = BLOCK / 2 - 0.8, along = rr(-9, 9), px = cx + sx * o + sz * along, pz = cz + sz * o + sx * along;
     const k = rnd();
-    if (k < 0.12) { addProp('busstop', cx + sx * 14.1, 0.18, cz + sz * 14.1, ry); solid(sz ? 4 : 1.6, sz ? 1.6 : 4, cx + sx * 14.1, cz + sz * 14.1, true); }
+    if (k < 0.12) { addProp('busstop', cx + sx * (BLOCK / 2 - 0.9), 0.18, cz + sz * (BLOCK / 2 - 0.9), ry); solid(sz ? 4 : 1.6, sz ? 1.6 : 4, cx + sx * (BLOCK / 2 - 0.9), cz + sz * (BLOCK / 2 - 0.9), true); }
     else if (k < 0.45) addProp('bench', px, 0.18, pz, ry);
-    if (rnd() < 0.5) addProp('bin', cx + sx * 14.3 + sz * rr(-12, 12), 0.18, cz + sz * 14.3 + sx * rr(-12, 12));
-    if (rnd() < 0.3) addProp('hydrant', cx + sx * 14.4 + sz * rr(-12, 12), 0.18, cz + sz * 14.4 + sx * rr(-12, 12));
+    if (rnd() < 0.5) addProp('bin', cx + sx * (BLOCK / 2 - 0.7) + sz * rr(-12, 12), 0.18, cz + sz * (BLOCK / 2 - 0.7) + sx * rr(-12, 12));
+    if (rnd() < 0.3) addProp('hydrant', cx + sx * (BLOCK / 2 - 0.6) + sz * rr(-12, 12), 0.18, cz + sz * (BLOCK / 2 - 0.6) + sx * rr(-12, 12));
   }
   const walk = d === 'harbor' ? new THREE.Color(0.55, 0.53, 0.5) : new THREE.Color(0.78, 0.77, 0.76), curb = lin(0x9c9a98);
   walks.box(BLOCK, 0.18, BLOCK, cx, 0.09, cz, walk, (face, u, v) => [(cx - BLOCK / 2 + u * BLOCK) / 2, (cz - BLOCK / 2 + v * BLOCK) / 2]);
@@ -1668,7 +1670,7 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
       if (kind === 'road') for (const sd of [-1, 1]) {
         const bx = alongX ? i : i + (sd > 0 ? 0 : -1), bz = alongX ? j + (sd > 0 ? 0 : -1) : j; if (district(bx, bz) === 'out' || district(bx, bz) === 'beach') continue;
         const off = sd * (ROAD / 2 + 0.6), cxs = (x0 + x1) / 2, czs = (z0 + z1) / 2;
-        if (alongX ? underDeck(cxs, z0 + off, 3) : underDeck(x0 + off, czs, 3)) continue; // Lücke für die Hochstraßen-Auffahrt
+        if ([-0.5, -0.25, 0, 0.25, 0.5].some(f => alongX ? underDeck(cxs + f * BLOCK, z0 + off, 3) : underDeck(x0 + off, czs + f * BLOCK, 3))) continue; // Lücke für die Hochstraßen-Auffahrt
         alongX ? plain.box(BLOCK, 0.32, 0.1, cxs, 0.62, z0 + off, lin(0xb8bcc4)) : plain.box(0.1, 0.32, BLOCK, x0 + off, 0.62, czs, lin(0xb8bcc4));
         for (let t = ROAD / 2; t <= CELL - ROAD / 2 + 0.01; t += 4) alongX ? plain.box(0.12, 0.7, 0.12, start + t, 0.35, z0 + off + sd * 0.1, lin(0x6a6c72)) : plain.box(0.12, 0.7, 0.12, x0 + off + sd * 0.1, 0.35, start + t, lin(0x6a6c72));
         alongX ? solid(BLOCK, 0.4, cxs, z0 + off) : solid(0.4, BLOCK, x0 + off, czs);
@@ -2655,7 +2657,7 @@ function trClass(i, j, a, b) { // Straßenart des Abschnitts zwischen den Kreuzu
   const y = Math.min(j, b); return hwV(i) ? 'hw' : inCity(i - 1, y) || inCity(i, y) ? 'city' : 'land';
 }
 const TR_SPEED = { city: 12, land: 20, hw: 29 };
-function trLane(c, cls) { return cls === 'hw' ? c.hwLane : cls === 'land' ? 2.9 : 2.2; }
+function trLane(c, cls) { return cls === 'hw' ? c.hwLane : cls === 'land' ? 3.4 : 2.6; }
 // Ein Stück Weg: gerader Abschnitt oder Bogen über die Kreuzung (quadratische Bézierkurve)
 function trSetSeg(c, A, B) {
   c.A = A; c.B = B; c.cls = trClass(A[0], A[1], B[0], B[1]);
@@ -2672,7 +2674,7 @@ function trNext(c) { // am Ende des Abschnitts: nächste Richtung wählen und Bo
   let nx;
   if (c.cls === 'hw') { const hw = opts.filter(([a, b]) => trClass(i, j, a, b) === 'hw'); nx = hw.length && Math.random() < 0.85 ? hw[Math.floor(Math.random() * hw.length)] : opts[Math.floor(Math.random() * opts.length)]; }
   else nx = st && Math.random() < 0.6 ? st : opts[Math.floor(Math.random() * opts.length)];
-  if (c.cls !== 'hw' && trClass(i, j, nx[0], nx[1]) === 'hw') c.hwLane = Math.random() < 0.7 ? 4.3 : 1.6;
+  if (c.cls !== 'hw' && trClass(i, j, nx[0], nx[1]) === 'hw') c.hwLane = Math.random() < 0.7 ? 5.0 : 1.8;
   const P1 = c.p2, oldD = c.d; trSetSeg(c, [i, j], [nx[0], nx[1]]); const P2 = c.p0, nD = c.d;
   // Kontrollpunkt: Schnitt der beiden Fahrlinien (bei geradeaus die Mitte, beim Wenden ein Stück über die Kreuzung hinaus)
   let C;
@@ -2701,7 +2703,7 @@ function trSpawn(c, minD, maxD) {
     const cx = mx - camera.position.x, cz = mz - camera.position.z, cd = Math.hypot(cx, cz) || 1, cf = camera.getWorldDirection(TR_V), seen = (cx * cf.x + cz * cf.z) / cd > 0.25;
     if (d < (seen ? minD : Math.min(minD, 55)) || d > maxD) continue;
     if (traffic.some(o => o !== c && Math.hypot(o.x - mx, o.z - mz) < 16)) continue;
-    c.hwLane = Math.random() < 0.7 ? 4.3 : 1.6; trSetSeg(c, [i, j], [a, b]); c.inTurn = false; c.u = 0.2 + Math.random() * 0.6; trPlace(c);
+    c.hwLane = Math.random() < 0.7 ? 5.0 : 1.8; trSetSeg(c, [i, j], [a, b]); c.inTurn = false; c.u = 0.2 + Math.random() * 0.6; trPlace(c);
     c.speed = TR_SPEED[c.cls] * c.k * 0.8; c.wreck = false; c.wait = 0; c.ghost = 0; c.ix = c.x; c.iz = c.z; c.ih = c.h; c.on = true; c.lx = c.lz = 0;
     return true;
   }
@@ -4232,7 +4234,8 @@ const GradeShader = {
     void main(){
       vec2 d = vUv - 0.5; float r = dot(d, d);
       vec2 off = d * (0.0006 + speed * 0.0025 + boost * 0.008);
-      vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+      vec3 c0 = texture2D(tDiffuse, vUv).rgb; vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, c0.g, texture2D(tDiffuse, vUv - off).b);
+      float cm = max(max(c0.r, c0.g), c0.b) * 1.15 + 0.06; col.r = min(col.r, cm); col.b = min(col.b, cm); // Farbversatz nur leicht: helle Glanzpunkte zerfallen sonst in bunte Punkte
       if (!(col.r >= 0.0 && col.r < 64.0)) col.r = 0.0; if (!(col.g >= 0.0 && col.g < 64.0)) col.g = 0.0; if (!(col.b >= 0.0 && col.b < 64.0)) col.b = 0.0;
       if (boost > 0.0) { vec3 b = vec3(0.0); for (int i = 1; i <= 4; i++) b += texture2D(tDiffuse, vUv - d * float(i) * 0.012 * boost).rgb; col = mix(col, b * 0.25, smoothstep(0.02, 0.2, r) * 0.7); }
       col = aces(col * 1.1);
