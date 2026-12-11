@@ -33,3 +33,10 @@ Motorgeräusche (CC0, gemeinfrei, Freesound.org), zu Schleifen geschnitten, gefi
 - sfx/v8_idle.wav und sfx/v8_low.wav: "Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch" von myeclecticself, https://freesound.org/s/585215/
 - sfx/v8_high.wav: "R20-37-Constant Fast Car Engine.wav" von craigsmith, https://freesound.org/s/481726/
 Turbo, Abblasen, Auspuffknallen und Crash-Geräusche werden im Spiel selbst erzeugt.
+Aufprall-Geräusche (CC0, Freesound.org), gekürzt und angeglichen:
+- sfx/crash_heavy1.mp3: "car crash long 1" von Logicogonist, https://freesound.org/s/807437/
+- sfx/crash_heavy2.mp3: "crash" von Feed_, https://freesound.org/s/545692/
+- sfx/crash_mid1.mp3: "Clank Car Crash Collision" von qubodup, https://freesound.org/s/151624/
+- sfx/crash_mid2.mp3: "metal_collision.wav" von RichieMcMullen, https://freesound.org/s/386798/
+- sfx/crash_light1.mp3: "Car Door Shutting" von Crimsonblaze, https://freesound.org/s/831891/
+- sfx/crash_light2.mp3: "car door close.wav" von monotraum, https://freesound.org/s/208695/
