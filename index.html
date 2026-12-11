@@ -1576,6 +1576,7 @@ const CAR_KINDS = {
   proto_lm: { name: 'Langstrecken-Prototyp', S: [1, 1, 1] },
   proto_sc: { name: 'Supersportwagen', S: [1, 1, 1] },
   proto_wg: { name: 'Sport-Kombi', S: [1, 1, 1] },
+  proto_sp: { name: 'Sportwagen', S: [1, 1, 1] },
 };
 function buildCar(LO, kind = 'coupe') {
   const SED = kind === 'sedan' || kind === 'hatch' || kind === 'suv', RS = LO ? 16 : 48, SUB = LO ? 2 : 4;
@@ -1809,7 +1810,8 @@ function copGeo() {
 // Modell-Autos (aus Meshy erzeugt, als eigene Dateien nachgeladen): Langstreckenrenner „lm“
 const GLB_CARS = { proto_lm: { file: 'cars/lm', light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
   proto_sc: { file: 'cars/sc', light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] }  },
-  proto_wg: { file: 'cars/wg', light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } } };
+  proto_wg: { file: 'cars/wg', light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } },
+  proto_sp: { file: 'cars/sp', light: { head: [-2.0, 0.5, 0.72, 0.5, 1.0], tail: [2.02, 0.6, 0.85, 0.3] } } };
 const GLB_DATA = {};
 function loadGlbCar(kind) {
   const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
@@ -2379,6 +2381,7 @@ const DEALER = [
   { id: 'd_v12', kind: 'v12', car: 'Falke V12', color: 0x1f6bff, price: 32000, max: 68, acc: 1.24 },
   { id: 'd_lm', kind: 'proto_lm', car: 'Prototyp LM (Arbeitstitel)', color: 0x3a3c42, price: 40000, max: 70, acc: 1.27 }, 
   { id: 'd_wg', kind: 'proto_wg', car: 'Sport-Kombi (Arbeitstitel)', color: 0x3a3c42, price: 15000, max: 62, acc: 1.14 },
+  { id: 'd_sp', kind: 'proto_sp', car: 'Sportwagen (Arbeitstitel)', color: 0x3a3c42, price: 22000, max: 64, acc: 1.18 },
   { id: 'd_sc', kind: 'proto_sc', car: 'Supersportler (Arbeitstitel)', color: 0x3a3c42, price: 36000, max: 69, acc: 1.25 }, // Namen, Preise und Werte sind Platzhalter
 ];
 const PARTS = [
