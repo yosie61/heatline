@@ -57,7 +57,7 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow
 .sws{display:flex;gap:12px;justify-content:center;margin-top:14px}.sw{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.3);cursor:pointer}.sw.sel{border-color:#fff;box-shadow:0 0 14px #fff}
 #start{display:block!important;background:linear-gradient(90deg,rgba(11,6,24,0) 30%,rgba(11,6,24,.55) 70%),linear-gradient(0deg,rgba(11,6,24,.85) 0,rgba(11,6,24,0) 45%)!important;padding:0}
 #start[style*="none"]{display:none!important}
-body.title .hud,body.title .btn,body.title #pause,body.title #rotHint{display:none!important}
+body.title .hud,body.title .btn,body.title #pause,body.title #camBtn,body.title #rotHint{display:none!important}
 .tLogo{position:absolute;left:max(22px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
 .tLogo h1{font-size:clamp(34px,7vw,60px)!important;margin:0!important;letter-spacing:2px;font-style:italic;transform:skewX(-6deg)}
 .tLogo p{margin:0;opacity:.75;font-size:14px;letter-spacing:3px;text-transform:uppercase}
@@ -129,7 +129,9 @@ body.paused #guide{display:none!important}
 .hr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);margin:5px 0}
 .hr b{font-size:20px;width:40px;color:var(--pink)}.hr .nm{flex:1;font-weight:700}.hr small{display:block;font-weight:400;opacity:.75;font-size:12px}
 .hr.won b{color:#7dffa8}.hr.open{outline:2px solid var(--cyan)}
-body.paused .btn,body.paused #pause,body.paused .spd{display:none}
+body.paused .btn,body.paused #pause,body.paused #camBtn,body.paused .spd{display:none}
+#camBtn{position:fixed;left:calc(50% + 32px);top:max(8px,env(safe-area-inset-top));width:48px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(11,6,24,.55);color:#fff;font-size:20px;z-index:4;cursor:pointer;touch-action:manipulation}
+#camBtn::after{content:"";position:absolute;right:4px;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--cyan)}#camBtn[data-m="1"]::after{background:var(--pink)}#camBtn[data-m="2"]::after{background:#fff}
 .hr.col{flex-direction:column;align-items:flex-start}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .chip{min-width:44px;min-height:34px;border-radius:17px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 13px "Chakra Petch",sans-serif;padding:0 10px;cursor:pointer}
 .chip.sel{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.7)}.lv{color:var(--cyan);letter-spacing:2px;margin-left:6px}
@@ -245,6 +247,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
 </div>
 <div id="msg"></div>
 <button id="pause" aria-label="Menü">☰</button>
+<button id="camBtn" aria-label="Kamera wechseln">🎥</button>
 <div id="race"></div>
 <div id="guide"><svg viewBox="0 0 48 48" id="gArrow"><path id="gPath" d="" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="gDist"></b><small id="gText"></small><i id="gBar"><i id="gFill"></i></i></div></div>
 <button id="spotBtn"></button>
@@ -316,7 +319,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div class="tOpts" id="tOpts"><div class="optCard"><button class="optX" id="tOptX" aria-label="Schließen">✕</button><h2>OPTIONEN</h2>
     <div class="optRow"><span>Tageszeit</span><div class="optCh"><button class="md sel" data-m="night">Nacht</button><button class="md" data-m="day">Tag</button></div></div>
     <div class="optRow"><span>Grafik</span><div class="optCh"><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div></div>
-    <div class="optRow"><span>Steuerung</span><div class="optCh"><p class="optTxt">Lenken: Pfeiltasten unten oder linke Bildschirmhälfte berühren und seitlich ziehen. Tastatur: WASD, Shift = Nitro, Leertaste = Drift.</p><button id="tiltBtn" class="tiltB" style="display:none">Lenken durch Neigen</button></div></div>
+    <div class="optRow"><span>Steuerung</span><div class="optCh"><p class="optTxt">Lenken: Pfeiltasten unten oder linke Bildschirmhälfte berühren und seitlich ziehen. Tastatur: WASD, Shift = Nitro, Leertaste = Drift, C = Kamera wechseln (auch Knopf oben neben dem Menü).</p><button id="tiltBtn" class="tiltB" style="display:none">Lenken durch Neigen</button></div></div>
     <div class="optRow"><span>Spielstand</span><div class="optCh"><button class="mb ghost sm" id="goNew">Neue Karriere beginnen</button></div></div>
     <p class="optCred">Polizeiwagen und Falke V12: „Saba V12 ’95 Interceptor“ von Daniel Zhabotinsky (Sketchfab, CC-BY 4.0), verändert · Fototexturen und Himmel: Poly Haven (CC0)</p>
     <button class="mb big optDone" id="tOptClose">Fertig</button>
@@ -1047,7 +1050,7 @@ function warpCamera() { // Kamera an die verbogene Landschaft anpassen (nur zum 
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const roll = camera.rotation.z;
   const t = p.clone().addScaledVector(d, 10), wp = warpAt(p.x, p.z), wt = warpAt(t.x, t.z);
   p.x += wp[0]; p.y += wp[1]; p.z += wp[2]; camera.lookAt(t.x + wt[0], t.y + wt[1], t.z + wt[2]);
-  if (running) camera.rotation.z += player.lean * -0.6;
+  if (running) camera.rotation.z += player.lean * camRoll;
 }
 function unwarpCamera() { camera.position.copy(camSave.p); camera.quaternion.copy(camSave.q); }
 const NEON = [[0.2, 0.9, 1.0], [1.0, 0.2, 0.65], [0.65, 0.3, 1.0], [1.0, 0.6, 0.15]];
@@ -3792,16 +3795,45 @@ function updateCopLights() {
 }
 
 const camPos = new THREE.Vector3(), look = new THREE.Vector3();
+// Kameraperspektiven: 0 = weit (Verfolger, zoomt bei Tempo raus), 1 = nah, 2 = Fahrersicht. Taste C oder Knopf oben wechselt.
+const CAM_NAMES = ['Kamera weit', 'Kamera nah', 'Fahrersicht'], CAM_ICONS = ['🎥', '🎥', '👁'];
+let camMode = 0, camRoll = -0.6, camEye = null, camSnap = false;
+try { camMode = Math.max(0, Math.min(2, +localStorage.getItem('heatline_cam') || 0)); } catch (e) {}
+function carEye(c) { // Augenhöhe und Sitzposition aus der Form des Autos
+  const b = new THREE.Box3(), g = c.g, rh = g.rotation.y; g.rotation.y = 0; g.updateMatrixWorld(true); b.setFromObject(c.body); g.rotation.y = rh; g.updateMatrixWorld(true);
+  const top = b.max.y - g.position.y, len = b.max.z - b.min.z;
+  return { y: Math.max(0.95, top * 0.86), f: Math.min(0.6, len * 0.06), len };
+}
+function setCam(m, quiet) {
+  camMode = (m + 3) % 3; camSnap = true; camEye = null; try { localStorage.setItem('heatline_cam', camMode); } catch (e) {}
+  const b = $('camBtn'); if (b) { b.textContent = CAM_ICONS[camMode]; b.setAttribute('aria-label', CAM_NAMES[camMode] + ' (wechseln)'); b.dataset.m = camMode; }
+  if (!quiet && typeof flash === 'function') flash(CAM_NAMES[camMode]);
+}
+addEventListener('keydown', e => { if (e.code === 'KeyC' && running && !e.repeat) setCam(camMode + 1); });
+$('camBtn').addEventListener('click', e => { setCam(camMode + 1); e.currentTarget.blur(); }); setCam(camMode, true);
 function updateCamera(dt) {
+  if (camMode === 2) return cockpitCam(dt);
+  camRoll = -0.6;
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
-  const dist = 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
-  const py = player.y || 0; camPos.set(px - fx * dist - player.lx * 0.25, 1.85 + sf * 0.3 + py * 0.85, pz - fz * dist - player.lz * 0.25);
-  camera.position.lerp(camPos, 1 - Math.exp(-dt * 8));
+  const near = camMode === 1, dist = near ? 4.3 + sf * 0.9 - (player.boost ? 0.3 : 0) : 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
+  const py = player.y || 0; camPos.set(px - fx * dist - player.lx * 0.25, (near ? 1.5 + sf * 0.12 : 1.85 + sf * 0.3) + py * 0.85, pz - fz * dist - player.lz * 0.25);
+  if (camSnap) { camera.position.copy(camPos); camSnap = false; } else camera.position.lerp(camPos, 1 - Math.exp(-dt * 8));
   G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.05 : 0);
   if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake, 0));
   camera.lookAt(look.set(px + fx * 12, 1.35 + py * 0.9, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
-  const fov = 64 + sf * 15 + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
+  const fov = (near ? 66 + sf * 11 : 64 + sf * 15) + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
+}
+function cockpitCam(dt) { // aus dem Auto heraus: fest an der Fahrerposition, Motorhaube unten im Bild
+  if (!camEye || camEye.car !== player.body) { camEye = carEye(player); camEye.car = player.body; }
+  const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
+  const py = player.y || 0, pitch = (player.pitch || 0) + (player.tilt || 0), e = camEye;
+  camera.position.set(px + fx * e.f, py + e.y, pz + fz * e.f); camSnap = false;
+  G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.03 : 0);
+  if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake * 0.5, (Math.random() - 0.5) * G.shake * 0.5, 0));
+  camera.lookAt(look.set(px + fx * 20, py + e.y - 0.85 - pitch * 20, pz + fz * 20));
+  camRoll = -0.25; camera.rotation.z += player.lean * camRoll;
+  const fov = 70 + sf * 8 + (player.boost ? 6 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
 }
 
 // ---------------------------------------------------------------- Post-Processing
