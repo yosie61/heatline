@@ -1998,6 +1998,12 @@ const CAR_KINDS = {
   proto_sc: { name: 'Supersportwagen', S: [1, 1, 1] },
   proto_wg: { name: 'Sport-Kombi', S: [1, 1, 1] },
   proto_sp: { name: 'Roadster', S: [1, 1, 1] },
+  proto_tr: { name: 'Track-Racer', S: [1, 1, 1] },
+  proto_bg: { name: 'Rallye-Buggy', S: [1, 1, 1] },
+  proto_hy: { name: 'Hypercar', S: [1, 1, 1] },
+  proto_ep: { name: 'Le-Mans-Prototyp', S: [1, 1, 1] },
+  proto_rm: { name: 'Restomod', S: [1, 1, 1] },
+  proto_sw: { name: 'Sport-Kombi', S: [1, 1, 1] },
   proto_su: { name: 'Performance-SUV', S: [1, 1, 1] },
   proto_rd: { name: 'Roadster', S: [1, 1, 1] },
   proto_hb: { name: 'Kompakt', S: [1, 1, 1] },
@@ -2246,7 +2252,13 @@ const GLB_CARS = { proto_lm: { file: 'cars/lm', pl: 0, light: { head: [-1.9, 0.5
   proto_rd: { file: 'cars/rd', pl: 0.35, light: { head: [-1.85, 0.55, 0.8, 0.5, 1.05], tail: [1.85, 0.65, 0.9, 0.3] } },
   proto_hb: { file: 'cars/hb', pl: 0.35, light: { head: [-1.80, 0.6, 0.9, 0.5, 1.05], tail: [1.80, 0.75, 1.05, 0.3] } },
   proto_cp: { file: 'cars/cp', pl: 0.29, light: { head: [-2.00, 0.55, 0.8, 0.5, 1.05], tail: [2.00, 0.65, 0.95, 0.3] } },
-  proto_rs: { file: 'cars/rs', pl: 0.35, light: { head: [-2.05, 0.6, 0.85, 0.5, 1.05], tail: [2.05, 0.7, 1.0, 0.3] } } };
+  proto_rs: { file: 'cars/rs', pl: 0.35, light: { head: [-2.05, 0.6, 0.85, 0.5, 1.05], tail: [2.05, 0.7, 1.0, 0.3] } },
+  proto_tr: { file: 'cars/tr', pl: 0.23, light: { head: [-2.05, 0.55, 0.8, 0.5, 1.05], tail: null } },
+  proto_bg: { file: 'cars/bg', pl: 0.29, light: { head: [-1.75, 0.55, 0.8, 0.5, 1.05], tail: [1.75, 0.6, 0.95, 0.3] } },
+  proto_hy: { file: 'cars/hy', pl: 0.27, light: { head: null, tail: [2.10, 0.6, 0.95, 0.3] } },
+  proto_ep: { file: 'cars/ep', pl: 0.91, light: { head: null, tail: [2.20, 0.6, 0.95, 0.3] } },
+  proto_rm: { file: 'cars/rm', pl: 0.23, light: { head: [-1.90, 0.55, 0.8, 0.5, 1.05], tail: null } },
+  proto_sw: { file: 'cars/sw', pl: 0.43, light: { head: [-2.15, 0.55, 0.8, 0.5, 1.05], tail: [2.15, 0.6, 0.95, 0.3] } } };
 const GLB_DATA = {}, GLB_ORIG = 0x3a3c42; // GLB_ORIG: Lackfarbe „Original“ (Textur unverändert)
 function loadGlbCar(kind) {
   const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
@@ -2285,8 +2297,8 @@ function loadGlbCar(kind) {
       sh.fragmentShader = 'varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float ax = abs(vLP.x), y = vLP.y, z = vLP.z; vec3 dc = diffuseColor.rgb; float dmx = max(dc.r, max(dc.g, dc.b)), dmn = min(dc.r, min(dc.g, dc.b));
         float mRed = smoothstep(0.012, 0.06, dc.r - 1.5 * max(dc.g, dc.b)) * (1.0 - smoothstep(0.1, 0.18, max(dc.g, dc.b) / max(dc.r, 0.001))), mWht = smoothstep(0.25, 0.55, dmx) * (1.0 - smoothstep(0.35, 0.6, (dmx - dmn) / max(dmx, 0.001)));
-        if (z < ${(hd[0] + 0.35).toFixed(3)} && y > ${(hd[1] - 0.15).toFixed(3)} && y < ${(hd[2] + 0.15).toFixed(3)} && ax > 0.2 && vLN.z < 0.3) totalEmissiveRadiance += vec3(3.0, 3.0, 3.3) * mWht;
-        if (z > ${(tl[0] - 0.35).toFixed(3)} && y > ${(tl[1] - 0.15).toFixed(3)} && y < ${(tl[2] + 0.15).toFixed(3)} && ax > 0.15 && vLN.z > -0.3) totalEmissiveRadiance += vec3(4.0, 0.08, 0.12) * mRed;`);
+        ${hd ? '' : '//'}if (z < ${hd ? (hd[0] + 0.35).toFixed(3) : 0} && y > ${hd ? (hd[1] - 0.15).toFixed(3) : 0} && y < ${hd ? (hd[2] + 0.15).toFixed(3) : 0} && ax > 0.2 && vLN.z < 0.3) totalEmissiveRadiance += vec3(3.0, 3.0, 3.3) * mWht;
+        ${tl ? '' : '//'}if (z > ${tl ? (tl[0] - 0.35).toFixed(3) : 0} && y > ${tl ? (tl[1] - 0.15).toFixed(3) : 0} && y < ${tl ? (tl[2] + 0.15).toFixed(3) : 0} && ax > 0.15 && vLN.z > -0.3) totalEmissiveRadiance += vec3(4.0, 0.08, 0.12) * mRed;`);
     };
     return m; };
     D.geo = geo; D.mat = D.mk(); D.ready = true;
@@ -2839,41 +2851,41 @@ function busted() {
 }
 // ---------------------------------------------------------------- Karriere: Heatlist (eigene Rivalen, Rennen, Autos gewinnen)
 const RIVALS = [
-  { n: 15, id: 8, name: 'Tarik', nick: 'Zündfunke', kind: 'hatch', color: 0x2bd46a, accent: 0x111114, livery: 2, wing: 1, max: 51, acc: 0.98, reward: 1500, car: 'Funke R' },
-  { n: 14, id: 'n14', name: 'Bea', nick: 'Bordstein', kind: 'hatch', color: 0xff7a1a, accent: 0x111114, livery: 1, wing: 2, max: 52.5, acc: 1.0, reward: 2000, car: 'Bordstein T' },
-  { n: 13, id: 7, name: 'Lea', nick: 'Kobalt', kind: 'coupe', color: 0x1f6bff, accent: 0xf0f0f0, livery: 1, wing: 2, max: 54, acc: 1.02, reward: 2500, car: 'Kobalt S' },
-  { n: 12, id: 'n12', name: 'Okan', nick: 'Turbolader', kind: 'sedan', color: 0x6a2bd4, accent: 0xf0f0f0, livery: 2, wing: 1, max: 55, acc: 1.035, reward: 3000, car: 'Lader 2.0' },
-  { n: 11, id: 6, name: 'Jonas', nick: 'Bolzen', kind: 'muscle', color: 0xffc21a, accent: 0x111114, livery: 2, wing: 1, max: 56, acc: 1.05, reward: 3500, car: 'Bolzen GT' },
-  { n: 10, id: 'n10', name: 'Fenja', nick: 'Funkenflug', kind: 'coupe', color: 0x18d8c0, accent: 0x18181c, livery: 1, wing: 2, max: 57, acc: 1.065, reward: 4200, car: 'Funkenflug C' },
-  { n: 9, id: 5, name: 'Mira', nick: 'Neon', kind: 'sedan', color: 0xff2f8f, accent: 0x18181c, livery: 1, wing: 2, max: 58, acc: 1.08, reward: 5000, car: 'Neon RS' },
-  { n: 8, id: 'n8', name: 'Bruno', nick: 'Brecher', kind: 'suv', color: 0x3a4a2a, accent: 0xffb02e, livery: 2, wing: 0, max: 59, acc: 1.095, reward: 6000, car: 'Brecher XL' },
-  { n: 7, id: 4, name: 'Emre', nick: 'Sturmfront', kind: 'coupe', color: 0x8a909c, accent: 0xd0202a, livery: 1, wing: 2, max: 60, acc: 1.11, reward: 7000, car: 'Sturm GTR' },
-  { n: 6, id: 'n6', name: 'Selin', nick: 'Seitenwind', kind: 'sedan', color: 0xb8e02a, accent: 0x111114, livery: 1, wing: 2, max: 61, acc: 1.125, reward: 8000, car: 'Seitenwind S' },
-  { n: 5, id: 3, name: 'Kaja', nick: 'Frost', kind: 'muscle', color: 0xe6f2ff, accent: 0x1f6bff, livery: 2, wing: 1, max: 62, acc: 1.14, reward: 9000, car: 'Frost SR' },
-  { n: 4, id: 'n4', name: 'Malik', nick: 'Magnet', kind: 'coupe', color: 0xc0c4cc, accent: 0x2b6bff, livery: 2, wing: 2, max: 63, acc: 1.155, reward: 10500, car: 'Magnet GT' },
-  { n: 3, id: 2, name: 'Viktor', nick: 'Schatten', kind: 'super', color: 0x1a1b20, accent: 0xff5a0a, livery: 1, wing: 2, max: 64, acc: 1.17, reward: 12000, car: 'Schatten X' },
-  { n: 2, id: 'n2', name: 'Hanna', nick: 'Hammerhai', kind: 'super', color: 0x2a6a9a, accent: 0xf0f0f0, livery: 2, wing: 2, max: 65.5, acc: 1.185, reward: 15000, car: 'Hammerhai R' },
-  { n: 1, id: 1, name: 'Anton', nick: 'Der Graf', kind: 'super', color: 0x9a0f1a, accent: 0x111114, livery: 1, wing: 2, max: 67, acc: 1.2, reward: 20000, car: 'Graf Spezial' },
+  { n: 15, id: 8, name: 'Tarik', nick: 'Zündfunke', kind: 'proto_hb', color: GLB_ORIG, accent: 0x111114, livery: 2, wing: 1, max: 51, acc: 0.98, reward: 1500, car: 'Aurex Ion S' },
+  { n: 14, id: 'n14', name: 'Bea', nick: 'Bordstein', kind: 'proto_sd', color: GLB_ORIG, accent: 0x111114, livery: 1, wing: 2, max: 52.5, acc: 1.0, reward: 2000, car: 'Brennholt Regent' },
+  { n: 13, id: 7, name: 'Lea', nick: 'Kobalt', kind: 'proto_wg', color: GLB_ORIG, accent: 0xf0f0f0, livery: 1, wing: 2, max: 54, acc: 1.02, reward: 2500, car: 'Brennholt Tourer 7' },
+  { n: 12, id: 'n12', name: 'Okan', nick: 'Turbolader', kind: 'proto_rs', color: GLB_ORIG, accent: 0xf0f0f0, livery: 2, wing: 1, max: 55, acc: 1.035, reward: 3000, car: 'Kaido Tengu RS' },
+  { n: 11, id: 6, name: 'Jonas', nick: 'Bolzen', kind: 'proto_rm', color: GLB_ORIG, accent: 0x111114, livery: 2, wing: 1, max: 56, acc: 1.05, reward: 3500, car: 'Marlow & Pike Outlaw' },
+  { n: 10, id: 'n10', name: 'Fenja', nick: 'Funkenflug', kind: 'proto_rd', color: GLB_ORIG, accent: 0x18181c, livery: 1, wing: 2, max: 57, acc: 1.065, reward: 4200, car: 'Kaido Ryu R' },
+  { n: 9, id: 5, name: 'Mira', nick: 'Neon', kind: 'proto_sp', color: GLB_ORIG, accent: 0x18181c, livery: 1, wing: 2, max: 58, acc: 1.08, reward: 5000, car: 'Valtrano Serpa' },
+  { n: 8, id: 'n8', name: 'Bruno', nick: 'Brecher', kind: 'proto_su', color: GLB_ORIG, accent: 0xffb02e, livery: 2, wing: 0, max: 59, acc: 1.095, reward: 6000, car: 'Ostwerk Hauer' },
+  { n: 7, id: 4, name: 'Emre', nick: 'Sturmfront', kind: 'proto_sw', color: GLB_ORIG, accent: 0xd0202a, livery: 1, wing: 2, max: 60, acc: 1.11, reward: 7000, car: 'Brennholt Tourer RS' },
+  { n: 6, id: 'n6', name: 'Selin', nick: 'Seitenwind', kind: 'proto_bg', color: GLB_ORIG, accent: 0x111114, livery: 1, wing: 2, max: 61, acc: 1.125, reward: 8000, car: 'Ostwerk Dachs' },
+  { n: 5, id: 3, name: 'Kaja', nick: 'Frost', kind: 'proto_cp', color: GLB_ORIG, accent: 0x1f6bff, livery: 2, wing: 1, max: 62, acc: 1.14, reward: 9000, car: 'Marlow & Pike Rattler' },
+  { n: 4, id: 'n4', name: 'Malik', nick: 'Magnet', kind: 'proto_sc', color: GLB_ORIG, accent: 0x2b6bff, livery: 2, wing: 2, max: 63, acc: 1.155, reward: 10500, car: 'Valtrano Furia GT' },
+  { n: 3, id: 2, name: 'Viktor', nick: 'Schatten', kind: 'proto_tr', color: GLB_ORIG, accent: 0xff5a0a, livery: 1, wing: 2, max: 64, acc: 1.17, reward: 12000, car: 'Valtrano Saetta R' },
+  { n: 2, id: 'n2', name: 'Hanna', nick: 'Hammerhai', kind: 'proto_ep', color: GLB_ORIG, accent: 0xf0f0f0, livery: 2, wing: 2, max: 65.5, acc: 1.185, reward: 15000, car: 'Brennholt Nachtfalke' },
+  { n: 1, id: 1, name: 'Anton', nick: 'Der Graf', kind: 'proto_hy', color: GLB_ORIG, accent: 0x111114, livery: 1, wing: 2, max: 67, acc: 1.2, reward: 20000, car: 'Aurex Zenit' },
 ];
 const HL = RIVALS.length;
-const DEALER = [
-  { id: 'd_hatch', kind: 'hatch', car: 'Kaido Kaze', color: 0xf2f2f2, price: 4000, max: 54, acc: 1.08 },
-  { id: 'd_sedan', kind: 'sedan', car: 'Linie Q', color: 0x22262e, price: 6000, max: 56, acc: 1.05 },
-  { id: 'd_suv', kind: 'suv', car: 'Gipfel X', color: 0x3d5a3a, price: 7000, max: 53, acc: 1.06 },
-  { id: 'd_muscle', kind: 'muscle', car: 'Marlow & Pike Thunder 8', color: 0xc81e1e, price: 9000, max: 59, acc: 1.12 },
-  { id: 'd_super', kind: 'super', car: 'Komet SF', color: 0xffc21a, price: 25000, max: 66, acc: 1.2 },
-  { id: 'd_v12', kind: 'v12', car: 'Falke V12', color: 0x1f6bff, price: 32000, max: 68, acc: 1.24 },
-  { id: 'd_lm', kind: 'proto_lm', car: 'Aurex Nova', color: 0x3a3c42, price: 40000, max: 70, acc: 1.27 }, 
-  { id: 'd_wg', kind: 'proto_wg', car: 'Brennholt Tourer 7', color: 0x3a3c42, price: 15000, max: 62, acc: 1.14 },
+const DEALER = [ // nur noch Modell-Autos (Meshy); Preise und Werte sind Platzhalter
+  { id: 'd_hb', kind: 'proto_hb', car: 'Aurex Ion S', color: 0x3a3c42, price: 11000, max: 59, acc: 1.11 },
   { id: 'd_pk', kind: 'proto_pk', car: 'Ostwerk Bulle', color: 0x3a3c42, price: 12000, max: 58, acc: 1.08 },
-  { id: 'd_sd', kind: 'proto_sd', car: 'Brennholt Regent', color: 0x3a3c42, price: 14000, max: 61, acc: 1.12 },
-  { id: 'd_sp', kind: 'proto_sp', car: 'Valtrano Serpa', color: 0x3a3c42, price: 22000, max: 64, acc: 1.18 },
-  { id: 'd_su', kind: 'proto_su', car: 'Ostwerk Hauer', color: 0x3a3c42, price: 26000, max: 63, acc: 1.15 },
-  { id: 'd_rd', kind: 'proto_rd', car: 'Kaido Ryu R', color: 0x3a3c42, price: 20000, max: 64, acc: 1.17 },
-  { id: 'd_hb', kind: 'proto_hb', car: 'Aurex Ion S', color: 0x3a3c42, price: 11000, max: 60, acc: 1.12 },
-  { id: 'd_cp', kind: 'proto_cp', car: 'Marlow & Pike Rattler', color: 0x3a3c42, price: 24000, max: 65, acc: 1.19 },
-  { id: 'd_rs', kind: 'proto_rs', car: 'Kaido Tengu RS', color: 0x3a3c42, price: 18000, max: 62, acc: 1.18 },
-  { id: 'd_sc', kind: 'proto_sc', car: 'Valtrano Furia GT', color: 0x3a3c42, price: 36000, max: 69, acc: 1.25 }, // Preise und Werte sind Platzhalter
+  { id: 'd_sd', kind: 'proto_sd', car: 'Brennholt Regent', color: 0x3a3c42, price: 14000, max: 60, acc: 1.12 },
+  { id: 'd_wg', kind: 'proto_wg', car: 'Brennholt Tourer 7', color: 0x3a3c42, price: 15000, max: 61, acc: 1.14 },
+  { id: 'd_rs', kind: 'proto_rs', car: 'Kaido Tengu RS', color: 0x3a3c42, price: 18000, max: 61.5, acc: 1.17 },
+  { id: 'd_rm', kind: 'proto_rm', car: 'Marlow & Pike Outlaw', color: 0x3a3c42, price: 19000, max: 62, acc: 1.16 },
+  { id: 'd_rd', kind: 'proto_rd', car: 'Kaido Ryu R', color: 0x3a3c42, price: 20000, max: 62.5, acc: 1.17 },
+  { id: 'd_sp', kind: 'proto_sp', car: 'Valtrano Serpa', color: 0x3a3c42, price: 22000, max: 63, acc: 1.18 },
+  { id: 'd_su', kind: 'proto_su', car: 'Ostwerk Hauer', color: 0x3a3c42, price: 24000, max: 63.5, acc: 1.15 },
+  { id: 'd_sw', kind: 'proto_sw', car: 'Brennholt Tourer RS', color: 0x3a3c42, price: 25000, max: 64, acc: 1.17 },
+  { id: 'd_bg', kind: 'proto_bg', car: 'Ostwerk Dachs', color: 0x3a3c42, price: 26000, max: 64.5, acc: 1.2 },
+  { id: 'd_cp', kind: 'proto_cp', car: 'Marlow & Pike Rattler', color: 0x3a3c42, price: 27000, max: 65, acc: 1.19 },
+  { id: 'd_sc', kind: 'proto_sc', car: 'Valtrano Furia GT', color: 0x3a3c42, price: 36000, max: 67, acc: 1.24 },
+  { id: 'd_tr', kind: 'proto_tr', car: 'Valtrano Saetta R', color: 0x3a3c42, price: 42000, max: 68, acc: 1.27 },
+  { id: 'd_lm', kind: 'proto_lm', car: 'Aurex Nova', color: 0x3a3c42, price: 45000, max: 69.5, acc: 1.28 },
+  { id: 'd_ep', kind: 'proto_ep', car: 'Brennholt Nachtfalke', color: 0x3a3c42, price: 50000, max: 69, acc: 1.28 },
+  { id: 'd_hy', kind: 'proto_hy', car: 'Aurex Zenit', color: 0x3a3c42, price: 60000, max: 70, acc: 1.3 },
 ];
 const PARTS = [
   { k: 'eng', name: 'Motor', info: 'Höchstgeschwindigkeit' }, { k: 'turbo', name: 'Turbo', info: 'Beschleunigung' },
@@ -2905,6 +2917,8 @@ else SAVE.cineV = 1;
 SAVE.cars = SAVE.cars || {}; SAVE.seen = SAVE.seen || {}; SAVE.sw = SAVE.sw || {};
 // Händler-Autos aus älteren Spielständen bekommen die aktuellen Namen
 for (const d of DEALER) if (SAVE.cars[d.id]) SAVE.cars[d.id].car = d.car;
+// Heatlist-Autos fahren jetzt Modell-Autos: schon gewonnene Gegnerautos entsprechend umstellen
+for (const r of RIVALS) { const e = SAVE.cars['r' + r.id]; if (e && e.kind !== r.kind) { e.kind = r.kind; e.car = r.car; e.look.paint = GLB_ORIG; } }
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
   let e = null;
@@ -3346,7 +3360,7 @@ const DRIVERS = [['Benno', 'Kurbel'], ['Sina', 'Funkel'], ['Darius', 'Blech'], [
   ['Kemal', 'Drehzahl'], ['Paula', 'Asphalt'], ['Rico', 'Querstand'], ['Dana', 'Leitplanke'], ['Ferhat', 'Kickdown'], ['Juna', 'Laterne'], ['Sven', 'Ölspur'], ['Merve', 'Blitzer'],
   ['Lukas', 'Abgas'], ['Ayla', 'Kreisel'], ['Tim', 'Kolben'], ['Rabia', 'Spurwechsel'], ['Noah', 'Zündung'], ['Lina', 'Nachtschicht'], ['Can', 'Gully'], ['Greta', 'Brücke']];
 const SPOTS = ['Hafenrunde', 'Lagerhallen-Sprint', 'Tunnelstrecke', 'Brückenduell', 'Industriering', 'Nachtmarkt-Runde', 'Kanal-Sprint', 'Bahnhofsschleife'];
-const SKINDS = ['hatch', 'sedan', 'coupe', 'muscle', 'suv', 'hatch', 'coupe', 'sedan'];
+const SKINDS = ['proto_hb', 'proto_sd', 'proto_cp', 'proto_rm', 'proto_su', 'proto_pk', 'proto_rd', 'proto_rs'];
 const EV_TYPES = ['sprint', 'circuit', 'speed', 'time', 'sprint', 'circuit', 'speed', 'sprint'];
 const EV_CACHE = {};
 function streetRaces(t) {
@@ -3682,7 +3696,8 @@ const ENGINES = {
 };
 const ENGINE_OF = { start: 'm5', coupe: 'm5', hatch: 'i4t', sedan: 'm5', suv: 'v6', muscle: 'v8x', super: 'v8f', v12: 'v12',
   proto_lm: 'v10', proto_wg: 'i5t', proto_pk: 'v8big', proto_sd: 'm5', proto_sp: 'b6', proto_sc: 'v10',
-  proto_su: 'm5', proto_rd: 'i6t', proto_hb: 'i4t', proto_cp: 'v8x', proto_rs: 'i4t' };
+  proto_su: 'm5', proto_rd: 'i6t', proto_hb: 'i4t', proto_cp: 'v8x', proto_rs: 'i4t',
+  proto_tr: 'v10', proto_bg: 'i4j', proto_hy: 'v12', proto_ep: 'v8f', proto_rm: 'v8big', proto_sw: 'm5' };
 function engineLoop(E, rpm, sr, seed) {
   const cycles = 8, cycT = 120 / rpm, n = Math.round(cycles * cycT * sr), x = new Float32Array(n);
   let s = seed | 0 || 1; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
