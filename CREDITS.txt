@@ -22,12 +22,20 @@ Natur (CC0, gemeinfrei):
 - Laub und Nadeln: einzelne Blätter/Zweige aus den Modellen island_tree_02, shrub_04 und fir_tree_01 (Poly Haven), zu Laubbüscheln und Zweigen zusammengesetzt
 Alles auf 256/512 Pixel verkleinert und als WebP eingebettet.
 
-Musik (Kevin MacLeod, incompetech.com, Lizenz: CC BY 4.0, http://creativecommons.org/licenses/by/4.0/):
-"Ethernight Club", "Voltaic", "Brain Dance", "Shiny Tech II", "Exit the Premises", "Go Cart - Loop Mix"
-Kevin MacLeod (incompetech.com)
-Licensed under Creative Commons: By Attribution 4.0
-http://creativecommons.org/licenses/by/4.0/
-Geändert: auf 128 kbps verkleinert und in der Lautstärke angeglichen.
+Musik (Playlists im Ordner music/, auf 96 kbps verkleinert und in der Lautstärke angeglichen):
+Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0, http://creativecommons.org/licenses/by/4.0/
+"Slow Jam", "Cipher", "MTA", "Griphop", "Lewis and Dekalb", "Crunk Knight", "Basic Implosion", "Rocket Power", "Wepa"
+Freesound.org, CC0 (gemeinfrei):
+- "Broken | Free R&B Instrumental" von AudioWay, https://freesound.org/s/494066/
+- "Seduction | R&B Instrumental" von kontraamusic, https://freesound.org/s/790943/
+- "Fireplace Vibe" von Hildegard_Beats, https://freesound.org/s/788958/
+- "Dayum" von loveless1017, https://freesound.org/s/455443/
+- "Bewitched - Dark Hip Hop Music" von shortiefoeva2, https://freesound.org/s/404913/
+- "Dangerous World" von loveless1017, https://freesound.org/s/458147/
+- "A Trap Beat" von Seth_Makes_Sounds, https://freesound.org/s/721440/
+- "Over Loaded | Hiphop Instrumental" von kontraamusic, https://freesound.org/s/790942/
+- "Tokyo | Trap Instrumental" von kontraamusic, https://freesound.org/s/790927/
+- "Whiskey Thoughts | Trap Instrumental" von kontraamusic, https://freesound.org/s/790949/
 
 Motorgeräusche (CC0, gemeinfrei, Freesound.org), zu Schleifen geschnitten, gefiltert und in der Lautstärke angeglichen:
 - sfx/v8_idle.wav und sfx/v8_low.wav: "Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch" von myeclecticself, https://freesound.org/s/585215/
