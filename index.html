@@ -1374,7 +1374,7 @@ function deckRail(c, fx, fz) {
   }
   if (!hitN) return; const [nx, nz] = hitN; // nach außen
   const vn = (fx * c.speed + c.lx) * nx + (fz * c.speed + c.lz) * nz;
-  if (vn > 0) { if (c === player && vn > 5) { G.shake = Math.min(0.4, vn * 0.03); sfx.thud(Math.min(8, vn)); sparks(c.x + nx * 1.2, c.z + nz * 1.2, Math.min(16, vn | 0)); } hit(c, -nx, -nz, fx, fz, null); }
+  if (vn > 0) { if (c === player) sfx.scrape && sfx.scrape(Math.abs(c.speed)); if (c === player && vn > 5) { G.shake = Math.min(0.4, vn * 0.03); sfx.impact ? sfx.impact(vn * 1.4, 'rail') : sfx.thud(Math.min(8, vn)); sparks(c.x + nx * 1.2, c.z + nz * 1.2, Math.min(16, vn | 0)); } hit(c, -nx, -nz, fx, fz, null); }
 }
 const DECK_BLOCKS = new Set(); for (const sg of DECK_SEGS) for (let t = 0; t <= sg.L; t += 3) for (const o of [-DECK_W, 0, DECK_W]) DECK_BLOCKS.add(Math.floor((sg.ax + sg.tx * t - sg.tz * o) / CELL) * 1000 + Math.floor((sg.az + sg.tz * t + sg.tx * o) / CELL));
 const underDeck = (x, z, m = 2) => { const L = DECK_GRID.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)); if (!L) return false;
@@ -2321,7 +2321,7 @@ const fwd = c => [-Math.sin(c.h), -Math.cos(c.h)];
 // Sprung: in der Luft keine Lenkung und kein Gas, Schwerkraft zieht nach unten, Nase folgt der Flugbahn
 function land(c, imp, gh) {
   c.air = false; c.y = gh; c.vy = 0; c.speed *= imp > 12 ? 0.85 : 0.96; c.bounce = Math.min(0.16, imp * 0.012);
-  if (c === player) { G.shake = Math.min(0.6, 0.12 + imp * 0.04); sfx.thud(Math.min(10, imp)); const [fx, fz] = fwd(c);
+  if (c === player) { G.shake = Math.min(0.6, 0.12 + imp * 0.04); sfx.land ? sfx.land(imp) : sfx.thud(Math.min(10, imp)); const [fx, fz] = fwd(c);
     for (let i = 0; i < 10; i++) emit('smoke', c.x + (Math.random() - 0.5) * 2.4, 0.3, c.z + (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 4 + fx * 3, 0.7, (Math.random() - 0.5) * 4 + fz * 3);
     if (imp > 9) sparks(c.x - fx * 1.5, c.z - fz * 1.5, Math.min(24, imp | 0)); }
 }
@@ -2359,7 +2359,7 @@ function drive(c, dt) {
   { const g = (hillAt(c.x + fx * 2, c.z + fz * 2) - hillAt(c.x - fx * 2, c.z - fz * 2)) / 4; c.speed -= 9.8 * g * 0.75 * dt; } // bergauf langsamer, bergab schneller
   potholeHit(c, fx, fz);
   { const cy = c.y || 0, gh = groundAt(c.x, c.z, cy); // Rampe/Hochstraße: hochfahren, an der Kante abheben
-    if (gh - cy > 0.7) { c.x -= (fx * c.speed + c.lx) * dt; c.z -= (fz * c.speed + c.lz) * dt; if (c === player && Math.abs(c.speed) > 4) { G.shake = 0.2; sfx.thud(4); } c.speed *= -0.25; c.lx = c.lz = 0; }
+    if (gh - cy > 0.7) { c.x -= (fx * c.speed + c.lx) * dt; c.z -= (fz * c.speed + c.lz) * dt; if (c === player && Math.abs(c.speed) > 4) { G.shake = 0.2; sfx.impact ? sfx.impact(Math.abs(c.speed) * 0.6, 'wall') : sfx.thud(4); } c.speed *= -0.25; c.lx = c.lz = 0; }
     else if (gh < cy - 0.15 && !(gh > 0 && gh > cy - 0.6 && deckAt(c.x, c.z, cy) === gh)) { c.air = true; c.vy = Math.max(c.vy || 0, 0); } // auf der Hochstraße bergab nicht abheben
     else { c.vy = (gh - cy) / dt; c.y = gh; }
     c.tilt = (c.tilt || 0) + ((gh > 0.02 ? Math.atan2(c.vy, Math.max(4, Math.abs(c.speed))) : 0) - (c.tilt || 0)) * (1 - Math.exp(-12 * dt)); }
@@ -2422,7 +2422,7 @@ function pushCar(s, c, nx, nz, fx, fz) {
   movingCars.add(s);
   if (c === player && imp > 1.5) {
     const ix = c.x - nx * 1.4, iz = c.z - nz * 1.4;
-    G.shake = Math.min(0.5, 0.06 + imp * 0.025); sfx.thud(imp * 1.3); sfx.crunch && sfx.crunch(imp);
+    G.shake = Math.min(0.5, 0.06 + imp * 0.025); sfx.impact ? sfx.impact(imp * 1.6, 'car') : sfx.thud(imp * 1.3);
     if (imp > 3) { sparks(ix, iz, Math.min(26, imp * 1.6 | 0)); for (let i = 0; i < Math.min(18, imp | 0); i++) emit('glass', ix, 0.9, iz, (Math.random() - 0.5) * 8 - nx * 3, 2 + Math.random() * 4, (Math.random() - 0.5) * 8 - nz * 3); }
     if (G.heat) { G.bounty += 25; }
   }
@@ -2596,7 +2596,8 @@ function endPursuit() {
   while (police.length > 3) removeCop(police[0]);
 }
 function onCrash(other, impact) {
-  G.shake = Math.min(0.4, Math.max(0.05, impact * 0.03)); sfx.thud(impact); if (impact > 4) sparks(player.x + fwd(player)[0] * 2, player.z + fwd(player)[1] * 2, Math.min(24, impact * 2 | 0));
+  G.shake = Math.min(0.4, Math.max(0.05, impact * 0.03));
+  if (!sfx.impact) sfx.thud(impact); else if (impact < 3.5) sfx.scrape(Math.abs(player.speed) + impact * 3); else sfx.impact(impact * 1.3, other ? 'car' : 'wall'); if (impact > 4) sparks(player.x + fwd(player)[0] * 2, player.z + fwd(player)[1] * 2, Math.min(24, impact * 2 | 0));
   if (other && other.police && impact > 3) { if (!G.heat) startPursuit(); else { G.prog += 0.15; G.bounty += 50; } }
 }
 
@@ -2704,7 +2705,7 @@ function trCollide(o) { // o: Spieler, Polizei oder Rivale gegen alle Verkehrsau
     const vo = [ofx * o.speed + o.lx, ofz * o.speed + o.lz], vc = c.wreck ? [cfx * c.speed + c.lx, cfz * c.speed + c.lz] : [cfx * c.speed, cfz * c.speed];
     const imp = Math.max(0, -((vo[0] - vc[0]) * nx + (vo[1] - vc[1]) * nz));
     hit(o, nx, nz, ofx, ofz, null);
-    if (imp > 1) { trCrash(c, o, nx, nz, imp); if (o === player) { sfx.crunch && sfx.crunch(imp); if (imp > 4) for (let i = 0; i < Math.min(14, imp | 0); i++) emit('glass', c.x + nx * 1.2, 0.9, c.z + nz * 1.2, (Math.random() - 0.5) * 7 + nx * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 7 + nz * 3); if (G.heat) G.bounty += 25; } }
+    if (imp > 1) { trCrash(c, o, nx, nz, imp); if (o === player) { sfx.impact ? sfx.impact(imp * 1.4, 'car') : sfx.thud(imp); if (imp > 4) for (let i = 0; i < Math.min(14, imp | 0); i++) emit('glass', c.x + nx * 1.2, 0.9, c.z + nz * 1.2, (Math.random() - 0.5) * 7 + nx * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 7 + nz * 3); if (G.heat) G.bounty += 25; } }
   }
 }
 function updateTraffic(dt) {
@@ -3729,12 +3730,65 @@ function startAudio() {
     setInterval(() => { if (!running) { eGain.gain.setTargetAtTime(0, A.currentTime, 0.1); evGain.gain.setTargetAtTime(0, A.currentTime, 0.1); tbGain.gain.setTargetAtTime(0, A.currentTime, 0.1); sg.gain.setTargetAtTime(0, A.currentTime, 0.1); } }, 200);
     document.addEventListener('visibilitychange', () => { if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); });
     sfx.tick = (hi) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = hi ? 1320 : 880; g.gain.setValueAtTime(0.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(0.12, A.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + 0.16); o.connect(g); g.connect(master); o.start(); o.stop(A.currentTime + 0.18); };
-    sfx.crunch = imp => { const n = A.sampleRate * 0.35 | 0, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5) * (Math.random() < 0.08 ? 2.5 : 1);
-      const src = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
-      g.gain.value = Math.min(0.5, 0.08 + imp * 0.02); src.connect(f); f.connect(g); g.connect(master); src.start(); };
-    sfx.thud = imp => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = 70; g.gain.value = Math.min(0.4, imp * 0.03);
-      g.gain.exponentialRampToValueAtTime(0.001, A.currentTime + 0.25); o.connect(g); g.connect(master); o.start(); o.stop(A.currentTime + 0.3); };
+    // ---- Aufprallgeräusche: alles im Spiel erzeugt (Blech, Glas, Holz, Schrammen, Landungen)
+    const SR = A.sampleRate;
+    const mkBuf = (dur, fill) => { const n = Math.round(dur * SR), b = A.createBuffer(1, n, SR), d = b.getChannelData(0); fill(d, n); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); if (m) for (let i = 0; i < n; i++) d[i] *= 0.9 / m; return b; };
+    const bandpass = (x, f, q) => { const w = 6.2832 * f / SR, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0, y = new Float32Array(x.length);
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] - b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+    const rz = () => Math.random() * 2 - 1;
+    // Blech: Krachen aus vielen kleinen Knacksern, durch die Eigentöne einer Karosserie
+    const metalBuf = () => mkBuf(0.9, (d, n) => { const x = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const t = i / SR, env = Math.exp(-t / 0.09) + 0.25 * Math.exp(-t / 0.35); x[i] = rz() * env * 0.5 + (Math.random() < 0.012 * env + 0.002 ? rz() * 3 * env : 0); }
+      const modes = [[180 + Math.random() * 60, 4, 1.2], [420 + Math.random() * 80, 9, 1], [730 + Math.random() * 120, 12, 0.8], [1150 + Math.random() * 200, 14, 0.7], [1900 + Math.random() * 300, 16, 0.5], [3100 + Math.random() * 500, 12, 0.35]];
+      for (const [f, q, g] of modes) { const y = bandpass(x, f, q); for (let i = 0; i < n; i++) d[i] += y[i] * g; }
+      for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] * 1.6 + x[i] * 0.15); });
+    // Glas: heller Knall, danach rieselnde Scherben
+    const glassBuf = () => mkBuf(1.2, (d, n) => {
+      for (let i = 0; i < Math.round(0.03 * SR); i++) d[i] += rz() * Math.exp(-i / SR / 0.008) * 0.8;
+      for (let k = 0; k < 70; k++) { const t0 = Math.pow(Math.random(), 1.8) * 1.0, i0 = Math.round(t0 * SR), f = 2500 + Math.random() * 6500, dec = 0.01 + Math.random() * 0.04, a = (0.25 + Math.random() * 0.75) * Math.exp(-t0 * 2.2);
+        for (let i = 0; i < dec * 5 * SR && i0 + i < n; i++) { const t = i / SR; d[i0 + i] += a * Math.exp(-t / dec) * Math.sin(6.2832 * f * t) * 0.6; } }
+      const y = bandpass(d, 5000, 0.6); for (let i = 0; i < n; i++) d[i] = d[i] * 0.6 + y[i] * 0.8; });
+    // Holz: trockenes Knacken und Splittern
+    const woodBuf = () => mkBuf(0.6, (d, n) => { const x = new Float32Array(n);
+      for (let k = 0; k < 14; k++) { const i0 = Math.round(Math.pow(Math.random(), 2) * 0.35 * SR), a = Math.exp(-i0 / SR * 5) * (k ? 0.5 + Math.random() * 0.5 : 1.6); for (let i = 0; i < 120 && i0 + i < n; i++) x[i0 + i] += rz() * a * Math.exp(-i / 25); }
+      for (const [f, q, g] of [[190, 6, 1], [480, 7, 0.8], [950, 6, 0.6], [2100, 4, 0.4]]) { const y = bandpass(x, f, q); for (let i = 0; i < n; i++) d[i] += y[i] * g; } });
+    // Schrammen: raues Kratzen von Metall an Beton oder Leitplanke (Schleife)
+    const scrapeBuf = mkBuf(2, (d, n) => { let e = 0; const x = new Float32Array(n);
+      for (let i = 0; i < n; i++) { if (Math.random() < 0.004) e = 0.4 + Math.random() * 0.8; e *= 0.9993; x[i] = rz() * (0.35 + e); }
+      for (const [f, q, g] of [[900, 3, 0.8], [1700, 5, 1], [2600, 8, 0.7], [4200, 6, 0.4]]) { const y = bandpass(x, f, q); for (let i = 0; i < n; i++) d[i] += y[i] * g; }
+      const fade = Math.round(0.05 * SR); for (let i = 0; i < fade; i++) { const w = i / fade; d[i] = d[i] * w + d[n - fade + i] * (1 - w); } });
+    const METAL = [metalBuf(), metalBuf(), metalBuf()], GLASS = [glassBuf(), glassBuf()], WOOD = [woodBuf(), woodBuf()];
+    const play = (buf, vol, rate = 1, lp = 0, t0 = 0) => { const s = A.createBufferSource(), g = A.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol;
+      if (lp) { const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; s.connect(f); f.connect(g); } else s.connect(g); g.connect(master); s.start(A.currentTime + t0); };
+    const pick = a => a[Math.random() * a.length | 0];
+    const boom = (vol, f0 = 150, f1 = 48, dur = 0.32) => { const o = A.createOscillator(), g = A.createGain(), t = A.currentTime; o.type = 'sine';
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.setTargetAtTime(0.0001, t + 0.02, dur / 3.5);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.1);
+      burst(dur * 0.9, 260, 0.9, vol * 0.9); }; // Handylautsprecher geben kaum Bass wieder, darum auch ein Anteil um 250 Hz
+    // Schrammen läuft dauernd mit, die Lautstärke kommt von den Berührungen
+    const scSrc = A.createBufferSource(); scSrc.buffer = scrapeBuf; scSrc.loop = true; const scBp = A.createBiquadFilter(); scBp.type = 'peaking'; scBp.frequency.value = 2000; scBp.gain.value = 6;
+    const scG = A.createGain(); scG.gain.value = 0; scSrc.connect(scBp); scBp.connect(scG); scG.connect(master); scSrc.start();
+    let scT = 0, scV = 0, lastImp = 0, lastImpT = -1;
+    sfx.scrape = v => { scV = Math.max(scV, Math.min(1, v / 25)); scT = A.currentTime; };
+    setInterval(() => { const on = A.currentTime - scT < 0.12 && running; scG.gain.setTargetAtTime(on ? 0.05 + scV * 0.22 : 0, A.currentTime, on ? 0.03 : 0.08);
+      scSrc.playbackRate.setTargetAtTime(0.75 + scV * 0.6, A.currentTime, 0.05); if (!on) scV = 0; }, 50);
+    // Aufprall: Stärke bestimmt die Schichten (dumpfer Schlag, Blech, Glas, nachrieselnde Teile)
+    sfx.impact = (imp, kind = 'wall') => {
+      const now = A.currentTime; if (now - lastImpT < 0.14 && imp <= lastImp * 1.3) return; lastImpT = now; lastImp = imp;
+      const k = Math.min(1, imp / 18);
+      if (kind === 'wood') { play(pick(WOOD), 0.25 + k * 0.45, 0.85 + Math.random() * 0.3); boom(0.12 + k * 0.2, 90, 40, 0.2); return; }
+      if (kind === 'soft') { boom(0.1 + k * 0.25, 90, 35, 0.3); burst(0.5, 900, 0.5, 0.04 + k * 0.08); return; }
+      boom(Math.min(0.55, 0.12 + k * 0.5), kind === 'car' ? 110 : 140, 36, 0.22 + k * 0.2);
+      play(pick(METAL), 0.12 + k * 0.5, (kind === 'rail' ? 1.2 : 0.95) + (Math.random() - 0.5) * 0.25, imp < 5 ? 1800 : 0);
+      if (imp > 7 && (kind === 'car' || Math.random() < 0.45)) play(pick(GLASS), 0.08 + k * 0.32, 0.9 + Math.random() * 0.2, 0, 0.02);
+      if (imp > 10) { for (let i = 0; i < 6; i++) burst(0.03 + Math.random() * 0.04, 700 + Math.random() * 2500, 3, 0.03 + Math.random() * 0.05, 0.15 + Math.random() * 0.6); play(pick(METAL), 0.08 + k * 0.15, 0.6, 1200, 0.12); }
+    };
+    // Landung nach Sprung: Federn schlagen durch, bei harter Landung setzt der Unterboden auf
+    sfx.land = imp => { const k = Math.min(1, imp / 14); boom(0.15 + k * 0.4, 85, 30, 0.3 + k * 0.15); burst(0.12, 2400, 2, 0.02 + k * 0.05);
+      if (imp > 8) { play(pick(METAL), 0.06 + k * 0.25, 0.75, 2500, 0.01); sfx.scrape(10 + imp); } };
+    sfx.wood = sp => sfx.impact(Math.min(18, sp * 0.4), 'wood');
+    sfx.crunch = imp => sfx.impact(imp, 'car');
+    sfx.thud = imp => boom(Math.min(0.35, 0.05 + imp * 0.03), 100, 40, 0.2); // Schlagloch, Kanten, kleine Stöße
   } catch (e) {}
 }
 
@@ -3889,6 +3943,7 @@ function emitNat(kind, x, y, z, vx, vy, vz) {
 function natureHit(s, sp) {
   if (sp < 3 || G.t - (s.fxT || -9) < 0.7) return; s.fxT = G.t;
   const cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2, n = Math.min(60, 14 + sp * 1.6 | 0);
+  if (sfx.impact) sfx.impact(Math.min(16, sp * 0.45), s.kind === 'tree' ? 'wood' : 'soft');
   if (s.kind === 'tree') {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.random() * 2.6; emitNat('leaf', cx + Math.cos(a) * r, 3 + Math.random() * 3.5, cz + Math.sin(a) * r, (Math.random() - 0.5) * 1.5, -0.3 - Math.random() * 0.8, (Math.random() - 0.5) * 1.5); }
     G.shake = Math.max(G.shake || 0, 0.12);
@@ -3912,7 +3967,7 @@ function breakFence(s, c, fx, fz) {
   s.broken = true; const sp = Math.abs(c.speed), cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2;
   if (s.prop) { s.prop.m = ZERO_M; propLOD1('wfence', player.x, player.z); }
   c.speed *= 0.82; // nur leicht gebremst
-  if (c === player) { G.shake = Math.max(G.shake || 0, 0.18); sfx.thud(Math.min(8, sp * 0.3)); }
+  if (c === player) { G.shake = Math.max(G.shake || 0, 0.18); sfx.wood ? sfx.wood(sp) : sfx.thud(Math.min(8, sp * 0.3)); }
   if (!plankMat) plankMat = new THREE.MeshStandardMaterial({ map: PROPS.wfence.mesh ? PROPS.wfence.mesh.material.map : null, color: 0xb0a08c, roughness: 0.95 });
   const vdx = fx * sp * Math.sign(c.speed || 1), vdz = fz * sp * Math.sign(c.speed || 1);
   for (let i = 0; i < 5; i++) { // zwei Latten in je zwei Hälften, dazu der Pfosten
