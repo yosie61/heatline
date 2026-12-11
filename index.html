@@ -109,7 +109,9 @@ body.paused #guide{display:none!important}
 .row{display:flex;justify-content:center;flex-wrap:wrap}
 .md2{min-width:96px;min-height:44px;border-radius:22px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:700 16px 'Chakra Petch',sans-serif;cursor:pointer}.md2.sel{background:#fff;color:#0b0618}
 .q2{min-width:76px;min-height:40px;border-radius:20px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Chakra Petch',sans-serif;cursor:pointer}.q2.sel{background:#fff;color:#0b0618}
-.list{max-height:52vh;overflow:auto;text-align:left;margin-bottom:6px}
+.list{max-height:52vh;overflow:auto;text-align:left;margin-bottom:6px;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#menu,.tOpts{touch-action:pan-y;overscroll-behavior:contain}
+#menu>*,.tOpts>*{margin-top:auto;margin-bottom:auto}
 .hr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);margin:5px 0}
 .hr b{font-size:20px;width:40px;color:var(--pink)}.hr .nm{flex:1;font-weight:700}.hr small{display:block;font-weight:400;opacity:.75;font-size:12px}
 .hr.won b{color:#7dffa8}.hr.open{outline:2px solid var(--cyan)}
@@ -3234,7 +3236,9 @@ for (const b of document.querySelectorAll('.btn')) {
   b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} on(true); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => on(false));
 }
-document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+// Seite selbst nicht verschieben, aber Listen und Menüs, die länger als der Bildschirm sind, dürfen scrollen
+const canScroll = el => { for (; el && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
+document.addEventListener('touchmove', e => { if (!canScroll(e.target)) e.preventDefault(); }, { passive: false });
 // Wisch-Lenkung: linke Bildschirmhälfte berühren und seitlich ziehen
 { let id = null, x0 = 0;
   canvas.addEventListener('pointerdown', e => { if (e.clientX < innerWidth * 0.5 && id === null) { id = e.pointerId; x0 = e.clientX; try { canvas.setPointerCapture(id); } catch (_) {} } });
