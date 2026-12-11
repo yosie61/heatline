@@ -15,6 +15,7 @@ Lizenz: CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Geändert: Log
 
 Natur (CC0, gemeinfrei):
 - Rasen: Grass004 (ambientCG, ambientcg.com); Maschendraht: Fence006 (ambientCG)
+- Äcker und Strohballen: farm_soil und withered_grass (Poly Haven)
 - Waldboden forest_leaves_04, Rinde bark_brown_02 und pine_bark (Poly Haven, polyhaven.com)
 - Laub und Nadeln: einzelne Blätter/Zweige aus den Modellen island_tree_02, shrub_04 und fir_tree_01 (Poly Haven), zu Laubbüscheln und Zweigen zusammengesetzt
 Alles auf 256/512 Pixel verkleinert und als WebP eingebettet.
