@@ -277,7 +277,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div id="mOpt"><div class="optCard"><button class="optX back" aria-label="Schließen">✕</button><h2>OPTIONEN</h2>
     <div class="optRow"><span>Tageszeit</span><div class="optCh"><button class="md2" data-m="night">Nacht</button><button class="md2" data-m="day">Tag</button></div></div>
     <div class="optRow"><span>Grafik</span><div class="optCh"><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div></div>
-    <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b><p class="optTxt">Aus = eigene Musik hören, z. B. Spotify im Hintergrund. Die Spielgeräusche laufen dann dazu.</p></div></div>
+    <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b><p class="optTxt">Aus = eigene Musik hören, z. B. Spotify im Hintergrund. Die Spielgeräusche laufen dann dazu, aber nur wenn das Gerät nicht auf lautlos steht.</p></div></div>
     <div class="optRow"><span>Effekte</span><div class="optCh"><input type="range" class="musVol sfxVol" min="0" max="100" step="5" value="80" aria-label="Lautstärke von Motor und Effekten"><b class="musPct sfxPct">80 %</b></div></div>
     <button class="mb big back optDone">Fertig</button></div></div>
   <div id="mScenes"><h2>SZENEN</h2><p>Alle Zwischensequenzen zum Ansehen. 🎬 heißt, dass schon ein Video-Clip drin ist.</p><div id="scList" class="list"></div><button class="mb ghost back">Zurück</button></div>
@@ -326,7 +326,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div class="tOpts" id="tOpts"><div class="optCard"><button class="optX" id="tOptX" aria-label="Schließen">✕</button><h2>OPTIONEN</h2>
     <div class="optRow"><span>Tageszeit</span><div class="optCh"><button class="md sel" data-m="night">Nacht</button><button class="md" data-m="day">Tag</button></div></div>
     <div class="optRow"><span>Grafik</span><div class="optCh"><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div></div>
-    <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b><p class="optTxt">Aus = eigene Musik hören, z. B. Spotify im Hintergrund. Die Spielgeräusche laufen dann dazu.</p></div></div>
+    <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b><p class="optTxt">Aus = eigene Musik hören, z. B. Spotify im Hintergrund. Die Spielgeräusche laufen dann dazu, aber nur wenn das Gerät nicht auf lautlos steht.</p></div></div>
     <div class="optRow"><span>Effekte</span><div class="optCh"><input type="range" class="musVol sfxVol" min="0" max="100" step="5" value="80" aria-label="Lautstärke von Motor und Effekten"><b class="musPct sfxPct">80 %</b></div></div>
     <div class="optRow"><span>Steuerung</span><div class="optCh"><p class="optTxt">Lenken: Pfeiltasten unten oder linke Bildschirmhälfte berühren und seitlich ziehen. Tastatur: WASD, Shift = Nitro, Leertaste = Drift, C = Kamera wechseln (auch Knopf oben neben dem Menü).</p><button id="tiltBtn" class="tiltB" style="display:none">Lenken durch Neigen</button></div></div>
     <div class="optRow"><span>Spielstand</span><div class="optCh"><button class="mb ghost sm" id="goNew">Neue Karriere beginnen</button></div></div>
@@ -3938,7 +3938,7 @@ const music = (() => {
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const ORD = {}; for (const k in LISTS) ORD[k] = shuffle(LISTS[k]);
   // Eigene Musik (z. B. Spotify): Ist die Spielmusik aus, mischen sich die Spielgeräusche nur dazu und halten sie nicht an (iOS Safari)
-  const setSession = () => { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'auto' : 'ambient'; } catch (e) {} };
+  const setSession = () => { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'ambient'; } catch (e) {} };
   const BASE = 0.55, FADE = 1.6;
   let on = true, vol = 60;
   try { const v = localStorage.getItem('heatline_mvol'); if (v !== null) vol = Math.max(0, Math.min(100, +v || 0)); on = localStorage.getItem('heatline_mon') !== '0'; } catch (e) {}
@@ -3988,6 +3988,8 @@ const music = (() => {
     play(want(), true);
   }
   for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
+  // iOS: nach Anrufen, App-Wechsel oder Spotify kann der Ton „unterbrochen“ bleiben, bei der nächsten Berührung wieder anwerfen
+  addEventListener('pointerdown', () => { for (const c of [A, sfx.ctx]) if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) A.suspend().catch(() => {}); else A.resume().catch(() => {}); });
   function sync() {
     document.querySelectorAll('.mus').forEach(b => b.classList.toggle('sel', (b.dataset.mus === '1') === on));
