@@ -12,3 +12,42 @@ Für das Spiel auf 1024/512 Pixel verkleinert, Normal-Maps aus den Höhenkarten 
 Polizeiwagen und Falke V12 (zivile Variante): "Saba V12 '95 Interceptor - Low poly model" von Daniel Zhabotinsky,
 https://sketchfab.com/3d-models/saba-v12-95-interceptor-low-poly-model-63aa215521334cef9c4d8c4c391252ad
 Lizenz: CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Geändert: Logos und Aufdrucke entfernt, eigene Folie, Geometrie zusammengefasst.
+
+Natur (CC0, gemeinfrei):
+- Rasen: Grass004 (ambientCG, ambientcg.com); Maschendraht: Fence006 (ambientCG)
+- Äcker und Strohballen: farm_soil und withered_grass (Poly Haven)
+- Berge: Felsdetail aus aerial_rocks_02 (Poly Haven)
+- Gebäude: distressed_painted_planks, corrugated_iron, corrugated_iron_02, roof_tiles, container_side (Poly Haven)
+- Waldboden forest_leaves_04, Rinde bark_brown_02 und pine_bark (Poly Haven, polyhaven.com)
+- Laub und Nadeln: einzelne Blätter/Zweige aus den Modellen island_tree_02, shrub_04 und fir_tree_01 (Poly Haven), zu Laubbüscheln und Zweigen zusammengesetzt
+Alles auf 256/512 Pixel verkleinert und als WebP eingebettet.
+
+Musik (Playlists im Ordner music/, auf 96 kbps verkleinert und in der Lautstärke angeglichen):
+Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0, http://creativecommons.org/licenses/by/4.0/
+"Slow Jam", "Cipher", "MTA", "Griphop", "Lewis and Dekalb", "Crunk Knight", "Basic Implosion", "Rocket Power", "Wepa"
+Freesound.org, CC0 (gemeinfrei):
+- "Broken | Free R&B Instrumental" von AudioWay, https://freesound.org/s/494066/
+- "Seduction | R&B Instrumental" von kontraamusic, https://freesound.org/s/790943/
+- "Fireplace Vibe" von Hildegard_Beats, https://freesound.org/s/788958/
+- "Dayum" von loveless1017, https://freesound.org/s/455443/
+- "Bewitched - Dark Hip Hop Music" von shortiefoeva2, https://freesound.org/s/404913/
+- "Dangerous World" von loveless1017, https://freesound.org/s/458147/
+- "A Trap Beat" von Seth_Makes_Sounds, https://freesound.org/s/721440/
+- "Over Loaded | Hiphop Instrumental" von kontraamusic, https://freesound.org/s/790942/
+- "Tokyo | Trap Instrumental" von kontraamusic, https://freesound.org/s/790927/
+- "Whiskey Thoughts | Trap Instrumental" von kontraamusic, https://freesound.org/s/790949/
+
+Motorgeräusche (CC0, gemeinfrei, Freesound.org), zu Schleifen geschnitten, gefiltert und in der Lautstärke angeglichen:
+- sfx/v8_idle.wav und sfx/v8_low.wav: "Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch" von myeclecticself, https://freesound.org/s/585215/
+- sfx/v8_high.wav: "R20-37-Constant Fast Car Engine.wav" von craigsmith, https://freesound.org/s/481726/
+Turbo, Abblasen, Auspuffknallen und Crash-Geräusche werden im Spiel selbst erzeugt.
+Aufprall-Geräusche (CC0, Freesound.org), gekürzt und angeglichen:
+- sfx/crash_heavy1.mp3: "car crash long 1" von Logicogonist, https://freesound.org/s/807437/
+- sfx/crash_heavy2.mp3: "crash" von Feed_, https://freesound.org/s/545692/
+- sfx/crash_mid1.mp3: "Clank Car Crash Collision" von qubodup, https://freesound.org/s/151624/
+- sfx/crash_mid2.mp3: "metal_collision.wav" von RichieMcMullen, https://freesound.org/s/386798/
+- sfx/crash_light1.mp3: "Car Door Shutting" von Crimsonblaze, https://freesound.org/s/831891/
+- sfx/crash_light2.mp3: "car door close.wav" von monotraum, https://freesound.org/s/208695/
+Polizeisirene (CC0, Freesound.org), zu nahtlosen Schleifen geschnitten:
+- sfx/siren_wail.wav: "Whelen Wail.wav" von Jefflix, https://freesound.org/s/157867/
+- sfx/siren_yelp.wav: "Whelen Yelp.wav" von Jefflix, https://freesound.org/s/157866/
