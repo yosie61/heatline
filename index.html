@@ -1764,6 +1764,26 @@ function bridge(x0, z0, x1, z1, alongX) {
     }
   }
 }
+// Leitplanken an allen Straßen außerhalb der Stadt (Landstraßen, Bergstraßen, Autobahn), beidseitig, 0,6 m neben dem Fahrbahnrand.
+// Lücken: Kreuzungen, Auffahrten der Hochstraßen, Holzrampen auf den Wiesen; die Insel und Brücken haben eigene Geländer.
+const RAIL_OFF = ROAD / 2 + 0.6;
+function railSide(i, j, alongX, sd) {
+  if (i * CELL >= ISL.x0 - 1) return false; // Insel: offene Ringstraße am Strand
+  const line = (alongX ? j : i) * CELL + sd * RAIL_OFF, c = ((alongX ? i : j) + 0.5) * CELL;
+  return ![-0.5, -0.25, 0, 0.25, 0.5].some(f => alongX ? underDeck(c + f * BLOCK, line, 3) : underDeck(line, c + f * BLOCK, 3)); // Lücke für die Hochstraßen-Auffahrt
+}
+function guardRail(alongX, base, sd, a0, a1) {
+  const line = base + sd * RAIL_OFF, gaps = [];
+  for (const r of RAMPS) { const across = alongX ? r.z : r.x, along = alongX ? r.x : r.z; if (Math.abs(across - line) < 9 && along > a0 - 6 && along < a1 + 6) gaps.push([along - r.W / 2 - 3.5, along + r.W / 2 + 3.5]); } // Zufahrt zur Rampe
+  const parts = []; let p0 = a0; for (const [g0, g1] of gaps.sort((a, b) => a[0] - b[0])) { if (g0 > p0 + 1) parts.push([p0, Math.min(g0, a1)]); p0 = Math.max(p0, g1); } if (p0 < a1 - 1) parts.push([p0, a1]);
+  const railC = lin(0xb8bcc4), postC = lin(0x6a6c72), P = (al, ac) => alongX ? [al, ac] : [ac, al];
+  for (const [b0, b1] of parts) { const L = b1 - b0, m = (b0 + b1) / 2, [mx, mz] = P(m, line);
+    alongX ? plain.box(L, 0.32, 0.1, mx, 0.62, mz, railC) : plain.box(0.1, 0.32, L, mx, 0.62, mz, railC);
+    alongX ? plain.box(L, 0.06, 0.12, mx, 0.8, mz + sd * 0.02, railC) : plain.box(0.12, 0.06, L, mx + sd * 0.02, 0.8, mz, railC); // Oberkante
+    for (let t = b0; t <= b1 + 0.01; t += 4) { const [px, pz] = P(Math.min(t, b1), line + sd * 0.12); plain.box(0.12, 0.72, 0.12, px, 0.36, pz, postC); }
+    alongX ? solid(L, 0.4, mx, mz) : solid(0.4, L, mx, mz); solids[solids.length - 1].kind = 'rail';
+    for (let t = b0 + 5; t < b1 - 1; t += 12) { const [gx, gz] = P(t, line - sd * 0.06); addGlow(alongX ? 0.1 : 0.04, 0.08, alongX ? 0.04 : 0.1, gx, 0.7, gz, ...(sd > 0 ? [1, 0.55, 0.1] : [1, 1, 1]), 1.6); } }
+}
 for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
   for (const [kind, x0, z0, x1, z1, alongX] of [[segH(i, j), i * CELL, j * CELL, (i + 1) * CELL, j * CELL, true], [segV(i, j), i * CELL, j * CELL, i * CELL, (j + 1) * CELL, false]]) {
     if (kind === 'none' && CUT.has(cutK(alongX ? 1 : 0, i, j))) { // weggefallene Straße: Grünzug mit Fußweg und Bäumen
@@ -1813,24 +1833,16 @@ for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
     else if (hw) { // Autobahn: doppelte Mittellinie, gestrichelte Spurlinien, Leitplanke innen
       for (const o of [-0.22, 0.22]) alongX ? marks.box(BLOCK, 0.02, 0.15, (x0 + x1) / 2, 0.02, z0 + o, YEL) : marks.box(0.15, 0.02, BLOCK, x0 + o, 0.02, (z0 + z1) / 2, YEL);
       for (let t = ROAD / 2 + 1; t < CELL - ROAD / 2 - 3; t += 9) for (const o of [-ROAD / 4, ROAD / 4]) mk(start + t + 2, 0.15, o, 4);
-      if (kind === 'road') for (const sd of [-1, 1]) {
-        const bx = alongX ? i : i + (sd > 0 ? 0 : -1), bz = alongX ? j + (sd > 0 ? 0 : -1) : j; if (district(bx, bz) === 'out' || district(bx, bz) === 'beach') continue;
-        const off = sd * (ROAD / 2 + 0.6), cxs = (x0 + x1) / 2, czs = (z0 + z1) / 2;
-        if ([-0.5, -0.25, 0, 0.25, 0.5].some(f => alongX ? underDeck(cxs + f * BLOCK, z0 + off, 3) : underDeck(x0 + off, czs + f * BLOCK, 3))) continue; // Lücke für die Hochstraßen-Auffahrt
-        alongX ? plain.box(BLOCK, 0.32, 0.1, cxs, 0.62, z0 + off, lin(0xb8bcc4)) : plain.box(0.1, 0.32, BLOCK, x0 + off, 0.62, czs, lin(0xb8bcc4));
-        for (let t = ROAD / 2; t <= CELL - ROAD / 2 + 0.01; t += 4) alongX ? plain.box(0.12, 0.7, 0.12, start + t, 0.35, z0 + off + sd * 0.1, lin(0x6a6c72)) : plain.box(0.12, 0.7, 0.12, x0 + off + sd * 0.1, 0.35, start + t, lin(0x6a6c72));
-        alongX ? solid(BLOCK, 0.4, cxs, z0 + off) : solid(0.4, BLOCK, x0 + off, czs);
-        for (let t = ROAD / 2 + 6; t < CELL - ROAD / 2; t += 15) alongX ? addGlow(0.1, 0.08, 0.04, start + t, 0.7, z0 + off - sd * 0.06, 1, 0.55, 0.1, 1.6) : addGlow(0.04, 0.08, 0.1, x0 + off - sd * 0.06, 0.7, start + t, 1, 0.55, 0.1, 1.6);
-      }
     } else { // Landstraße: weiße Mittellinie, Leitpfosten mit Rückstrahlern
       for (let t = ROAD / 2 + 1; t < CELL - ROAD / 2 - 2; t += 7) mk(start + t + 1.5, 0.16, 0, 3);
-      if (kind === 'road') for (const sd of [-1, 1]) for (const t of [ROAD / 2 + 5, CELL - ROAD / 2 - 5]) {
+      if (kind === 'road') for (const sd of [-1, 1]) for (const t of [ROAD / 2 + 5, CELL - ROAD / 2 - 5]) { if (railSide(i, j, alongX, sd)) continue; // dort steht schon die Leitplanke
         const off = sd * (ROAD / 2 + 0.7), px = alongX ? start + t : x0 + off, pz = alongX ? z0 + off : start + t;
         addProp('post', px, 0, pz, alongX ? 0 : Math.PI / 2);
         addGlow(alongX ? 0.06 : 0.02, 0.1, alongX ? 0.02 : 0.06, px - (alongX ? 0 : sd * 0.07), 0.82, pz - (alongX ? sd * 0.07 : 0), ...(sd > 0 ? [1, 0.5, 0.1] : [1, 1, 1]), 1.4);
       }
     }
     for (const o of [-ROAD / 2 + 0.7, ROAD / 2 - 0.7]) alongX ? marks.box(BLOCK - 1, 0.02, 0.18, (x0 + x1) / 2, 0.02, z0 + o, WHT) : marks.box(0.18, 0.02, BLOCK - 1, x0 + o, 0.02, (z0 + z1) / 2, WHT);
+    if (kind === 'road' && !city) for (const sd of [-1, 1]) if (railSide(i, j, alongX, sd)) guardRail(alongX, alongX ? z0 : x0, sd, start + ROAD / 2, start + CELL - ROAD / 2);
   }
 }
 // Kreuzungen: Fläche, Zebrastreifen, Laternen
@@ -1844,6 +1856,9 @@ for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
       continue; }
     const a = [x - ROAD / 2, z - ROAD / 2, x + ROAD / 2, z + ROAD / 2]; waterQuads.push(a); solids.push({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); continue; }
   landQuads.push([x - ROAD / 2, z - ROAD / 2, x + ROAD / 2, z + ROAD / 2]);
+  if (!cityNode(i, j) && i <= I1 + 2) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // Leitplanke quer über die Seiten der Kreuzung ohne Straße (sonst Lücke)
+    if (edgesOf(i, j).some(([a, b]) => a === i + dx && b === j + dz) || underDeck(x + dx * RAIL_OFF, z + dz * RAIL_OFF, 3)) continue;
+    guardRail(dx === 0, dx ? x : z, dx || dz, (dx ? z : x) - RAIL_OFF, (dx ? z : x) + RAIL_OFF); }
   if (!cityNode(i, j)) { // Umland: nur an Abzweigungen eine Laterne, auf der Seite mit festem Boden
     if (edgesOf(i, j).length < 3) continue;
     const c = [[1, 1], [-1, -1], [1, -1], [-1, 1]].find(([a, b]) => { const d = district(i + (a > 0 ? 0 : -1), j + (b > 0 ? 0 : -1)); return d !== 'water' && d !== 'out' && d !== 'beach' && d !== 'ibeach' && d !== 'sea'; }); if (!c) continue;
