@@ -765,7 +765,9 @@ function warpQuad(b, C, N, UV, col) { // C: 4 Ecken als Ring [x,y,z], UV: 4 Paar
   };
   rec(0, 0, 1, 1, 0);
 }
+const BOXLOG = /[?&]audit/.test(location.search) ? [] : null; // nur zum Prüfen: alle Kästen merken
 Merger.prototype.box = function (sx, sy, sz, x, y, z, col, uvFn) {
+  if (BOXLOG) BOXLOG.push([sx, sy, sz, x, y, z, this]);
   const b = this.buf(x, z), P = BOX_NI.attributes.position.array, Nn = BOX_NI.attributes.normal.array, U = BOX_NI.attributes.uv.array;
   if ((sx > 2.5 || sz > 2.5) && warpedArea(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2)) { // im Hügelland: Seiten fein unterteilen
     for (let f = 0; f < 6; f++) { if (this.top && f !== 2) continue;
@@ -1813,7 +1815,7 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
   const lc = harbor ? [1, 0.5, 0.15] : east ? [1, 0.75, 0.45] : [1, 0.72, 0.42];
   let px = x + ROAD / 2 + 0.8, pz = z + ROAD / 2 + 0.8;
   if (wet(i, j)) { px = x - ROAD / 2 - 0.8; pz = z - ROAD / 2 - 0.8; if (wet(i - 1, j - 1)) continue; }
-  plain.box(0.22, 7, 0.22, px, 3.5, pz, lin(0x222229)); plain.box(2.6, 0.18, 0.22, px - Math.sign(px - x) * 1.2, 7, pz, lin(0x222229));
+  plain.box(0.22, 7, 0.22, px, 3.5, pz, lin(0x222229)); solid(0.4, 0.4, px, pz, true, 'pole'); plain.box(2.6, 0.18, 0.22, px - Math.sign(px - x) * 1.2, 7, pz, lin(0x222229));
   const hx = px - Math.sign(px - x) * 2.2;
   addGlow(0.9, 0.12, 0.5, hx, 6.88, pz, ...lc, 4);
   cones.push([hx, pz]); addPool(12, 12, hx, pz, lc[0], lc[1] * 0.85, lc[2] * 0.7);
@@ -1822,13 +1824,13 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
 for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) {
   if (!validNode(i, j) || edgesOf(i, j).length < 3 || j > RIVER_J || wet(i - 1, j - 1) || !inCity(i - 1, j - 1)) continue;
   const px = i * CELL - ROAD / 2 - 0.7, pz = j * CELL - ROAD / 2 - 0.7, k = (i * 7 + j * 3) % 3;
-  plain.box(0.2, 5.2, 0.2, px, 2.6, pz, lin(0x1a1a1f)); plain.box(4.2, 0.16, 0.16, px + 2.1, 5.1, pz, lin(0x1a1a1f));
+  plain.box(0.2, 5.2, 0.2, px, 2.6, pz, lin(0x1a1a1f)); solid(0.4, 0.4, px, pz, true, 'pole'); plain.box(4.2, 0.16, 0.16, px + 2.1, 5.1, pz, lin(0x1a1a1f));
   plain.box(0.45, 1.3, 0.35, px + 3.9, 4.4, pz, lin(0x101014));
   const on = [[2.5, 0.05, 0.05], [2.5, 1.4, 0.05], [0.1, 2.5, 0.6]];
   for (let n = 0; n < 3; n++) addGlow(0.26, 0.26, 0.06, px + 3.9, 4.8 - n * 0.4, pz + 0.2, ...(n === k ? on[n] : [0.08, 0.08, 0.08]));
   addPool(5, 5, px + 3.9, pz + 2, ...on[k].map(v => v * 0.35));
   // Straßenschild
-  plain.box(0.08, 2.4, 0.08, px + 0.3, 1.2, pz + 0.3, lin(0x8a8a95)); addGlow(1.4, 0.35, 0.04, px + 0.3, 2.5, pz + 0.3, 0.1, 0.45, 0.25, 1.2);
+  plain.box(0.08, 2.4, 0.08, px + 0.3, 1.2, pz + 0.3, lin(0x8a8a95)); solid(0.3, 0.3, px + 0.3, pz + 0.3, true, 'pole'); addGlow(1.4, 0.35, 0.04, px + 0.3, 2.5, pz + 0.3, 0.1, 0.45, 0.25, 1.2);
 }
 // Rand der Spielwelt: begrünter Erdwall neben der Autobahn (weich statt Mauer); im Osten Strand und Meer
 const SX = WX1 + BEACH * CELL - 16; // hier beginnt der Strand ins Wasser abzufallen
@@ -1912,7 +1914,7 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
     if (!edgesOf(i, j).some(([a, b]) => a === i - dx && b === j - dz) || !(dx ? hwH(j) : hwV(i))) continue; // nur Anfahrt über die Autobahn
     const rx = -dz, rz = dx, ox = i * CELL - dx * (ROAD / 2 + 16) + rx * (ROAD / 2 + 1.6), oz = j * CELL - dz * (ROAD / 2 + 16) + rz * (ROAD / 2 + 1.6);
     if (district(Math.floor(ox / CELL), Math.floor(oz / CELL)) === 'out') continue;
-    for (const s of [-1, 1]) plain.box(0.18, 5.6, 0.18, ox + dz * s * 2.2, 2.8, oz - dx * s * 2.2, lin(0x8a8c92));
+    for (const s of [-1, 1]) { plain.box(0.18, 5.6, 0.18, ox + dz * s * 2.2, 2.8, oz - dx * s * 2.2, lin(0x8a8c92)); solid(0.4, 0.4, ox + dz * s * 2.2, oz - dx * s * 2.2, true, 'pole'); }
     const v0 = 1 - (k + 1) / 4, v1 = 1 - k / 4, P = (a, y) => new THREE.Vector3(ox + rx * a, y, oz + rz * a), n = new THREE.Vector3(-dx, 0, -dz);
     hwSigns.quad([P(-2.6, 3.6), P(2.6, 3.6), P(2.6, 6.2), P(-2.6, 6.2)].map(p => p.add(n.clone().multiplyScalar(0.12))), n, [[0, v0], [1, v0], [1, v1], [0, v1]], W1);
     plain.box(dx ? 0.1 : 5.3, 2.7, dx ? 5.3 : 0.1, ox, 4.9, oz, lin(0x30343a)); solid(0.5, 0.5, ox, oz, true);
@@ -1997,7 +1999,7 @@ const deckM = new Merger(), deckLines = new Merger();
   // Schrägseilbrücke: Nordtangente über den äußeren Landstraßenring im Osten (Pylon mit Seilfächer)
   { const xc = (NX + MID2) * CELL, c = deckPt(xc, -231), top = c.h + 34; ledge(span(u => [xc - 64 + u * 128, -231], 32));
     for (const sd of [-1, 1]) { const ps = at(c, sd * SO, 0);
-      plain.box(1.2, top, 1.2, ps.x, top / 2, ps.z, lin(0xe6e6ea)); solid(1.2, 1.2, ps.x, ps.z);
+      plain.box(1.2, top, 1.2, ps.x, top / 2, ps.z, lin(0xe6e6ea)); solid(1.2, 1.2, ps.x, ps.z); solids[solids.length - 1].top = top; // Pylon reicht bis zum Boden
       for (let k = 1; k <= 5; k++) for (const dir of [-1, 1]) { const q = deckPt(xc + dir * k * 11, -231); beam(plain, V(ps.x, top - 2 - k * 1.6, ps.z), at(q, sd * SO, q.h + 0.15), 0.14, steel); }
       addGlow(0.5, 0.5, 0.5, ps.x, top + 0.4, ps.z, 1, 0.1, 0.1, 3); }
     beam(plain, at(c, -SO, top - 1), at(c, SO, top - 1), 1.4, lin(0xe6e6ea)); }
