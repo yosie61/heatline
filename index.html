@@ -297,7 +297,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
       <div class="evPager"><span id="evPage"></span> · Wischen oder antippen, zweimal tippen startet</div>
       <div class="evInfo"><h3 id="evName"></h3><div class="opp"><div class="fc" id="evFace"></div><dl id="evRows"></dl></div><div class="evBtns"><button class="mb ghost" id="evNav">Hinfahren</button><button class="mb big" id="evGo">Starten</button></div></div>
     </div>
-    <div class="evR"><canvas id="evMap" width="520" height="560"></canvas></div>
+    <div class="evR"><canvas id="evMap" width="1040" height="1120"></canvas></div>
   </div></div>
   <div id="mShop"><h2>AUTOHÄNDLER</h2><p id="shopMoney"></p><div id="shopList" class="list"></div><button class="mb ghost" id="shopBack">Zur Garage</button></div>
 </div></div>
@@ -1195,7 +1195,9 @@ function sign(x, z, fx, fz, h, side, n) {
     [[u0, v0], [u0 + 0.5, v0], [u0 + 0.5, v1], [u0, v1]], new THREE.Color(1, 1, 1));
   addPool(w * 1.4, 6, cx + side[0] * 3, cz + side[1] * 3, ...n);
 }
+const MAP_BLD = []; // Gebäude-Grundrisse für die Stadtkarte
 function building(x, z, fx, fz, h, onSkyline, signChance = 0.45) {
+  MAP_BLD.push([x, z, fx, fz, h]);
   const k = Math.floor(rnd() * 4), ou = Math.floor(rnd() * 8) / 8, ov = Math.floor(rnd() * 8) / 8;
   facades[k].box(fx, h, fz, x, h / 2, z, tint(), facadeUV(fx, h, fz, ou, ov));
   if (!onSkyline) {
@@ -3526,14 +3528,41 @@ function renderStreet() {
   $('evNav').style.display = R.active ? 'none' : ''; $('evNav').onclick = () => { const sp = spotList().find(x => x.e && x.e.id === (e.duel ? 'duel' : e.id)); if (sp) { setNav(sp); resume(); } };
 }
 function startEvent(e) { if (e.duel) { if (qualOf().ready) startRace(curRival()); return; } startRace(e); }
+// Stadtkarte im Luftbild-Stil: einmal vorgezeichnet (1 Pixel = 1 Meter), für Rennkarte und Minikarte
+let MAP_BASE = null; const MB = { x0: WX0 - 260, z0: WZ0 - 260, x1: WX1 + 260, z1: WZ1 + 260 };
+function mapBase() {
+  if (MAP_BASE) return MAP_BASE;
+  const cv = document.createElement('canvas'), w = Math.ceil(MB.x1 - MB.x0), h = Math.ceil(MB.z1 - MB.z0); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.translate(-MB.x0, -MB.z0);
+  g.fillStyle = '#1a2a1c'; g.fillRect(MB.x0, MB.z0, w, h);
+  const COL = { sea: '#0c2b45', water: '#12416a', beach: '#8a7d55', land: '#22341f', down: '#2b2933', east: '#292b33', harbor: '#272c30', neu: '#2b2d38', sued: '#2e2a2b' };
+  const ci0 = Math.floor(MB.x0 / CELL), ci1 = Math.ceil(MB.x1 / CELL), cj0 = Math.floor(MB.z0 / CELL), cj1 = Math.ceil(MB.z1 / CELL), cnt = {};
+  for (let i = ci0; i < ci1; i++) for (let j = cj0; j < cj1; j++) { const d = district(i, j); if (d === 'out') continue;
+    g.fillStyle = COL[d] || COL.land; g.fillRect(i * CELL - 0.5, j * CELL - 0.5, CELL + 1, CELL + 1);
+    if (d === 'land' && ((i * 7 + j * 3) % 5 < 2)) { g.fillStyle = (i + j) % 2 ? 'rgba(120,140,60,0.22)' : 'rgba(90,120,50,0.18)'; g.fillRect(i * CELL + 6, j * CELL + 6, CELL - 12, CELL - 12); } // Felder
+    if (COL[d] && d !== 'land' && d !== 'water' && d !== 'sea' && d !== 'beach') { const c = cnt[d] || (cnt[d] = [0, 0, 0]); c[0] += i; c[1] += j; c[2]++; } }
+  g.fillStyle = '#12416a'; for (const q of waterQuads) g.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]);
+  g.fillStyle = '#2d5a2b'; for (const t of solids) if (t.kind === 'tree') { g.beginPath(); g.arc((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, 2.6, 0, 7); g.fill(); } // Bäume und Parks
+  const road = (cond, width, col) => { g.lineWidth = width; g.strokeStyle = col; g.beginPath(); for (const r of roadSegs) if (cond(r)) { g.moveTo(r[0], r[1]); g.lineTo(r[2], r[3]); } g.stroke(); };
+  g.lineCap = 'square';
+  road(r => r[5] !== 'hw', ROAD + 2.5, '#2a2a30'); road(r => r[5] === 'land', ROAD - 1, '#8f897c'); road(r => r[5] === 'city', ROAD - 1, '#a9a5b8'); // Straßen mit Rand
+  road(r => r[5] === 'hw', ROAD + 6, '#3a2a10'); road(r => r[5] === 'hw', ROAD + 1, '#c99a3c'); // Autobahn
+  g.lineCap = 'round'; g.lineJoin = 'round'; for (const [lw, col] of [[DECK_W + 5, '#3a2a10'], [DECK_W, '#e2a640']]) { g.lineWidth = lw; g.strokeStyle = col; for (const P of DECKS) { g.beginPath(); P.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); } }
+  for (const [x, z, fx, fz, hh] of MAP_BLD) { const l = Math.min(1, hh / 70); // Dächer von oben, hohe Häuser heller mit längerem Schatten
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(x - fx / 2 + 1.5 + l * 3, z - fz / 2 + 1.5 + l * 3, fx, fz);
+    const v = 58 + l * 70 | 0; g.fillStyle = `rgb(${v},${v - 4},${v + 12})`; g.fillRect(x - fx / 2, z - fz / 2, fx, fz);
+    g.fillStyle = `rgba(255,255,255,${0.06 + l * 0.1})`; g.fillRect(x - fx / 2 + fx * 0.2, z - fz / 2 + fz * 0.2, fx * 0.6, fz * 0.6); }
+  MB.labels = cnt; MAP_BASE = cv; return cv;
+}
 function drawEvMap(r) {
   const cv = $('evMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height, EW = WX1 - WX0, EH = WZ1 - WZ0, sc = Math.min(W / EW, H / EH) * 0.95;
   g.clearRect(0, 0, W, H); g.save(); g.translate((W - EW * sc) / 2 - WX0 * sc, (H - EH * sc) / 2 - WZ0 * sc); g.scale(sc, sc);
-  g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 0, NX * CELL, NZ * CELL); // Stadtgebiet
-  g.fillStyle = 'rgba(255,255,255,0.22)'; g.font = '900 120px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HEATCITY', NX * CELL / 2, NZ * CELL / 2);
-  g.lineCap = 'round'; g.lineWidth = DECK_W * 1.2; g.strokeStyle = 'rgba(255,200,80,0.55)'; for (const P of DECKS) { g.beginPath(); P.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); }
-  g.lineCap = 'round'; g.lineWidth = ROAD * 0.9; g.strokeStyle = 'rgba(190,175,255,0.28)'; g.beginPath(); for (const q of roadSegs) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
-  g.strokeStyle = 'rgba(80,140,255,0.35)'; g.beginPath(); for (const q of roadSegs) if (q[4]) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
+  g.drawImage(mapBase(), MB.x0, MB.z0);
+  const NAMES = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt' }; // Viertelnamen nur auf der großen Karte
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 46px system-ui, sans-serif';
+  for (const d in MB.labels) { const [a, b, n] = MB.labels[d], x = (a / n + 0.5) * CELL, z = (b / n + 0.5) * CELL, t = NAMES[d].toUpperCase();
+    g.lineWidth = 7; g.strokeStyle = 'rgba(8,4,20,0.9)'; g.strokeText(t, x, z); g.fillStyle = '#e8f6ff'; g.fillText(t, x, z); }
+  g.lineCap = 'round'; g.lineJoin = 'round';
   if (r) { g.strokeStyle = '#3fe0ff'; g.lineWidth = 9; g.shadowColor = '#3fe0ff'; g.shadowBlur = 12; g.beginPath(); r.nodes.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); g.shadowBlur = 0;
     const [ex, ez] = r.nodes[r.nodes.length - 1]; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ez, 14, 0, 7); g.fill(); g.fillStyle = '#ff3fa4'; g.beginPath(); g.arc(ex, ez, 8, 0, 7); g.fill(); }
   g.fillStyle = '#ffb02e'; g.beginPath(); g.arc(player.x, player.z, 16, 0, 7); g.fill();
@@ -4120,11 +4149,8 @@ function hud() {
   // Minikarte
   const W = 320, s = W / 230; mapC.clearRect(0, 0, W, W); mapC.save(); mapC.translate(W / 2, W / 2); mapC.rotate(player.h); mapC.scale(s, s); mapC.translate(-player.x, -player.z);
   const nb = (x0, z0, x1, z1) => x1 > player.x - 160 && x0 < player.x + 160 && z1 > player.z - 160 && z0 < player.z + 160; // nur, was auf die Karte passt
-  mapC.fillStyle = 'rgba(40,110,200,0.55)'; for (const q of waterQuads) if (nb(q[0], q[1], q[2], q[3])) mapC.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]);
+  { const B = mapBase(), sx = Math.max(0, player.x - 170 - MB.x0 | 0), sz = Math.max(0, player.z - 170 - MB.z0 | 0); mapC.globalAlpha = 0.92; mapC.drawImage(B, sx, sz, 340, 340, MB.x0 + sx, MB.z0 + sz, 340, 340); mapC.globalAlpha = 1; } // Luftbild-Ausschnitt
   mapC.lineWidth = ROAD; mapC.lineCap = 'square';
-  mapC.strokeStyle = 'rgba(200,180,255,0.4)'; mapC.beginPath(); for (const r of roadSegs) if (!r[4] && r[5] !== 'hw' && nb(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3]))) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
-  mapC.strokeStyle = 'rgba(255,200,80,0.6)'; mapC.beginPath(); for (const r of roadSegs) if (!r[4] && r[5] === 'hw' && nb(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3]))) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
-  mapC.strokeStyle = 'rgba(255,200,80,0.6)'; mapC.lineWidth = DECK_W; for (const P of DECKS) { mapC.beginPath(); P.forEach(([x, z], k) => k ? mapC.lineTo(x, z) : mapC.moveTo(x, z)); mapC.stroke(); } mapC.lineWidth = ROAD;
   mapC.strokeStyle = 'rgba(255,90,190,0.85)'; mapC.beginPath(); for (const r of roadSegs) if (r[4]) { mapC.moveTo(r[0], r[1]); mapC.lineTo(r[2], r[3]); } mapC.stroke();
   for (const c of police) { mapC.fillStyle = c.state === 'chase' ? (blink ? '#ff2040' : '#3050ff') : '#ffffff'; mapC.beginPath(); mapC.arc(c.x, c.z, 4, 0, 7); mapC.fill(); }
   if (R.active) {
