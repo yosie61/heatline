@@ -481,7 +481,9 @@ function photoMat(mat, P, rep, macro, macMean, gain, nScale) {
     sh.fragmentShader = 'uniform sampler2D uMacro;\nuniform float uMacMean, uGain, uRep;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', '#include <map_fragment>\n vec3 macC = pow(texture2D(uMacro, vUv / uRep).rgb, vec3(2.2)); diffuseColor.rgb *= clamp(dot(macC, vec3(0.333)) / uMacMean, 0.2, 2.2) * uGain;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.6);') // keine winzigen Glanzpunkte im Scheinwerferlicht
-      .replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D(alphaMap, vUv / uRep).g;\n#endif'); };
+      .replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D(alphaMap, vUv / uRep).g;\n#endif')
+      // Asphalt und Pflaster leuchten nie selbst: überhelle Glanzpunkte grau machen und deckeln, sonst malt der Leuchteffekt bunte Punkte daraus (iPad)
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float hlM = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); if (hlM > 0.9) { float hlL = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = vec3(min(hlL, 1.1)); } }'); };
   const L = new THREE.TextureLoader(), set = (url, k, srgb) => L.load(url, t => { if (k === 'normalMap') t = cleanNormal(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = anis; if (srgb) t.encoding = THREE.sRGBEncoding;
     mat[k] = t; if (k === 'normalMap') mat.normalScale.set(nScale, nScale); if (k === 'roughnessMap') mat.roughness = 1; mat.needsUpdate = true; });
   set(P.d, 'map', true); set(P.r, 'roughnessMap', false); set(P.n, 'normalMap', false);
@@ -1461,9 +1463,9 @@ function cTree(x, z, pine, hard = true) {
   solid(0.9, 0.9, x, z, true, 'tree'); // jeder Baum ist ein Hindernis, auch Alleebäume und Bäume am Waldrand
 }
 function pasture(cx, cz, sides) { // Weidezaun am Rand des Blocks; Lücke in der Mitte jeder Seite als Tor
-  const e = BLOCK / 2 - 0.6, first = Math.floor(rndD() * 4);
+  const e = BLOCK / 2 - 1.5, first = Math.floor(rndD() * 4); // innen hinter der Leitplanke
   for (let q = 0; q < sides; q++) { const sd = (first + q) % 4, sx = sd === 0 ? -1 : sd === 1 ? 1 : 0, sz = sd === 2 ? -1 : sd === 3 ? 1 : 0;
-    for (let t = -(BLOCK / 2 - 1.5); t <= BLOCK / 2 - 1.5; t += 3) { if (Math.abs(t) < 2) continue;
+    for (let t = -(BLOCK / 2 - 3); t <= BLOCK / 2 - 3; t += 3) { if (Math.abs(t) < 2) continue;
       const x = cx + sx * e + (sz ? t : 0), z = cz + sz * e + (sx ? t : 0), ry = sx ? Math.PI / 2 : 0;
       addProp('wfence', x, 0, z, ry + (rndD() - 0.5) * 0.03, 1, new THREE.Color().setScalar(0.75 + rndD() * 0.3)); solid(sx ? 0.3 : 3, sx ? 3 : 0.3, x, z, true, 'fence'); solids[solids.length - 1].prop = PROPS.wfence.list[PROPS.wfence.list.length - 1]; solids[solids.length - 1].ry = ry; } }
 }
@@ -1540,7 +1542,7 @@ function pickZone(bi, bj, dCity) {
 }
 function suburb(cx, cz) { // Einfamilienhäuser mit Garten und Hecke: weicher Übergang von der Stadt ins Grüne
   for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.85) { house(cx + ox * 6.2, cz + oz * 6.2); if (rnd() < 0.5) cTree(cx + ox * 10.3, cz + oz * 2.5, false); }
-  for (const s of [-1, 1]) for (let t = -10; t <= 10; t += 4) if (Math.abs(t) > 2) addProp('hedge', cx + t, 0.05, cz + s * (BLOCK / 2 - 0.8), 0);
+  for (const s of [-1, 1]) for (let t = -10; t <= 10; t += 4) if (Math.abs(t) > 2) addProp('hedge', cx + t, 0.05, cz + s * (BLOCK / 2 - 1.7), 0);
 }
 function countryBlock(bi, bj) {
   const cx = (bi + 0.5) * CELL, cz = (bj + 0.5) * CELL, k0 = rnd(), along = rnd() < 0.5;
@@ -1627,10 +1629,10 @@ let seedB = 777; const rndB = () => (seedB = (seedB * 16807) % 2147483647) / 214
 function site(cx, cz) {
   const s = rndB() < 0.5 ? 1 : -1, lane = cx + 5, e = BLOCK / 2 - 0.5;
   plain.box(BLOCK - 1, 0.1, BLOCK - 1, cx, 0.21, cz, lin(0x6a5c4a));
-  for (const sz of [-1, 1]) for (let t = -13.25; t <= 13.3; t += 3.5) { const x = cx + t; if (x > lane - 4 && x < lane + 4) continue; // Tore auf der Rampenspur
+  for (const sz of [-1, 1]) for (let t = -(e - 1.75); t <= e - 1.74; t += 3.5) { const x = cx + t; if (x > lane - 4 && x < lane + 4) continue; // Tore auf der Rampenspur
     addProp('bzaun', x, 0.2, cz + sz * e, 0); solid(3.5, 0.4, x, cz + sz * e); }
-  for (const sx of [-1, 1]) for (let t = -13.25; t <= 13.3; t += 3.5) { addProp('bzaun', cx + sx * e, 0.2, cz + t, Math.PI / 2); solid(0.4, 3.5, cx + sx * e, cz + t); }
-  for (const sz of [-1, 1]) for (const ox of [-4.2, 4.2]) addProp('bake', lane + ox, 0.2, cz + sz * (e + 0.6), 0);
+  for (const sx of [-1, 1]) for (let t = -(e - 1.75); t <= e - 1.74; t += 3.5) { addProp('bzaun', cx + sx * e, 0.2, cz + t, Math.PI / 2); solid(0.4, 3.5, cx + sx * e, cz + t); }
+  for (const sz of [-1, 1]) for (const ox of [-4.2, 4.2]) addProp('bake', lane + ox, 0.2, cz + sz * (e + 0.25), 0);
   ramp(lane, cz + s * (BLOCK / 2 - 1.5), 0, -s, 9, 6, 2.2, true); // Erdrampe
   NOPARK.push([lane - 5, lane + 5, cz - e - 9, cz - e + 1], [lane - 5, lane + 5, cz + e - 1, cz + e + 9]);
   // Rohbau: Stützen und Decken, oberstes Geschoss erst halb
@@ -1646,7 +1648,7 @@ function site(cx, cz) {
   addProp('tcrane', bx - 3, 0.2, cz + s * (BLOCK / 2 - 1.9), rndB() * 6.28); solid(3.4, 3.4, bx - 3, cz + s * (BLOCK / 2 - 1.9));
   addGlow(0.4, 0.4, 0.4, bx - 3, 44, cz + s * (BLOCK / 2 - 1.9), 3, 0.1, 0.1, 2.5);
   addProp('cont', cx + BLOCK / 2 - 1.5, 0.2, cz - s * 3, Math.PI / 2, 1, lin(0xd8d8d0)); solid(2.6, 6.2, cx + BLOCK / 2 - 1.5, cz - s * 3); // Baucontainer
-  addProp('pile', cx + BLOCK / 2 - 1.6, 0.2, cz + s * 5.5, rndB() * 6); solid(2.6, 2.6, cx + BLOCK / 2 - 1.6, cz + s * 5.5, true);
+  addProp('pile', cx + BLOCK / 2 - 2.8, 0.2, cz + s * 5.5, rndB() * 6); solid(3.6, 3.6, cx + BLOCK / 2 - 2.8, cz + s * 5.5, true);
   addProp('pallets', cx + BLOCK / 2 - 1.5, 0.2, cz - s * 8.5, rndB() * 3);
 }
 function cityBlock(bi, bj) {
@@ -1667,7 +1669,7 @@ function cityBlock(bi, bj) {
     return;
   }
   landQuads.push([cx - BLOCK / 2, cz - BLOCK / 2, cx + BLOCK / 2, cz + BLOCK / 2]);
-  if (d === 'harbor' && bj === RIVER_J + 1) for (let t = -12; t <= 12; t += 6) addProp('bollard', cx + t, 0.18, cz - BLOCK / 2 + 0.7);
+  if (d === 'harbor' && bj === RIVER_J + 1) for (let t = -9; t <= 9; t += 6) addProp('bollard', cx + t, 0.18, cz - BLOCK / 2 + 0.7);
   if (d === 'down' || d === 'east' || d === 'neu' || d === 'sued') for (const [sx, sz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { // Straßenmöbel auf dem Gehweg
     const ry = Math.atan2(-sx, -sz), o = BLOCK / 2 - 0.8, along = rr(-7.5, 7.5), px = cx + sx * o + sz * along, pz = cz + sz * o + sx * along;
     const k = rnd();
@@ -1787,10 +1789,10 @@ function guardRail(alongX, base, sd, a0, a1) {
 for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
   for (const [kind, x0, z0, x1, z1, alongX] of [[segH(i, j), i * CELL, j * CELL, (i + 1) * CELL, j * CELL, true], [segV(i, j), i * CELL, j * CELL, i * CELL, (j + 1) * CELL, false]]) {
     if (kind === 'none' && CUT.has(cutK(alongX ? 1 : 0, i, j))) { // weggefallene Straße: Grünzug mit Fußweg und Bäumen
-      const cxg = alongX ? (x0 + x1) / 2 : x0, czg = alongX ? z0 : (z0 + z1) / 2, L = BLOCK + 3, inPark = alongX ? BIGPARK(i, j - 1) : BIGPARK(i - 1, j);
+      const cxg = alongX ? (x0 + x1) / 2 : x0, czg = alongX ? z0 : (z0 + z1) / 2, L = BLOCK, inPark = alongX ? BIGPARK(i, j - 1) : BIGPARK(i - 1, j);
       alongX ? grass.box(L, 0.25, ROAD + 3, cxg, 0.12, czg, W1, (f, u, v) => [(cxg + (u - 0.5) * L) / 5, (czg + (v - 0.5) * ROAD) / 5]) : grass.box(ROAD + 3, 0.25, L, cxg, 0.12, czg, W1, (f, u, v) => [(cxg + (u - 0.5) * ROAD) / 5, (czg + (v - 0.5) * L) / 5]);
       alongX ? walks.box(L, 0.3, 3, cxg, 0.15, czg, W1) : walks.box(3, 0.3, L, cxg, 0.15, czg, W1);
-      const keep = seed; seed = 7000 + i * 97 + j * 13; for (const sd of [-1, 1]) for (let t = -12; t <= 12; t += inPark ? 6 : 8) if (rnd() < 0.8) cTree(cxg + (alongX ? t : sd * 4.5), czg + (alongX ? sd * 4.5 : t), false); seed = keep;
+      const keep = seed; seed = 7000 + i * 97 + j * 13; for (const sd of [-1, 1]) for (let t = -9; t <= 9; t += inPark ? 6 : 9) if (rnd() < 0.8) cTree(cxg + (alongX ? t : sd * 4.5), czg + (alongX ? sd * 4.5 : t), false); seed = keep;
       continue;
     }
     if (kind === 'none') {
@@ -1799,9 +1801,9 @@ for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
         alongX ? M.box(BLOCK, 0.1, ROAD, cxg, 0, czg, W1, (f, u, v) => [(x0 + ROAD / 2 + u * BLOCK) / 5, (z0 + (v - 0.5) * ROAD) / 5])
           : M.box(ROAD, 0.1, BLOCK, cxg, 0, czg, W1, (f, u, v) => [(x0 + (u - 0.5) * ROAD) / 5, (z0 + ROAD / 2 + v * BLOCK) / 5]);
         const keep = seed; seed = 9000 + i * 131 + j * 17;
-        if (M === forestG) for (let t = -12; t <= 12; t += 8) cTree(cxg + (alongX ? t + rr(-2, 2) : rr(-3, 3)), czg + (alongX ? rr(-3, 3) : t + rr(-2, 2)), rnd() < 0.6);
+        if (M === forestG) for (let t = -8; t <= 8; t += 8) cTree(cxg + (alongX ? t + rr(-1.5, 1.5) : rr(-3, 3)), czg + (alongX ? rr(-3, 3) : t + rr(-1.5, 1.5)), rnd() < 0.6);
         else if ((za === 'field' || zb === 'field') && za !== 'suburb' && zb !== 'suburb' && rnd() < 0.55) { // Knick: Heckenreihe mit einzelnen Bäumen
-          for (let t = -13; t <= 13; t += 4.2) if (rnd() < 0.85) addProp('hedge', cxg + (alongX ? t : 0), 0.05, czg + (alongX ? 0 : t), alongX ? 0 : Math.PI / 2);
+          for (let t = -(BLOCK / 2 - 3.6); t <= BLOCK / 2 - 3.59; t += (BLOCK - 7.2) / 4) if (rnd() < 0.85) addProp('hedge', cxg + (alongX ? t : 0), 0.05, czg + (alongX ? 0 : t), alongX ? 0 : Math.PI / 2);
           for (let t = -10; t <= 10; t += 10) if (rnd() < 0.4) cTree(cxg + (alongX ? t : 0), czg + (alongX ? 0 : t), rnd() < 0.2); }
         seed = keep;
       } else if ((alongX ? i < I1 && j <= J1 : j < J1 && i <= I1)) { // Wasserabschnitt
@@ -2063,7 +2065,7 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
   const di = district(Math.max(0, Math.min(NX - 1, i)), Math.max(0, Math.min(NZ - 1, j))), k = { down: 0, east: 1, harbor: 2 }[di] ?? 3;
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     if (!edgesOf(i, j).some(([a, b]) => a === i - dx && b === j - dz) || !(dx ? hwH(j) : hwV(i))) continue; // nur Anfahrt über die Autobahn
-    const rx = -dz, rz = dx, ox = i * CELL - dx * (ROAD / 2 + 16) + rx * (ROAD / 2 + 1.6), oz = j * CELL - dz * (ROAD / 2 + 16) + rz * (ROAD / 2 + 1.6);
+    const rx = -dz, rz = dx, ox = i * CELL - dx * (ROAD / 2 + 16) + rx * (ROAD / 2 + 3.4), oz = j * CELL - dz * (ROAD / 2 + 16) + rz * (ROAD / 2 + 3.4); // Schild ganz neben der Fahrbahn, beide Pfosten auf dem Bankett
     if (district(Math.floor(ox / CELL), Math.floor(oz / CELL)) === 'out') continue;
     for (const s of [-1, 1]) { plain.box(0.18, 5.6, 0.18, ox + dz * s * 2.2, 2.8, oz - dx * s * 2.2, lin(0x8a8c92)); solid(0.4, 0.4, ox + dz * s * 2.2, oz - dx * s * 2.2, true, 'pole'); }
     const v0 = 1 - (k + 1) / 4, v1 = 1 - k / 4, P = (a, y) => new THREE.Vector3(ox + rx * a, y, oz + rz * a), n = new THREE.Vector3(-dx, 0, -dz);
@@ -2148,10 +2150,10 @@ const deckM = new Merger(), deckLines = new Merger();
         if (k % 2 === 0 && k > 0 && k < 30) { beam(plain, at(P[k], sd * SO, P[k].h), p, 0.12, steel); if (k % 4 === 0) addGlow(0.3, 0.3, 0.3, p.x, p.y - 0.6, p.z, 1, 0.3, 0.2, 2.4); } } }
     for (let k = 3; k <= 27; k += 4) beam(plain, arch(k, -1), arch(k, 1), 0.5, red); }
   // Schrägseilbrücke: Nordtangente über den äußeren Landstraßenring im Osten (Pylon mit Seilfächer)
-  { const xc = (NX + MID2) * CELL, c = deckPt(xc, -231), top = c.h + 34; ledge(span(u => [xc - 64 + u * 128, -231], 32));
+  { const xc = (NX + MID2) * CELL, px = xc + ROAD / 2 + 2.5, c = deckPt(px, -231), top = c.h + 34; // Pylon neben der Straße darunter, nicht mitten drauf ledge(span(u => [xc - 64 + u * 128, -231], 32));
     for (const sd of [-1, 1]) { const ps = at(c, sd * SO, 0);
       plain.box(1.2, top, 1.2, ps.x, top / 2, ps.z, lin(0xe6e6ea)); solid(1.2, 1.2, ps.x, ps.z); solids[solids.length - 1].top = top; // Pylon reicht bis zum Boden
-      for (let k = 1; k <= 5; k++) for (const dir of [-1, 1]) { const q = deckPt(xc + dir * k * 11, -231); beam(plain, V(ps.x, top - 2 - k * 1.6, ps.z), at(q, sd * SO, q.h + 0.15), 0.14, steel); }
+      for (let k = 1; k <= 5; k++) for (const dir of [-1, 1]) { const q = deckPt(px + dir * k * 11, -231); beam(plain, V(ps.x, top - 2 - k * 1.6, ps.z), at(q, sd * SO, q.h + 0.15), 0.14, steel); }
       addGlow(0.5, 0.5, 0.5, ps.x, top + 0.4, ps.z, 1, 0.1, 0.1, 3); }
     beam(plain, at(c, -SO, top - 1), at(c, SO, top - 1), 1.4, lin(0xe6e6ea)); }
   // Fachwerkbrücke: Nordtangente über die mittlere Landstraße
