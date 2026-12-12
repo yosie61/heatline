@@ -32,7 +32,8 @@ html,body{margin:0;height:100%;-webkit-text-size-adjust:100%;background:var(--ni
 #status{font-weight:700;font-size:16px;margin-top:4px;text-shadow:0 0 10px currentColor}
 #money{font-weight:700;font-size:26px;color:#7dffa8;text-shadow:0 2px 6px #000}
 #bounty{font-size:15px;color:var(--pink);min-height:20px}
-#map{display:block;margin:6px 0 0 auto;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(14,8,34,.72) 60%,rgba(10,4,24,.85));border:2px solid rgba(63,224,255,.55);box-shadow:0 0 12px rgba(63,224,255,.35),inset 0 0 14px rgba(0,0,0,.6)}
+#mapw{position:relative;width:161px;margin:6px 0 0 auto}#mapLoc{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#bff4ff;background:rgba(10,4,24,.88);border:1px solid rgba(63,224,255,.55);border-radius:9px;padding:2px 8px;pointer-events:none}#mapLoc:empty{display:none}
+#map{display:block;width:161px;height:161px;border-radius:50%;background:radial-gradient(circle,rgba(14,8,34,.72) 60%,rgba(10,4,24,.85));border:2px solid rgba(63,224,255,.55);box-shadow:0 0 12px rgba(63,224,255,.35),inset 0 0 14px rgba(0,0,0,.6)}
 .spd{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center}
 #kmh{font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1;text-shadow:0 0 18px rgba(63,224,255,.6)}
 .spd .bar{width:150px;margin:4px auto 0}
@@ -80,7 +81,7 @@ body.title .hud,body.title .btn,body.title #pause,body.title #camBtn,body.title 
 @media (orientation:portrait){#rotHint{display:block}}
 #rot{display:none;margin-top:10px;color:var(--pink);font-size:14px}
 @media (orientation:portrait) and (max-width:600px){#rot{display:block}}
-@media (max-height:420px){#map{width:100px;height:100px}#money{font-size:20px}}
+@media (max-height:420px){#map,#mapw{width:115px}#map{height:115px}#mapLoc{font-size:9px;padding:1px 6px}#money{font-size:20px}}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 #pause{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:48px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(11,6,24,.55);color:#fff;font-size:22px;z-index:4;cursor:pointer}
 #race{display:none;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);background:rgba(11,6,24,.65);padding:5px 14px;border-radius:14px;font-size:15px;white-space:nowrap;pointer-events:none}
@@ -246,7 +247,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div class="tr">
     <div id="money">0 $</div>
     <div id="bounty"></div>
-    <canvas id="map" width="280" height="280"></canvas>
+    <div id="mapw"><canvas id="map" width="320" height="320"></canvas><div id="mapLoc"></div></div>
   </div>
   <div class="spd"><div id="kmh">0</div><div class="lbl">km/h · Nitro</div><div class="bar"><b id="nitro"></b></div></div>
 </div>
@@ -1070,10 +1071,8 @@ gl_Position = projectionMatrix * mvPosition;`;
   // Schutz gegen kaputte Bildpunkte: manche iPhone/iPad-Grafikchips liefern bei winzigen, extrem hellen Glanzpunkten
   // ungültige Werte (NaN/unendlich), die der Leuchteffekt danach zu bunten Sternchen verschmiert. Hier abfangen.
   THREE.ShaderChunk.dithering_fragment += `
-  { vec3 hlC = gl_FragColor.rgb;
-    if (!(hlC.r >= 0.0 && hlC.r < 60.0)) hlC.r = hlC.r >= 60.0 ? 60.0 : 0.0;
-    if (!(hlC.g >= 0.0 && hlC.g < 60.0)) hlC.g = hlC.g >= 60.0 ? 60.0 : 0.0;
-    if (!(hlC.b >= 0.0 && hlC.b < 60.0)) hlC.b = hlC.b >= 60.0 ? 60.0 : 0.0;
+  { vec3 hlC = gl_FragColor.rgb; // ein kaputter Kanal macht den ganzen Bildpunkt ungültig (sonst entstehen bunte Punkte)
+    if (!(hlC.r >= 0.0 && hlC.r < 60.0 && hlC.g >= 0.0 && hlC.g < 60.0 && hlC.b >= 0.0 && hlC.b < 60.0)) hlC = vec3(0.0);
     gl_FragColor.rgb = hlC; if (!(gl_FragColor.a >= 0.0 && gl_FragColor.a <= 1.0)) gl_FragColor.a = 1.0; }`;
   THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition; worldPosition.xyz += hlWarp(worldPosition.xz);');
   // Objekte sind bis zu ~10 m verschoben: Sichtprüfung etwas großzügiger, damit am Bildrand nichts verschwindet
@@ -2151,11 +2150,14 @@ const poolMat = new THREE.MeshBasicMaterial({ map: softTex, transparent: true, d
 const groundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42, 0.41, 0.46), map: asphaltTex, normalMap: normalFrom(asphaltTex, 3, 512), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6, metalness: 0.08, transparent: true, opacity: 0.94, alphaMap: puddleTex, side: THREE.DoubleSide });
 photoMat(groundMat, PHOTO.asphalt, 5, asphaltTex, 0.13, 1.3, 0.9);
 const groundM = new Merger(), GC = new THREE.Color(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
-function flatQuad(M, [x0, z0, x1, z1], y, uvs) {
+function flatQuad(M, [x0, z0, x1, z1], y, uvs, step) {
   const P = (x, z) => new THREE.Vector3(x, y, z), u = (x, z) => [x / uvs, z / uvs];
-  M.quad([P(x0, z0), P(x0, z1), P(x1, z1), P(x1, z0)], UP, [u(x0, z0), u(x0, z1), u(x1, z1), u(x1, z0)], GC);
+  const nx = step ? Math.max(1, Math.ceil((x1 - x0) / step)) : 1, nz = step ? Math.max(1, Math.ceil((z1 - z0) / step)) : 1;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a0 = x0 + (x1 - x0) * i / nx, a1 = x0 + (x1 - x0) * (i + 1) / nx, b0 = z0 + (z1 - z0) * j / nz, b1 = z0 + (z1 - z0) * (j + 1) / nz;
+    M.quad([P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0)], UP, [u(a0, b0), u(a0, b1), u(a1, b1), u(a1, b0)], GC); }
 }
-for (const q of landQuads) flatQuad(groundM, q, 0, 18);
+// Fahrbahn fein unterteilt: Hügel und Querneigung werden pro Eckpunkt berechnet; bei groben Flächen lag der Asphalt sonst bis zu einem halben Meter neben der echten Höhe (Reifen steckten im Boden)
+for (const q of landQuads) flatQuad(groundM, q, 0, 18, 4.7);
 // Wiese außerhalb der Spielwelt (bis zum Horizont)
 { const m = ROAD / 2, F = 900, apron = new Merger();
   for (const q of [[WX0 - F, WZ0 - F, SX + 8, WZ0 - m], [WX0 - F, WZ1 + m, SX + 8, WZ1 + F], [WX0 - F, WZ0 - m, WX0 - m, WZ1 + m]]) for (let x = q[0]; x < q[2]; x += 60) for (let z = q[1]; z < q[3]; z += 60) flatQuad(apron, [x, z, Math.min(q[2], x + 60), Math.min(q[3], z + 60)], -0.01, 6); // kleine Kacheln, damit sie sich mit den Hügeln biegen
@@ -2364,7 +2366,7 @@ function applyLook(c, L) {
   show('wing', L.wing === 2); show('lip', L.wing === 1);
   c.rm.color.copy(lin(RIM_COL[L.rims] || RIM_COL.silber)); c.rm.metalness = L.rims === 'schwarz' ? 0.5 : 1;
   c.gm.color.copy(lin([0x1c2634, 0x0b111c, 0x030406][L.tint || 0]));
-  c.body.position.y = -[0, 0.035, 0.07][L.height || 0];
+  c.body.position.y = -[0, 0.015, 0.03][L.height || 0]; // tiefer, aber Reifen bleiben auf dem Asphalt
   const u = c.paint.userData.u; if (u) { u.uMode.value = L.livery; u.uAcc.value.copy(lin(L.accent)); }
   const junk = L.livery === 3; c.paint.roughness = junk ? 0.72 : 0.26; c.paint.clearcoat = junk ? 0 : 1; c.paint.metalness = junk ? 0.25 : 0.6;
   if (c.glbU) { c.glbU.uPaintOn.value = L.paint === GLB_ORIG || !GLB_CARS[c.kind].pl ? 0 : 1; c.glbU.uPaint.value.setHex(L.paint); c.glbU.uTint.value = [1.7, 1, 0.3][L.tint ?? 1]; }
@@ -4041,7 +4043,7 @@ function hud() {
     else { st.textContent = 'VERFOLGUNG'; st.style.color = '#ff3fa4'; }
   } else { st.textContent = G.driftS > 1 ? 'Drift ' + Math.floor(G.driftS) : ''; st.style.color = '#ff3fa4'; }
   // Minikarte
-  const W = 280, s = W / 230; mapC.clearRect(0, 0, W, W); mapC.save(); mapC.translate(W / 2, W / 2); mapC.rotate(player.h); mapC.scale(s, s); mapC.translate(-player.x, -player.z);
+  const W = 320, s = W / 230; mapC.clearRect(0, 0, W, W); mapC.save(); mapC.translate(W / 2, W / 2); mapC.rotate(player.h); mapC.scale(s, s); mapC.translate(-player.x, -player.z);
   const nb = (x0, z0, x1, z1) => x1 > player.x - 160 && x0 < player.x + 160 && z1 > player.z - 160 && z0 < player.z + 160; // nur, was auf die Karte passt
   mapC.fillStyle = 'rgba(40,110,200,0.55)'; for (const q of waterQuads) if (nb(q[0], q[1], q[2], q[3])) mapC.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]);
   mapC.lineWidth = ROAD; mapC.lineCap = 'square';
@@ -4288,10 +4290,8 @@ const GradeShader = {
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
     void main(){
       vec2 d = vUv - 0.5; float r = dot(d, d);
-      vec2 off = d * (0.0006 + speed * 0.0025 + boost * 0.008);
-      vec3 c0 = texture2D(tDiffuse, vUv).rgb; vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, c0.g, texture2D(tDiffuse, vUv - off).b);
-      float cm = max(max(c0.r, c0.g), c0.b) * 1.15 + 0.06; col.r = min(col.r, cm); col.b = min(col.b, cm); // Farbversatz nur leicht: helle Glanzpunkte zerfallen sonst in bunte Punkte
-      if (!(col.r >= 0.0 && col.r < 64.0)) col.r = 0.0; if (!(col.g >= 0.0 && col.g < 64.0)) col.g = 0.0; if (!(col.b >= 0.0 && col.b < 64.0)) col.b = 0.0;
+            vec3 col = texture2D(tDiffuse, vUv).rgb; // kein Farbversatz mehr: helle Glanzpunkte zerfielen damit in bunte Punkte
+      if (!(col.r >= 0.0 && col.r < 64.0 && col.g >= 0.0 && col.g < 64.0 && col.b >= 0.0 && col.b < 64.0)) col = vec3(0.0);
       if (boost > 0.0) { vec3 b = vec3(0.0); for (int i = 1; i <= 4; i++) b += texture2D(tDiffuse, vUv - d * float(i) * 0.012 * boost).rgb; col = mix(col, b * 0.25, smoothstep(0.02, 0.2, r) * 0.7); }
       col = aces(col * 1.1);
       col = pow(col, vec3(1.0 / 2.2));
@@ -4304,6 +4304,20 @@ const GradeShader = {
       gl_FragColor = vec4(col, 1.0);
     }`
 };
+// Einzelne Ausreißer-Bildpunkte (Glanzfunken, Grafikchip-Fehler) auf das Niveau ihrer Nachbarn begrenzen; Linien und Flächen bleiben unverändert
+const DespeckleShader = {
+  uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / 1024, 1 / 1024) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 a = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb, b = texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb;
+      vec3 e = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb, f = texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb;
+      vec3 mx = max(max(a, b), max(e, f));
+      gl_FragColor = vec4(min(c, mx + 0.04), 1.0);
+    }`
+};
+let despeckle = null;
 function setupComposer() {
   if (!(THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass)) return false;
   try {
@@ -4311,6 +4325,7 @@ function setupComposer() {
     const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
+    despeckle = new THREE.ShaderPass(DespeckleShader); composer.addPass(despeckle); // einzelne grelle Bildpunkte entfernen, bevor der Leuchteffekt sie zu bunten Flecken verschmiert
     bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.65, 0.4, 0.85);
     composer.addPass(bloom);
     grade = new THREE.ShaderPass(GradeShader); composer.addPass(grade);
@@ -4348,7 +4363,7 @@ function brightnessCheck() {
 
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-  if (composer) { composer.setPixelRatio ? composer.setPixelRatio(DPR) : 0; composer.setSize(w, h); bloom.resolution.set(w * DPR / 2, h * DPR / 2); }
+  if (composer) { composer.setPixelRatio ? composer.setPixelRatio(DPR) : 0; composer.setSize(w, h); bloom.resolution.set(w * DPR / 2, h * DPR / 2); if (despeckle) despeckle.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); }
 }
 addEventListener('resize', resize); resize();
 
@@ -4523,7 +4538,7 @@ function frame(now) {
   waterNormal.offset.set((now / 40000) % 1, (now / 55000) % 1);
   if (running && (G.distT = (G.distT || 0) - dt) <= 0) { G.distT = 0.5; const onHw = Math.min(Math.abs(player.x - WX0), Math.abs(player.x - WX1), Math.abs(player.z - WZ0), Math.abs(player.z - WZ1)) < ROAD / 2 + 1;
     const d = (player.y || 0) > 3 ? 'deck' : onHw ? 'hw' : districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', water: 'Brücke', land: 'Umland', hw: 'Autobahn', beach: 'Strand', deck: 'Hochstraße' }, CITY = { down: 1, east: 1, harbor: 1, neu: 1, sued: 1 };
-    if (d !== 'water' && d !== 'out' && d !== 'sea' && d !== G.dist) { if (G.dist) flash(CITY[d] && !CITY[G.dist] ? 'Heatcity · ' + names[d] : names[d]); G.dist = d; } }
+    if (d !== 'water' && d !== 'out' && d !== 'sea' && d !== G.dist) { $('mapLoc').textContent = CITY[d] ? 'Heatcity · ' + names[d] : names[d]; G.dist = d; } }
   // Physik läuft fest mit 60 Hz; gezeichnet wird zwischen den letzten beiden Schritten interpoliert (flüssig bei 120 Hz und schwankender Bildrate)
   const al = running ? Math.min(1, acc * 60) : 1;
   for (const c of movers()) { if (c.ix === undefined || Math.hypot(c.x - c.ix, c.z - c.iz) > 8) { c.rx = c.x; c.rz = c.z; c.rh = c.h; continue; }
