@@ -367,7 +367,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const scene = new THREE.Scene();
 const FOG = lin(0x160a26);
 scene.fog = new THREE.FogExp2(FOG, 0.0062);
-const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 900);
+const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 1300);
 function lin(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
 const world = new THREE.Group(); scene.add(world); let coneMeshRef = null;
 const mirror = new THREE.Group(); mirror.scale.y = -1; scene.add(mirror);
@@ -1587,17 +1587,17 @@ function cityBlock(bi, bj) {
     if (LM) { building(cx, cz, BLOCK - 7, BLOCK - 7, LM); plain.box(BLOCK - 12, 10, BLOCK - 12, cx, LM + 5, cz, lin(0x2a2c34)); plain.box(0.6, 22, 0.6, cx, LM + 21, cz, lin(0xd0d0d8));
       addGlow(0.8, 0.8, 0.8, cx, LM + 32.4, cz, 1, 0.1, 0.1, 4); for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) addGlow(ox ? 0.1 : BLOCK - 12, 0.4, oz ? 0.1 : BLOCK - 12, cx + ox * (BLOCK / 2 - 5.95), LM + 9.5, cz + oz * (BLOCK / 2 - 5.95), 1, 0.35, 0.15, 2.5); }
     else if (rnd() < 0.05 + 0.14 * (1 - f)) park(cx, cz);
-    else if (rnd() < 0.3) building(cx, cz, BLOCK - 4, BLOCK - 4, rr(28, 64) * hm);
-    else for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.88) building(cx + ox * 7.25, cz + oz * 7.25, 12, 12, Math.max(6, rr(9, 40) * hm));
+    else if (rnd() < 0.3) building(cx, cz, BLOCK - 8, BLOCK - 8, rr(28, 64) * hm); // Abstand zur Straße: breiterer Gehweg
+    else for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.88) building(cx + ox * 7.6, cz + oz * 7.6, 10.5, 10.5, Math.max(6, rr(9, 40) * hm));
   } else if (d === 'neu') { // Neustadt: Glastürme, dazwischen Plätze mit Bäumen
     const f = Math.max(0, 1 - Math.hypot(cx - 22 * CELL, cz - 6 * CELL) / (8 * CELL)), hm = 0.7 + 1.1 * f;
     if (rnd() < 0.14) park(cx, cz);
-    else if (rnd() < 0.45) { building(cx - 4, cz, BLOCK - 12, BLOCK - 6, rr(34, 80) * hm); trees(cx + 10.5, cz, 2, 4); }
-    else for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.8) building(cx + ox * 7.25, cz + oz * 7.25, 12, 12, Math.max(10, rr(16, 46) * hm));
+    else if (rnd() < 0.45) { building(cx - 4, cz, BLOCK - 13, BLOCK - 10, rr(34, 80) * hm); trees(cx + 10.5, cz, 2, 4); }
+    else for (const ox of [-1, 1]) for (const oz of [-1, 1]) if (rnd() < 0.8) building(cx + ox * 7.6, cz + oz * 7.6, 10.5, 10.5, Math.max(10, rr(16, 46) * hm));
   } else if (d === 'sued') { // Südstadt: Wohnblöcke um einen grünen Innenhof
     if (rnd() < 0.12) park(cx, cz);
     else { const h = rr(11, 24);
-      for (const s of [-1, 1]) { building(cx, cz + s * 10.5, BLOCK - 4, 7, h, false, 0.25); building(cx + s * 10.5, cz, 7, 12, h, false, 0.25); }
+      for (const s of [-1, 1]) { building(cx, cz + s * 9.4, BLOCK - 8, 6, h, false, 0.25); building(cx + s * 9.4, cz, 6, 11, h, false, 0.25); }
       trees(cx, cz, 2, 5); }
   } else if (d === 'east') {
     if (rnd() < 0.2) park(cx, cz);
@@ -3028,7 +3028,7 @@ const TR_M4 = new THREE.Matrix4(), TR_Q = new THREE.Quaternion(), TR_E = new THR
 function renderTraffic(al) {
   if (!trLights.m) return;
   for (const k in trMeshes) trMeshes[k].count = 0;
-  const L = trLights.m, P = trLights.pool; L.count = 0; P.count = 0; const night = VIEW_DIST < 500, blink = (G.t % 0.8) < 0.4;
+  const L = trLights.m, P = trLights.pool; L.count = 0; P.count = 0; const night = !DAY, blink = (G.t % 0.8) < 0.4;
   for (const c of traffic) {
     if (!c.on) continue;
     const x = c.ix === undefined ? c.x : c.ix + (c.x - c.ix) * al, z = c.iz === undefined ? c.z : c.iz + (c.z - c.iz) * al, h = c.ih === undefined ? c.h : c.ih + Math.atan2(Math.sin(c.h - c.ih), Math.cos(c.h - c.ih)) * al;
@@ -4639,7 +4639,7 @@ function updateCamera(dt) {
   if (near) camera.lookAt(look.set(px + fx * 7, 0.45 + py, pz + fz * 7)); // schräg von oben: Straße vor dem Auto gut sichtbar
   else camera.lookAt(look.set(px + fx * 12, 1.35 + py, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
-  const fov = (near ? 66 + sf * 6 : 64 + sf * 15) + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
+  const fov = (near ? 66 + sf * 6 : 68 + sf * 15) + (player.boost ? 9 : 0); camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
 }
 // Fahrersicht: alles vom eigenen Auto, was hinter der Windschutzscheibe liegt (Dach, Säulen, Innenraum), wird nicht gezeichnet; nur die Motorhaube bleibt sichtbar
 const cutPlane = new THREE.Plane(), cutPlanes = [cutPlane], cutN = new THREE.Vector3(), cutP = new THREE.Vector3();
@@ -4787,7 +4787,7 @@ function makeEnv(day) {
 }
 function setMode(day) {
   DAY = day; skyU.day.value = day ? 1 : 0;
-  scene.fog.color.copy(day ? lin(0xaebdd0) : FOG); scene.fog.density = day ? 0.0014 : 0.0062; VIEW_DIST = day ? 1000 : 430; G.lodT = 0;
+  scene.fog.color.copy(day ? lin(0xaebdd0) : FOG); scene.fog.density = day ? 0.0012 : 0.0034; VIEW_DIST = day ? 1100 : 680; G.lodT = 0;
   hemi.color.set(day ? 0xd6e4ff : 0x8a80ff); hemi.groundColor.set(day ? 0x6a5a48 : 0x302040); hemi.intensity = day ? 0.3 : 0.85;
   moon.intensity = day ? 0 : 0.5; sunL.intensity = day ? 2.7 : 0; sunL.castShadow = day && Q_LEVEL === 0 && QUAL !== 'niedrig';
   mirror.visible = false; // trockene Straße: keine Spiegelwelt mehr unter dem Asphalt
