@@ -84,6 +84,15 @@ body.title .hud,body.title .btn,body.title #pause,body.title #camBtn,body.title 
 @media (max-height:420px){#map,#mapw{width:115px}#map{height:115px}#mapLoc{font-size:9px;padding:1px 6px}#money{font-size:20px}}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 #pause{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:48px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(11,6,24,.55);color:#fff;font-size:22px;z-index:4;cursor:pointer}
+#rpos{display:none;margin:0 0 8px;line-height:1;font-style:italic;font-weight:700}
+#rpos small{display:block;font-size:12px;letter-spacing:3px;color:var(--pink);text-shadow:0 0 8px rgba(255,63,164,.8);margin-bottom:2px;font-style:normal}
+#rpos b{font-size:64px;color:#fff;text-shadow:0 0 6px var(--cyan),0 0 18px rgba(63,224,255,.75),3px 3px 0 rgba(255,63,164,.85);letter-spacing:-2px}
+#rpos span{font-size:26px;color:var(--cyan);opacity:.9;margin-left:3px;text-shadow:0 0 8px rgba(63,224,255,.6)}
+#rpos.lead b{text-shadow:0 0 6px #7dffa8,0 0 18px rgba(125,255,168,.7),3px 3px 0 rgba(255,63,164,.85)}
+#rpos.last b{color:#ffd0d6;text-shadow:0 0 6px #ff3b4e,0 0 18px rgba(255,59,78,.8),3px 3px 0 rgba(0,0,0,.6)}
+#rpos.pop b{display:inline-block;animation:rpop .35s ease-out}
+@keyframes rpop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+@media (max-height:440px){#rpos b{font-size:50px}#rpos span{font-size:20px}}
 #race{display:none;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);background:rgba(11,6,24,.65);padding:5px 14px;border-radius:14px;font-size:15px;white-space:nowrap;pointer-events:none}
 #guide{display:none;z-index:6;position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 92px);transform:translateX(-50%);align-items:center;gap:10px;padding:6px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(8,22,34,.82),rgba(8,22,34,.62));border:1px solid rgba(63,224,255,.45);color:#3fe0ff;text-shadow:0 0 8px rgba(63,224,255,.8);pointer-events:none;font-family:"Chakra Petch",sans-serif}
 #guide svg{display:none;width:44px;height:44px;filter:drop-shadow(0 0 6px rgba(63,224,255,.9))}#guide b{display:block;font-size:24px;line-height:1}#guide small{font-size:12px;opacity:.85;color:#bff4ff}
@@ -244,6 +253,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
 <canvas id="c"></canvas>
 <div class="hud">
   <div class="tl">
+    <div id="rpos"></div>
     <div class="lbl">Fahndung</div>
     <div class="heat" id="heat"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="bar" id="escW"><b id="esc"></b></div>
@@ -3466,6 +3476,16 @@ const TYPE_NAME = { sprint: 'Sprint', circuit: 'Rundkurs', speed: 'Blitzer-Jagd'
 const raceProg = (c, idx) => { const k = Math.min(idx, R.cps.length - 1), [x, z] = R.cps[k]; return idx * 1000 - Math.hypot(c.x - x, c.z - z); };
 const racePos = () => { const me = raceProg(player, R.pi); return 1 + R.rivals.filter(c => raceProg(c, c.ci) > me).length; };
 const lapOf = idx => Math.min(R.laps, 1 + Math.floor(idx / R.lapN));
+// große Platzanzeige links oben, nur in Rennen mit Gegnern
+let POS_LAST = '';
+function posHud() {
+  const el = $('rpos'), on = R.active && R.rivals.length > 0 && R.count <= 0;
+  if (!on) { if (el.style.display !== 'none') { el.style.display = 'none'; POS_LAST = ''; } return; }
+  const all = R.rivals.length + 1, pos = racePos(), key = pos + '/' + all;
+  el.style.display = 'block'; if (key === POS_LAST) return;
+  el.className = ''; void el.offsetWidth; el.className = (pos === 1 ? 'lead' : pos === all ? 'last' : '') + (POS_LAST ? ' pop' : ''); POS_LAST = key;
+  el.innerHTML = `<small>POSITION</small><b>${pos}</b><span>/${all}</span>`;
+}
 function raceHud() {
   const rv = R.rv, cp = `Tor ${Math.min(R.pi + 1, R.cps.length)}/${R.cps.length}`, ok = c => c ? '#7dffa8' : '#ff5060';
   if (R.type === 'pursuit') { const esc = escapeTime(), sec = Math.max(0, R.tl);
@@ -3473,14 +3493,14 @@ function raceHud() {
   if (R.type === 'speed') { const avg = R.speeds.length ? Math.round(R.speeds.reduce((a, b) => a + b, 0) / R.speeds.length) : 0; return `<b>Blitzer-Jagd</b> · ${cp} · Schnitt <span style="color:${avg >= rv.target ? '#7dffa8' : '#ffc46a'}">${avg} km/h</span> · Ziel ${rv.target}`; }
   if (R.type === 'time') return `<b>Kontrollpunkt</b> · ${cp} · <span style="color:${ok(R.tl > 5)}">${Math.max(0, R.tl).toFixed(1)} s</span>`;
   if (R.type === 'trial') { const best = (SAVE.best || {})[rv.id]; return `<b>Zeitfahren</b> · ${cp} · <span style="color:${ok(R.t <= R.target)}">${R.t.toFixed(1)} s</span> · Ziel ${R.target} s${best ? ' · Bestzeit ' + best.toFixed(1) + ' s' : ''}`; }
-  if (R.type === 'drag') { const pos = racePos(); return `<b>Drag · ${rv.nick}</b> · <span style="color:${ok(pos === 1)}">Platz ${pos}</span> · ${kmh(Math.abs(player.speed))} km/h · ${R.t.toFixed(2)} s`; }
+  if (R.type === 'drag') { const pos = racePos(); return `<b>Drag · ${rv.nick}</b> · ${kmh(Math.abs(player.speed))} km/h · ${R.t.toFixed(2)} s`; }
   const pos = racePos(), all = R.rivals.length + 1, lap = R.laps > 1 ? ` · Runde ${lapOf(R.pi)}/${R.laps}` : '';
-  if (R.type === 'elim') return `<b>Ausscheidung</b>${lap} · ${cp} · <span style="color:${ok(pos < all)}">Platz ${pos}/${all}</span>${pos === all && all > 1 ? ' · <span style="color:#ff5060">fliegt raus!</span>' : ''}`;
-  return `<b>${rv.name} „${rv.nick}“</b>${lap} · ${cp} · <span style="color:${ok(pos === 1)}">Platz ${pos}</span> · ${R.t.toFixed(1)} s`;
+  if (R.type === 'elim') return `<b>Ausscheidung</b>${lap} · ${cp} · Noch ${all} im Rennen${pos === all && all > 1 ? ' · <span style="color:#ff5060">fliegt raus!</span>' : ''}`;
+  return `<b>${rv.name} „${rv.nick}“</b>${lap} · ${cp} · ${R.t.toFixed(1)} s`;
 }
 function dropRival(c) { scene.remove(c.g); mirror.remove(c.mg); R.rivals.splice(R.rivals.indexOf(c), 1); R.rival = R.rivals[0] || null; }
 function endRace(win) {
-  const rv = R.rv, type = R.type; R.active = false; gate.visible = false; $('race').style.display = 'none';
+  const rv = R.rv, type = R.type; R.active = false; gate.visible = false; $('race').style.display = 'none'; posHud();
   while (R.rivals.length) dropRival(R.rivals[0]);
   if (type === 'pursuit' && win !== true) endPursuit();
   G.spawnT = 3;
@@ -4439,7 +4459,7 @@ function hud() {
   if (!R.active) { for (const sp of SPOTS_NOW) { const c = SPOT_COL[sp.kind]; mapC.fillStyle = `rgb(${Math.min(255, c[0] * 140)},${Math.min(255, c[1] * 140)},${Math.min(255, c[2] * 140)})`; mapC.beginPath(); mapC.arc(sp.pos[0], sp.pos[1], 7, 0, 7); mapC.fill(); }
     if (NAV.on && NAV.route) { mapC.strokeStyle = 'rgba(63,224,255,0.9)'; mapC.lineWidth = 5; mapC.beginPath(); NAV.route.forEach(([x, z], k) => k ? mapC.lineTo(x, z) : mapC.moveTo(x, z)); mapC.stroke(); } }
   mapC.restore();
-  if (R.active) $('race').innerHTML = raceHud();
+  if (R.active) $('race').innerHTML = raceHud(); posHud();
   mapC.fillStyle = '#ff7a1a'; mapC.beginPath(); mapC.moveTo(W / 2, W / 2 - 9); mapC.lineTo(W / 2 + 6, W / 2 + 7); mapC.lineTo(W / 2 - 6, W / 2 + 7); mapC.fill();
 }
 
