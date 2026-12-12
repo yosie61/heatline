@@ -3358,11 +3358,26 @@ function spotNodes() {
   return SPOT_NODES = c;
 }
 const hashStr = t => { let h = 2166136261; for (const ch of t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+// Renntyp passend zum Ort: Kontrollpunkt und Zeitfahren in den Bergen (wenig Verkehr), Drag auf der Küstenautobahn,
+// Rundkurs, Ausscheidung und Blitzer in der Innenstadt, Sprint überall in der Stadt
+let SPOT_POOLS = null;
+function spotPools() {
+  if (SPOT_POOLS) return SPOT_POOLS;
+  const D = distField(6, 6), ok = (i, j, n) => validNode(i, j) && edgesOf(i, j).length >= n && D.has(i * 100 + j), P = { mtn: [], coast: [], core: [] };
+  for (let i = I0 + 1; i <= -6; i++) for (let j = J0 + 1; j < J1; j++) if (ok(i, j, 2)) P.mtn.push([i, j]);
+  for (let j = J0 + 2; j < J1 - 2; j++) if (ok(I1, j, 2)) P.coast.push([I1, j]);
+  for (const n of spotNodes()) { const d = district(n[0] - 1, n[1] - 1); if (d === 'down' || d === 'east') P.core.push(n); }
+  return SPOT_POOLS = P;
+}
 function spotList() {
-  const C = spotNodes(), used = new Set(), pick = key => { let k = hashStr(key) % C.length; while (used.has(k)) k = (k + 7) % C.length; used.add(k); return inter(...C[k]); };
+  const C = spotNodes(), P = spotPools(), used = new Set(), usedP = new Set();
+  const pick = (key, type) => { const L = type === 'time' || type === 'trial' ? P.mtn : type === 'drag' ? P.coast : type === 'circuit' || type === 'elim' || type === 'speed' ? P.core : null;
+    if (L && L.length) { let k = hashStr(key) % L.length, g = 0; while (usedP.has(L[k][0] * 1000 + L[k][1]) && g++ < L.length) k = (k + 5) % L.length; usedP.add(L[k][0] * 1000 + L[k][1]); return inter(...L[k]); }
+    let k = hashStr(key) % C.length; while (used.has(k)) k = (k + 7) % C.length; used.add(k); return inter(...C[k]); };
   const shopN = nearestNode(inter(6, 6)[0] + CELL * 2, inter(6, 6)[1] - CELL); used.add(C.findIndex(n => n[0] === shopN[0] && n[1] === shopN[1]));
   const out = [{ kind: 'shop', label: 'Tuning-Werkstatt', pos: inter(...shopN) }];
-  for (const e of eventList()) { const id = e.duel ? 'duel' : e.id; out.push({ kind: e.duel ? 'duel' : 'ev', e: Object.assign(e, { id }), label: e.duel ? 'Heatlist-Duell #' + e.n : TYPE_NAME[e.type] + ' · ' + e.spot, pos: pick(id) }); }
+  const LOCN = { time: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], trial: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], drag: ['Küstengerade', 'Strandautobahn'] };
+  for (const e of eventList()) { const id = e.duel ? 'duel' : e.id; if (!e.duel && LOCN[e.type]) e.spot = LOCN[e.type][hashStr(id) % LOCN[e.type].length]; out.push({ kind: e.duel ? 'duel' : 'ev', e: Object.assign(e, { id }), label: e.duel ? 'Heatlist-Duell #' + e.n : TYPE_NAME[e.type] + ' · ' + e.spot, pos: pick(id, e.duel ? null : e.type) }); }
   return out;
 }
 function navPath(tx, tz) {
