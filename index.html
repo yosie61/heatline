@@ -2245,25 +2245,40 @@ function copGeo() {
   return COP_GEO;
 }
 // Modell-Autos (aus Meshy erzeugt, als eigene Dateien nachgeladen): Langstreckenrenner „lm“
-const GLB_CARS = { proto_lm: { file: 'cars/lm', pl: 0, light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
-  proto_sc: { file: 'cars/sc', pl: 0.49, light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] }  },
-  proto_wg: { file: 'cars/wg', pl: 0.53, light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } },
-  proto_sp: { file: 'cars/sp', pl: 0.37, light: { head: [-2.0, 0.5, 0.72, 0.5, 1.0], tail: [2.02, 0.6, 0.85, 0.3] }  },
-  proto_pk: { file: 'cars/pk', pl: 0.31, light: { head: [-2.45, 0.8, 1.1, 0.5, 1.05], tail: [2.45, 0.75, 1.2, 0.5] } },
-  proto_sd: { file: 'cars/sd', pl: 0.51, light: { head: [-2.2, 0.55, 0.8, 0.5, 1.0], tail: [2.2, 0.7, 0.95, 0.3] } },
-  proto_su: { file: 'cars/su', pl: 0.51, light: { head: [-2.20, 0.75, 1.05, 0.5, 1.05], tail: [2.20, 0.85, 1.15, 0.3] } },
-  proto_rd: { file: 'cars/rd', pl: 0.35, light: { head: [-1.85, 0.55, 0.8, 0.5, 1.05], tail: [1.85, 0.65, 0.9, 0.3] } },
-  proto_hb: { file: 'cars/hb', pl: 0.35, light: { head: [-1.80, 0.6, 0.9, 0.5, 1.05], tail: [1.80, 0.75, 1.05, 0.3] } },
-  proto_cp: { file: 'cars/cp', pl: 0.29, light: { head: [-2.00, 0.55, 0.8, 0.5, 1.05], tail: [2.00, 0.65, 0.95, 0.3] } },
-  proto_rs: { file: 'cars/rs', pl: 0.35, light: { head: [-2.05, 0.6, 0.85, 0.5, 1.05], tail: [2.05, 0.7, 1.0, 0.3] } },
-  proto_tr: { file: 'cars/tr', pl: 0.23, light: { head: [-2.05, 0.55, 0.8, 0.5, 1.05], tail: null } },
-  proto_bg: { file: 'cars/bg', pl: 0.29, light: { head: [-1.75, 0.55, 0.8, 0.5, 1.05], tail: [1.75, 0.6, 0.95, 0.3] } },
-  proto_hy: { file: 'cars/hy', pl: 0.27, light: { head: null, tail: [2.10, 0.6, 0.95, 0.3] } },
-  proto_ep: { file: 'cars/ep', pl: 0.91, light: { head: null, tail: [2.20, 0.6, 0.95, 0.3] } },
-  proto_rm: { file: 'cars/rm', pl: 0.23, light: { head: [-1.90, 0.55, 0.8, 0.5, 1.05], tail: null } },
-  proto_sw: { file: 'cars/sw', pl: 0.43, light: { head: [-2.15, 0.55, 0.8, 0.5, 1.05], tail: [2.15, 0.6, 0.95, 0.3] } },
-  proto_st: { file: 'cars/st', pl: 0.306, key: [0.035, 0.306, 0.251], light: { head: [-1.80, 0.6, 0.85, 0.5, 1.05], tail: [1.80, 0.7, 1.0, 0.3] } } };
+const GLB_CARS = { proto_lm: { file: 'cars/lm', plate: [0.32, null], pl: 0, light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
+  proto_sc: { file: 'cars/sc', plate: [0.592, null], pl: 0.49, light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] }  },
+  proto_wg: { file: 'cars/wg', plate: [0.78, null], pl: 0.53, light: { head: [-2.15, 0.62, 0.78, 0.6, 0.95], tail: [2.18, 0.7, 1.05, 0.3] } },
+  proto_sp: { file: 'cars/sp', plate: [0.553, null], pl: 0.37, light: { head: [-2.0, 0.5, 0.72, 0.5, 1.0], tail: [2.02, 0.6, 0.85, 0.3] }  },
+  proto_pk: { file: 'cars/pk', plate: [0.667, null], pl: 0.31, light: { head: [-2.45, 0.8, 1.1, 0.5, 1.05], tail: [2.45, 0.75, 1.2, 0.5] } },
+  proto_sd: { file: 'cars/sd', plate: [0.493, 0.413], pl: 0.51, light: { head: [-2.2, 0.55, 0.8, 0.5, 1.0], tail: [2.2, 0.7, 0.95, 0.3] } },
+  proto_su: { file: 'cars/su', plate: [0.877, null], pl: 0.51, light: { head: [-2.20, 0.75, 1.05, 0.5, 1.05], tail: [2.20, 0.85, 1.15, 0.3] } },
+  proto_rd: { file: 'cars/rd', plate: [0.553, null], pl: 0.35, light: { head: [-1.85, 0.55, 0.8, 0.5, 1.05], tail: [1.85, 0.65, 0.9, 0.3] } },
+  proto_hb: { file: 'cars/hb', plate: [0.542, 0.503], pl: 0.35, light: { head: [-1.80, 0.6, 0.9, 0.5, 1.05], tail: [1.80, 0.75, 1.05, 0.3] } },
+  proto_cp: { file: 'cars/cp', plate: [0.6, null], pl: 0.29, light: { head: [-2.00, 0.55, 0.8, 0.5, 1.05], tail: [2.00, 0.65, 0.95, 0.3] } },
+  proto_rs: { file: 'cars/rs', plate: [0.813, null], pl: 0.35, light: { head: [-2.05, 0.6, 0.85, 0.5, 1.05], tail: [2.05, 0.7, 1.0, 0.3] } },
+  proto_tr: { file: 'cars/tr', plate: [0.3, null], pl: 0.23, light: { head: [-2.05, 0.55, 0.8, 0.5, 1.05], tail: null } },
+  proto_bg: { file: 'cars/bg', plate: [0.87, null], pl: 0.29, light: { head: [-1.75, 0.55, 0.8, 0.5, 1.05], tail: [1.75, 0.6, 0.95, 0.3] } },
+  proto_hy: { file: 'cars/hy', plate: [0.5, null], pl: 0.27, light: { head: null, tail: [2.10, 0.6, 0.95, 0.3] } },
+  proto_ep: { file: 'cars/ep', plate: [0.5, null], pl: 0.91, light: { head: null, tail: [2.20, 0.6, 0.95, 0.3] } },
+  proto_rm: { file: 'cars/rm', plate: [0.647, 0.247], pl: 0.23, light: { head: [-1.90, 0.55, 0.8, 0.5, 1.05], tail: null } },
+  proto_sw: { file: 'cars/sw', plate: [0.76, null], pl: 0.43, light: { head: [-2.15, 0.55, 0.8, 0.5, 1.05], tail: [2.15, 0.6, 0.95, 0.3] } },
+  proto_st: { file: 'cars/st', plate: [0.833, 0.37], pl: 0.306, key: [0.035, 0.306, 0.251], light: { head: [-1.80, 0.6, 0.85, 0.5, 1.05], tail: [1.80, 0.7, 1.0, 0.3] } } };
 const GLB_DATA = {}, GLB_ORIG = 0x3a3c42; // GLB_ORIG: Lackfarbe „Original“ (Textur unverändert)
+// Kennzeichen mit dem Modellnamen (ohne Hersteller), z. B. „FURIA GT“
+const BRANDS = ['Marlow & Pike', 'Valtrano', 'Brennholt', 'Ostwerk', 'Kaido', 'Aurex'];
+const PLATE_GEO = new THREE.PlaneGeometry(0.46, 0.1);
+function modelPlateMat(kind) {
+  const d = DEALER.find(x => x.kind === kind), full = kind === 'proto_st' ? 'Ostwerk Kröte' : d ? d.car : '';
+  let t = full; for (const b of BRANDS) if (t.startsWith(b + ' ')) { t = t.slice(b.length + 1); break; }
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const x = cv.getContext('2d');
+  x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, 512, 112); x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(3, 3, 506, 106);
+  x.fillStyle = '#1d3fa8'; x.fillRect(6, 6, 52, 100); x.fillStyle = '#fff'; x.font = '700 26px "Chakra Petch", sans-serif'; x.textAlign = 'center'; x.fillText('HL', 32, 92);
+  x.fillStyle = '#111'; let fs = 76; x.font = `700 ${fs}px "Chakra Petch", sans-serif`; const tx = t.toUpperCase();
+  while (x.measureText(tx).width > 420 && fs > 30) { fs -= 4; x.font = `700 ${fs}px "Chakra Petch", sans-serif`; }
+  x.textBaseline = 'middle'; x.fillText(tx, 284, 60);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.1, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 });
+}
 function loadGlbCar(kind) {
   const D = GLB_DATA[kind] || (GLB_DATA[kind] = { ready: false });
   if (D.p) return D.p;
@@ -2305,6 +2320,11 @@ function loadGlbCar(kind) {
         ${tl ? '' : '//'}if (z > ${tl ? (tl[0] - 0.35).toFixed(3) : 0} && y > ${tl ? (tl[1] - 0.15).toFixed(3) : 0} && y < ${tl ? (tl[2] + 0.15).toFixed(3) : 0} && ax > 0.15 && vLN.z > -0.3) totalEmissiveRadiance += vec3(4.0, 0.08, 0.12) * mRed;`);
     };
     return m; };
+    // Kennzeichen: Fläche am Heck (und ggf. vorne) per Strahl suchen, Schild mit dem Modellnamen
+    D.plates = []; { const tm = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster(), pl = GLB_CARS[kind].plate || [];
+      pl.forEach((y, i) => { if (y == null) return; const sg = i ? -1 : 1; rc.set(new THREE.Vector3(0, y, sg * 10), new THREE.Vector3(0, 0, -sg)); const h = rc.intersectObject(tm)[0];
+        if (h) D.plates.push({ p: h.point.clone().add(new THREE.Vector3(0, 0, sg * 0.012)), back: sg > 0 }); }); }
+    D.plateMat = modelPlateMat(kind);
     D.geo = geo; D.mat = D.mk(); D.ready = true;
     // Autos, die noch mit dem Platzhalter fahren, jetzt umbauen
     for (const c of [player, ...police]) if (c && c.kind === kind && c.glbWait) { swapMesh(c, kind); if (c === player) { const e = entryFor(SAVE.sel); if (e) applyLook(c, e.look); } }
@@ -2315,7 +2335,8 @@ function buildGlbCar(kind, body, g, r, add) {
   const D = GLB_DATA[kind];
   if (!D || !D.ready) { loadGlbCar(kind); r.glbWait = true; // Platzhalter: dunkle Silhouette, bis das Modell geladen ist
     const m = new THREE.MeshStandardMaterial({ color: lin(0x2a2c32), roughness: 0.5, metalness: 0.4 }); const b = new THREE.Mesh(roundBox(2.0, 0.8, 4.6, 0.3), m); b.position.y = 0.55; body.add(b); }
-  else { r.glbWait = false; const m = D.mk(); r.glbU = m.userData.u; add(D.geo, m); }
+  else { r.glbWait = false; const m = D.mk(); r.glbU = m.userData.u; add(D.geo, m);
+    for (const pp of D.plates) { const pm = add(PLATE_GEO, D.plateMat); pm.position.copy(pp.p); if (!pp.back) pm.rotation.y = Math.PI; } }
   // Felgen und Folierung stecken in der Textur; Lackfarbe und Tönung wirken über den Shader (applyLook)
   r.gm = new THREE.MeshStandardMaterial(); r.rm = new THREE.MeshStandardMaterial(); r.glb = true;
 }
@@ -2926,14 +2947,14 @@ SAVE.cars = SAVE.cars || {}; SAVE.seen = SAVE.seen || {}; SAVE.sw = SAVE.sw || {
 // Händler-Autos aus älteren Spielständen bekommen die aktuellen Namen
 for (const d of DEALER) if (SAVE.cars[d.id]) SAVE.cars[d.id].car = d.car;
 // Startwagen und Story-Schrottkarre sind jetzt die dunkelgrüne „Kröte“ (Modell-Auto)
-for (const id of ['start', 'junk']) { const e = SAVE.cars[id]; if (e && e.kind !== 'proto_st') { e.kind = 'proto_st'; e.car = 'Kröte'; e.look.paint = GLB_ORIG; e.look.tint = 1; } }
+for (const id of ['start', 'junk']) { const e = SAVE.cars[id]; if (e && e.kind !== 'proto_st') { e.kind = 'proto_st'; e.look.paint = GLB_ORIG; e.look.tint = 1; } if (e) e.car = 'Ostwerk Kröte'; }
 // Heatlist-Autos fahren jetzt Modell-Autos: schon gewonnene Gegnerautos entsprechend umstellen
 for (const r of RIVALS) { const e = SAVE.cars['r' + r.id]; if (e && e.kind !== r.kind) { e.kind = r.kind; e.car = r.car; e.look.paint = GLB_ORIG; } }
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
   let e = null;
-  if (id === 'start') e = newEntry('proto_st', 'Kröte', GLB_ORIG, 55, 1);
-  if (id === 'junk') { e = newEntry('proto_st', 'Kröte', GLB_ORIG, 42, 0.8); e.tk = { eng: 2.6, turbo: 1.8 }; }
+  if (id === 'start') e = newEntry('proto_st', 'Ostwerk Kröte', GLB_ORIG, 55, 1);
+  if (id === 'junk') { e = newEntry('proto_st', 'Ostwerk Kröte', GLB_ORIG, 42, 0.8); e.tk = { eng: 2.6, turbo: 1.8 }; }
   const rv = RIVALS.find(r => 'r' + r.id === id); if (rv) { e = newEntry(rv.kind, rv.car, rv.color, rv.max + 1, rv.acc + 0.02); Object.assign(e.look, { accent: rv.accent, livery: rv.livery, wing: rv.wing }); }
   const d = DEALER.find(x => x.id === id); if (d) e = newEntry(d.kind, d.car, d.color, d.max, d.acc);
   if (e) SAVE.cars[id] = e; return e;
