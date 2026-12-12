@@ -1094,6 +1094,10 @@ const BR_H = new Set([2, 6, 10]);           // Brücken über den Kanal (Zeile j
 // (Stadt, Fluss und Meer bleiben gerade und flach). Gleiche Formel in JavaScript (Kamera, Steigung) und im Shader.
 const WARP = { cx1: NX * CELL, cz1: NZ * CELL, wx0: WX0 - ROAD / 2 - 32, wx1: WX1 + ROAD / 2 + 32, wz0: WZ0 - ROAD / 2 - 32, wz1: WZ1 + ROAD / 2 + 32, ex0: WX1 + 6, ex1: WX1 + BEACH * CELL - 16, rz: (RIVER_J + 0.5) * CELL };
 const LAKE = { i0: -8, i1: -5, j0: 9, j1: 14 }; Object.assign(LAKE, { x0: LAKE.i0 * CELL, x1: (LAKE.i1 + 1) * CELL, z0: LAKE.j0 * CELL, z1: (LAKE.j1 + 1) * CELL }); // Bergsee
+// Insel vor der Küste: Brücke von der Küstenautobahn (Zeile ISL.bj), außen Strand, innen Ringstraße, Villen, Park, Leuchtturm
+const ISL = { i0: I1 + 5, i1: I1 + 11, j0: 14, j1: 21, bj: 17, mi: I1 + 9 }; Object.assign(ISL, { x0: ISL.i0 * CELL, x1: (ISL.i1 + 1) * CELL, z0: ISL.j0 * CELL, z1: (ISL.j1 + 1) * CELL, bz: ISL.bj * CELL });
+const inIsl = (bi, bj) => bi >= ISL.i0 && bi <= ISL.i1 && bj >= ISL.j0 && bj <= ISL.j1, IX = ISL.i1;
+const islBridge = (i, j) => j === ISL.bj && i >= I1 + 2 && i < ISL.i0; // Abschnitte über dem Wasser
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Querneigung: Landstraßen liegen auf festen Rasterlinien. In Kurven hebt sich die Außenseite (bis ca. 4°),
 // an Kreuzungen läuft die Neigung flach aus.
@@ -1206,6 +1210,7 @@ const BRUSH = new Map(), brush = (sx, sz, x, z) => { const k = Math.floor(x / 20
 const tint = () => new THREE.Color().setHSL(rr(0, 1), 0.08, rr(0.75, 1));
 
 function district(bi, bj) {
+  if (inIsl(bi, bj)) return bi === ISL.i0 || bi === ISL.i1 || bj === ISL.j0 || bj === ISL.j1 ? 'ibeach' : 'island';
   if (bi >= I1 + BEACH) return 'sea';
   if (bi < I0 || bj < J0 || bj >= J1) return 'out';
   if (bj === RIVER_J) return 'water';
@@ -1237,12 +1242,16 @@ const CUT = new Set(), cutK = (h, i, j) => (h ? 1 : 2) * 1e6 + (i + 50) * 1000 +
 // Straßenabschnitte zwischen Kreuzungen: liegt einer im Wasser, gibt es ihn nicht (außer Brücken)
 // In der Stadt gibt es jeden Abschnitt; im Umland nur die Landstraßen und den Autobahnring
 const segH = (i, j) => {
+  if (i >= I1 && i < ISL.i1) { // Inselbrücke und Inselstraßen
+    if (j === ISL.bj) return islBridge(i, j) ? 'bridge' : 'road';
+    return (j === ISL.j0 + 1 || j === ISL.j1) && i > ISL.i0 ? 'road' : 'none'; }
   if (i < I0 || i >= I1 || j < J0 || j > J1 || CUT.has(cutK(1, i, j))) return 'none';
   const w = wet(i, j - 1) && wet(i, j);
   if (inCity(i, j - 1) || inCity(i, j)) return w ? (i === CANAL_I && BR_H.has(j) ? 'bridge' : 'none') : 'road';
   return !landH(i, j) ? 'none' : w ? 'bridge' : 'road';
 };
 const segV = (i, j) => {
+  if (i > I1) return (i === ISL.i0 + 1 || i === ISL.i1 || i === ISL.mi) && j > ISL.j0 && j < ISL.j1 ? 'road' : 'none';
   if (j < J0 || j >= J1 || i < I0 || i > I1 || CUT.has(cutK(0, i, j))) return 'none';
   const w = wet(i - 1, j) && wet(i, j);
   if (inCity(i - 1, j) || inCity(i, j)) return w ? (j === RIVER_J && BR_V.has(i) ? 'bridge' : 'none') : 'road';
@@ -1250,7 +1259,7 @@ const segV = (i, j) => {
 };
 const cityNode = (i, j) => inCity(i - 1, j - 1) || inCity(i, j - 1) || inCity(i - 1, j) || inCity(i, j);
 const edgesOf = (i, j) => [[i + 1, j, segH(i, j)], [i - 1, j, segH(i - 1, j)], [i, j + 1, segV(i, j)], [i, j - 1, segV(i, j - 1)]].filter(e => e[2] !== 'none');
-const validNode = (i, j) => i >= I0 && j >= J0 && i <= I1 && j <= J1 && edgesOf(i, j).length > 0;
+const validNode = (i, j) => i >= I0 && j >= J0 && i <= IX && j <= J1 && edgesOf(i, j).length > 0;
 function districtAt(x, z) { const d = district(Math.floor(x / CELL), Math.floor(z / CELL)); return d; }
 
 function facadeUV(sx, sy, sz, ou, ov) {
@@ -1717,7 +1726,7 @@ function bridge(x0, z0, x1, z1, alongX) {
     }
   }
 }
-for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
+for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
   for (const [kind, x0, z0, x1, z1, alongX] of [[segH(i, j), i * CELL, j * CELL, (i + 1) * CELL, j * CELL, true], [segV(i, j), i * CELL, j * CELL, i * CELL, (j + 1) * CELL, false]]) {
     if (kind === 'none' && CUT.has(cutK(alongX ? 1 : 0, i, j))) { // weggefallene Straße: Grünzug mit Fußweg und Bäumen
       const cxg = alongX ? (x0 + x1) / 2 : x0, czg = alongX ? z0 : (z0 + z1) / 2, L = BLOCK + 3, inPark = alongX ? BIGPARK(i, j - 1) : BIGPARK(i - 1, j);
@@ -1758,7 +1767,7 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
       sl.car = { it: PROPS[type].list[PROPS[type].list.length - 1], type, ry, hx: (sl.x1 - sl.x0) / 2, hz: (sl.z1 - sl.z0) / 2, vx: 0, vz: 0, spin: 0, roll: 0, rv: 0, dmg: 0 };
     }
     const rect = alongX ? [x0 + ROAD / 2, z0 - ROAD / 2, x1 - ROAD / 2, z0 + ROAD / 2] : [x0 - ROAD / 2, z0 + ROAD / 2, x0 + ROAD / 2, z1 - ROAD / 2];
-    if (kind === 'bridge') { waterQuads.push(rect); bridge(rect[0], rect[1], rect[2], rect[3], alongX); } else landQuads.push(rect);
+    if (kind === 'bridge' && !(alongX && islBridge(i, j))) { waterQuads.push(rect); bridge(rect[0], rect[1], rect[2], rect[3], alongX); } else landQuads.push(rect); // Inselbrücke: eigener Bau weiter unten
     const start = alongX ? x0 : z0, mk = (along, w, o, len) => alongX ? marks.box(len, 0.02, w, along, 0.02, z0 + o, WHT) : marks.box(w, 0.02, len, x0 + o, 0.02, along, WHT);
     if (city) for (let t = ROAD / 2 + 2; t < CELL - ROAD / 2 - 2; t += 5) { const al = start + t + 1.25;
       alongX ? marks.box(2.8, 0.02, 0.3, al, 0.02, z0, YEL) : marks.box(0.3, 0.02, 2.8, x0, 0.02, al, YEL); }
@@ -1787,9 +1796,9 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
   }
 }
 // Kreuzungen: Fläche, Zebrastreifen, Laternen
-for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
+for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
   const x = i * CELL, z = j * CELL;
-  if (!validNode(i, j)) {
+  if (!validNode(i, j)) { if (i > I1) continue; // Insel: Boden kommt aus islandGround()
     if (!(wet(i - 1, j - 1) && wet(i, j - 1) && wet(i - 1, j) && wet(i, j))) {
       const fo = [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].every(([a, b]) => zoneOf(a, b) === 'forest');
       (fo ? forestG : meadow).box(ROAD, 0.1, ROAD, x, 0, z, W1, (f, u, v) => [(x + (u - 0.5) * ROAD) / 5, (z + (v - 0.5) * ROAD) / 5]);
@@ -1799,7 +1808,7 @@ for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
   landQuads.push([x - ROAD / 2, z - ROAD / 2, x + ROAD / 2, z + ROAD / 2]);
   if (!cityNode(i, j)) { // Umland: nur an Abzweigungen eine Laterne, auf der Seite mit festem Boden
     if (edgesOf(i, j).length < 3) continue;
-    const c = [[1, 1], [-1, -1], [1, -1], [-1, 1]].find(([a, b]) => { const d = district(i + (a > 0 ? 0 : -1), j + (b > 0 ? 0 : -1)); return d !== 'water' && d !== 'out' && d !== 'beach'; }); if (!c) continue;
+    const c = [[1, 1], [-1, -1], [1, -1], [-1, 1]].find(([a, b]) => { const d = district(i + (a > 0 ? 0 : -1), j + (b > 0 ? 0 : -1)); return d !== 'water' && d !== 'out' && d !== 'beach' && d !== 'ibeach' && d !== 'sea'; }); if (!c) continue;
     const px = x + c[0] * (ROAD / 2 + 0.8), pz = z + c[1] * (ROAD / 2 + 0.8), hx = px - c[0] * 2.2, lc = [1, 0.78, 0.5];
     plain.box(0.22, 8, 0.22, px, 4, pz, lin(0x222229)); plain.box(2.6, 0.18, 0.22, px - c[0] * 1.2, 8, pz, lin(0x222229)); solid(0.4, 0.4, px, pz, true);
     addGlow(0.9, 0.12, 0.5, hx, 7.88, pz, ...lc, 4); cones.push([hx, pz]); addPool(14, 14, hx, pz, lc[0], lc[1] * 0.85, lc[2] * 0.7);
@@ -1867,24 +1876,115 @@ defProp('tower', [[G_BOX, [0, 1.6, 0], [0.15, 3.2, 0.15], 0, 0xe8e8e8], [G_BOX, 
       for (let x = xA; x < SX; x += 40) { const xb = Math.min(SX, x + 40); { const P = (x, z) => new THREE.Vector3(x, 0.02, z), u = (x, z) => [x / 6, z / 6]; sand.quad([P(x, za), P(x, zb), P(xb, zb), P(xb, za)], new THREE.Vector3(0, 1, 0), [u(x, za), u(x, zb), u(xb, zb), u(xb, za)], sandC); } }
       sand.quad([new THREE.Vector3(SX, 0.02, za), new THREE.Vector3(SX, 0.02, zb), new THREE.Vector3(SX + SL, bottom, zb), new THREE.Vector3(SX + SL, bottom, za)], new THREE.Vector3(0.14, 0.99, 0).normalize(),
         [[SX / 6, za / 6], [SX / 6, zb / 6], [(SX + SL) / 6, zb / 6], [(SX + SL) / 6, za / 6]], sandC); } };
-  sandBand(WZ0 - ROAD / 2, zr0); sandBand(zr1, WZ1 + ROAD / 2);
+  sandBand(WZ0 - ROAD / 2, zr0); sandBand(zr1, ISL.bz - ROAD / 2); sandBand(ISL.bz + ROAD / 2, WZ1 + ROAD / 2); // Lücke für die Straße zur Insel
   // Flussmündung quer durch den Strand
   for (let x = xA; x < SX + SL; x += 26) waterQuads.push([x, zr0, Math.min(SX + SL, x + 26), zr1]); solids.push({ x0: xA, z0: zr0, x1: SX + SL, z1: zr1 });
   for (const zz of [zr0, zr1]) under.box(SX - xA, 2.2, 0.4, (xA + SX) / 2, -1.1, zz, lin(0xb8a47c));
   // Meer bis zum Horizont; ein Streifen vor dem Ufer ist schon tief genug, um nicht hineinzufahren
-  waterQuads.push([SX + 8, WZ0 - 1500, SX + 2000, WZ1 + 1500]); solids.push({ x0: SX + 7, z0: WZ0 - 1500, x1: SX + 2000, z1: WZ1 + 1500 });
+  { // Meer bis zum Horizont, aber nicht unter Insel und Brücke (aus der Ferne reicht die Tiefenauflösung nicht, das Wasser schien sonst streifig durch)
+    const S = [SX + 8, WZ0 - 1500, SX + 2000, WZ1 + 1500], H = [ISL.x0 + ROAD / 2 - 6, ISL.z0 + ROAD / 2 - 6, ISL.x1 - ROAD / 2 + 6, ISL.z1 - ROAD / 2 + 6], bw = ROAD / 2 + 0.8;
+    waterQuads.push([S[0], S[1], S[2], H[1]], [S[0], H[3], S[2], S[3]], [S[0], H[1], H[0], ISL.bz - bw], [S[0], ISL.bz + bw, H[0], H[3]], [H[2], H[1], S[2], H[3]]); }
+  { const E = [ISL.x0 + ROAD / 2 - 7, ISL.z0 + ROAD / 2 - 7, ISL.x1 - ROAD / 2 + 7, ISL.z1 - ROAD / 2 + 7], hb = ROAD / 2 + 0.6; // Meer ist fest, außer Insel und Brücke
+    solids.push({ x0: SX + 7, z0: WZ0 - 1500, x1: E[0], z1: ISL.bz - hb }, { x0: SX + 7, z0: ISL.bz + hb, x1: E[0], z1: WZ1 + 1500 },
+      { x0: E[0], z0: WZ0 - 1500, x1: E[2], z1: E[1] }, { x0: E[0], z0: E[3], x1: E[2], z1: WZ1 + 1500 }, { x0: E[2], z0: WZ0 - 1500, x1: SX + 2000, z1: WZ1 + 1500 }); }
   solids.push({ x0: WX1 + ROAD / 2, z0: WZ0 - ROAD / 2 - 2.5, x1: SX + 8, z1: WZ0 - ROAD / 2 - 1.5 }, { x0: WX1 + ROAD / 2, z0: WZ1 + ROAD / 2 + 1.5, x1: SX + 8, z1: WZ1 + ROAD / 2 + 2.5 }); // Ende des Strands an den Wällen
   const keep = seed; seed = 31337;
-  for (let z = WZ0 + 4; z < WZ1 - 4; z += rr(5, 9)) { if (z > zr0 - 4 && z < zr1 + 4) continue;
+  for (let z = WZ0 + 4; z < WZ1 - 4; z += rr(5, 9)) { if (z > zr0 - 4 && z < zr1 + 4 || Math.abs(z - ISL.bz) < ROAD / 2 + 4) continue;
     if (rnd() < 0.8) addProp('dune', xA + rr(2, 14), 0, z, rr(0, 6), rr(0.8, 1.6)); // Dünengras an der Straße
     if (rnd() < 0.45) { const x = rr(xA + 30, SX - 6), c = pick([0xe0403a, 0x2a7ad8, 0xf2c230, 0x30b070, 0xf2f2f2, 0xff7a2a]); addProp('umbrella', x, 0, z, 0, 1, c); solid(0.3, 0.3, x, z, true);
       for (const s of [-1, 1]) if (rnd() < 0.7) addProp('lounger', x + s * 1.1, 0, z + rr(0.6, 1.2), rr(-0.3, 0.3) + Math.PI / 2 * (rnd() < 0.3 ? 1 : 0), 1, pick([0xffffff, 0x2a7ad8, 0xe0403a])); } }
-  for (let z = WZ0 + 80; z < WZ1 - 40; z += 210) { if (Math.abs(z - (zr0 + zr1) / 2) < 40) continue; const x = SX - 10; addProp('tower', x, 0, z, -Math.PI / 2); solid(2.2, 2.2, x + 0.7, z + 0.7); }
+  for (let z = WZ0 + 80; z < WZ1 - 40; z += 210) { if (Math.abs(z - (zr0 + zr1) / 2) < 40 || Math.abs(z - ISL.bz) < 30) continue; const x = SX - 10; addProp('tower', x, 0, z, -Math.PI / 2); solid(2.2, 2.2, x + 0.7, z + 0.7); }
   for (const z of [WZ0 + 0.3 * (WZ1 - WZ0), WZ0 + 0.75 * (WZ1 - WZ0)]) { const x = xA + 34; // Strandkiosk
     plain.box(6, 3, 4, x, 1.5, z, lin(0xe8dcc0)); plain.box(7.2, 0.3, 5.2, x, 3.15, z, lin(0x2a6aa8)); solid(6, 4, x, z);
     addGlow(4.5, 0.3, 0.1, x, 2.4, z - 2.05, 1, 0.8, 0.5, 2.2); addPool(10, 8, x, z - 5, 1, 0.7, 0.4); }
   seed = keep; }
 
+// ---- Insel vor der Küste: Brücke mit zwei Pylonen, Strand mit Böschung ins Meer, Leuchtturm, Villen mit Pool, Park, Platz, Bootssteg
+defProp('lhouse', (() => { const P = [[G_CYL, [0, 0.5, 0], [3.6, 1, 3.6], 0, 0x8a8794]];
+  for (let k = 0; k < 7; k++) { const r = 2.6 - k * 0.16; P.push([G_CYL, [0, 1 + k * 3.2 + 1.6, 0], [r, 3.22, r], 0, k % 2 ? 0xd8302a : 0xf2f2f2]); }
+  P.push([G_CYL, [0, 23.6, 0], [2.4, 0.4, 2.4], 0, 0x2a2a30], [G_CYL, [0, 25.1, 0], [1.25, 2.6, 1.25], 0, 0xfff0b0], [G_CONE, [0, 27.2, 0], [1.6, 1.6, 1.6], 0, 0xd8302a]);
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; P.push([G_BOX, [Math.cos(a) * 2.25, 24.35, Math.sin(a) * 2.25], [0.08, 1.1, 0.08], 0, 0x2a2a30]); }
+  return P; })(), { range: 9999 });
+{ const keep = seed; seed = 4242;
+  const steel = lin(0xd8d8e4), concrete = lin(0x7a7682), dark = lin(0x2c2b33), BZ = ISL.bz;
+  // Boden: Blöcke, weggelassene Abschnitte und Kreuzungen; Strand außen, Wiese innen
+  const fill = (cx, cz, w, d, sandy) => sandy ? (() => { const xa = cx - w / 2, xb = cx + w / 2, za = cz - d / 2, zb = cz + d / 2, P = (x, z) => new THREE.Vector3(x, 0.02, z), u = (x, z) => [x / 6, z / 6]; // flach wie der Strand an Land (Kasten würde mit dem Spiegelbild flimmern)
+      sand.quad([P(xa, za), P(xa, zb), P(xb, zb), P(xb, za)], new THREE.Vector3(0, 1, 0), [u(xa, za), u(xa, zb), u(xb, zb), u(xb, za)], W1); })()
+    : meadow.box(w, 0.1, d, cx, 0, cz, W1, (f, u, v) => [(cx + (u - 0.5) * w) / 5, (cz + (v - 0.5) * d) / 5]);
+  const isB = (bi, bj) => district(bi, bj) === 'ibeach', isPark = (bi, bj) => !isB(bi, bj) && bi >= ISL.mi && bj < ISL.bj;
+  for (let bi = ISL.i0; bi <= ISL.i1; bi++) for (let bj = ISL.j0; bj <= ISL.j1; bj++) if (!isPark(bi, bj)) fill((bi + 0.5) * CELL, (bj + 0.5) * CELL, BLOCK, BLOCK, isB(bi, bj));
+  for (let i = ISL.i0; i <= ISL.i1; i++) for (let j = ISL.j0 + 1; j <= ISL.j1; j++) if (segH(i, j) === 'none') fill((i + 0.5) * CELL, j * CELL, BLOCK, ROAD, isB(i, j - 1) || isB(i, j));
+  for (let i = ISL.i0 + 1; i <= ISL.i1; i++) for (let j = ISL.j0; j <= ISL.j1; j++) if (segV(i, j) === 'none') fill(i * CELL, (j + 0.5) * CELL, ROAD, BLOCK, isB(i - 1, j) || isB(i, j));
+  for (let i = ISL.i0 + 1; i <= ISL.i1; i++) for (let j = ISL.j0 + 1; j <= ISL.j1; j++) if (!validNode(i, j)) fill(i * CELL, j * CELL, ROAD, ROAD, isB(i - 1, j - 1) || isB(i, j - 1) || isB(i - 1, j) || isB(i, j));
+  // Böschung rundum ins Meer (an der Brücke ausgespart)
+  const L = [ISL.x0 + ROAD / 2, ISL.z0 + ROAD / 2, ISL.x1 - ROAD / 2, ISL.z1 - ROAD / 2], SL = 16, BOT = -2.2, hb = ROAD / 2 + 1.8;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const slope = (a, b, c, d) => { const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize(); let C = [a, b, c, d];
+    if (n.y < 0) { C = [a, d, c, b]; n.negate(); } sand.quad(C, n, C.map(p => [p.x / 6, p.z / 6]), W1); };
+  const [x0, z0, x1, z1] = L;
+  slope(V(x0, 0.02, z0), V(x1, 0.02, z0), V(x1 + SL, BOT, z0 - SL), V(x0 - SL, BOT, z0 - SL)); // Norden
+  slope(V(x1, 0.02, z0), V(x1, 0.02, z1), V(x1 + SL, BOT, z1 + SL), V(x1 + SL, BOT, z0 - SL)); // Osten
+  slope(V(x1, 0.02, z1), V(x0, 0.02, z1), V(x0 - SL, BOT, z1 + SL), V(x1 + SL, BOT, z1 + SL)); // Süden
+  slope(V(x0, 0.02, z1), V(x0, 0.02, BZ + hb), V(x0 - SL, BOT, BZ + hb), V(x0 - SL, BOT, z1 + SL)); // Westen, unterhalb der Brücke
+  slope(V(x0, 0.02, BZ - hb), V(x0, 0.02, z0), V(x0 - SL, BOT, z0 - SL), V(x0 - SL, BOT, BZ - hb));
+  // Brücke: Platte knapp unter dem Asphalt, Widerlager an beiden Ufern, Pfeiler, zwei H-Pylone mit Schrägseilen, Geländer mit festen Kanten
+  const bx0 = (I1 + 2) * CELL + ROAD / 2, bx1 = ISL.x0 + ROAD / 2, BL = bx1 - bx0, bc = (bx0 + bx1) / 2, W = ROAD + 1.6, ra = ROAD / 2 + 0.75;
+  under.box(BL, 1.3, W, bc, -0.73, BZ, lin(0x5a5864));
+  under.box(SX + 14 - bx0, 2.6, W + 2, (bx0 + SX + 14) / 2, -1.38, BZ, concrete); under.box(16, 2.6, W + 2, bx1 - 8, -1.38, BZ, concrete);
+  for (let x = SX + 26; x < bx1 - 18; x += 22) { under.box(2.4, 3, W - 4, x, -2.9, BZ, concrete); under.box(3.2, 0.4, W + 0.4, x, -1.5, BZ, concrete); }
+  const col = [0.2, 0.9, 1.0];
+  for (const s of [-1, 1]) {
+    plain.box(BL, 0.25, 0.5, bc, 0.12, BZ + s * (ROAD / 2 + 0.35), concrete);                               // Bordstein
+    for (let x = bx0; x <= bx1 + 0.01; x += 2) plain.box(0.1, 1.05, 0.1, x, 0.75, BZ + s * ra, steel);     // Geländerpfosten
+    plain.box(BL, 0.1, 0.16, bc, 1.25, BZ + s * ra, steel); plain.box(BL, 0.06, 0.08, bc, 0.75, BZ + s * ra, steel);
+    addGlow(BL, 0.05, 0.05, bc, 1.18, BZ + s * (ra - 0.1), ...col, 1.8);
+    solids.push(s < 0 ? { x0: bx0 - 0.5, x1: bx1 + 0.5, z0: BZ - ra - 0.3, z1: BZ - ra + 0.15 } : { x0: bx0 - 0.5, x1: bx1 + 0.5, z0: BZ + ra - 0.15, z1: BZ + ra + 0.3 }); // Geländer ist fest
+    for (let x = bx0 + 16; x < bx1 - 8; x += 32) { const lz = BZ + s * (ra + 0.35); // Laternen außen am Geländer
+      plain.box(0.16, 7, 0.16, x + s * 8, 3.5, lz, dark); plain.box(0.16, 0.12, 2.2, x + s * 8, 7, lz - s * 1.1, dark);
+      addGlow(0.5, 0.1, 0.9, x + s * 8, 6.92, lz - s * 2, 1, 0.85, 0.6, 3.5); addPool(12, 12, x + s * 8, BZ + s * (ROAD / 2 - 3), 1, 0.7, 0.4); }
+  }
+  for (const f of [0.3, 0.72]) { const px = bx0 + BL * f, pz = ROAD / 2 + 2.4, H = 30; // Pylon
+    for (const s of [-1, 1]) { plain.box(1.6, H + 4, 1.6, px, H / 2 - 2, BZ + s * pz, lin(0xe8e6ee)); addGlow(0.3, 0.3, 0.3, px, H + 0.4, BZ + s * pz, 1, 0.1, 0.1, 3); }
+    plain.box(1.4, 1.6, 2 * pz + 1.6, px, H - 3, BZ, lin(0xe8e6ee)); plain.box(1.2, 1.2, 2 * pz + 1.6, px, H - 9, BZ, lin(0xe8e6ee)); under.box(5, 3, 2 * pz + 4, px, -2.9, BZ, concrete);
+    for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 5; k++) { // Schrägseile vom Pylon zur Fahrbahnkante
+      const A = V(px, H - 1.5 - k * 0.9, BZ + s * pz), B = V(px + dir * k * 7, 1.0, BZ + s * (ra + 0.6)), d = new THREE.Vector3().subVectors(B, A), side = new THREE.Vector3(0, 0, 1).cross(d).normalize().multiplyScalar(0.07), up = new THREE.Vector3(0, 1, 0).cross(d).normalize().multiplyScalar(0.07);
+      for (const o of [side, up]) { const q = [A.clone().sub(o), A.clone().add(o), B.clone().add(o), B.clone().sub(o)], n = new THREE.Vector3().subVectors(q[1], q[0]).cross(new THREE.Vector3().subVectors(q[2], q[0])).normalize();
+        plain.quad(q, n, [[0, 0], [1, 0], [1, 1], [0, 1]], steel); plain.quad([q[0], q[3], q[2], q[1]], n.clone().negate(), [[0, 0], [1, 0], [1, 1], [0, 1]], steel); } } }
+  // Leuchtturm auf der Nordostspitze
+  { const lx = (ISL.i1 + 0.5) * CELL + 4, lz = (ISL.j0 + 0.5) * CELL - 4; addProp('lhouse', lx, 0, lz); solid(7.2, 7.2, lx, lz); MAP_BLD.push([lx, lz, 6, 6, 28]);
+    addGlow(2.6, 2.2, 2.6, lx, 25.1, lz, 1, 0.9, 0.55, 4); addPool(14, 14, lx, lz, 1, 0.8, 0.5);
+    plain.box(5, 3.2, 4, lx - 6.5, 1.6, lz + 3, lin(0xf2f2f2)); plain.box(5.6, 0.3, 4.6, lx - 6.5, 3.35, lz + 3, lin(0xd8302a)); solid(5, 4, lx - 6.5, lz + 3); MAP_BLD.push([lx - 6.5, lz + 3, 5, 4, 3]); }
+  // Bootssteg im Süden mit zwei Booten
+  { const px = (ISL.i0 + 2.5) * CELL, pz = ISL.z1 - ROAD / 2;
+    under.box(3, 0.3, 34, px, -0.25, pz + 15, lin(0x8a6a48)); for (let t = 0; t <= 32; t += 4) for (const s of [-1, 1]) under.box(0.3, 2.6, 0.3, px + s * 1.4, -1.4, pz + t, lin(0x5a4430));
+    addProp('ship', px + 9, -1.75, pz + 26, 0); addProp('ship', px - 10, -1.75, pz + 40, Math.PI * 0.94);
+    for (let t = 6; t <= 30; t += 12) addGlow(0.2, 0.2, 0.2, px + 1.45, 0.3, pz + t, 1, 0.75, 0.4, 2.5); }
+  // Strand: Schirme, Liegen, Dünengras
+  for (let bi = ISL.i0; bi <= ISL.i1; bi++) for (let bj = ISL.j0; bj <= ISL.j1; bj++) { if (!isB(bi, bj) || (bi === ISL.i1 && bj === ISL.j0) || (bi === ISL.i0 + 2 && bj === ISL.j1) || bj === ISL.bj) continue;
+    const cx = (bi + 0.5) * CELL, cz = (bj + 0.5) * CELL;
+    for (let n = 0; n < 3; n++) { if (rnd() < 0.55) { const x = cx + rr(-8, 8), z = cz + rr(-8, 8), c = pick([0xe0403a, 0x2a7ad8, 0xf2c230, 0x30b070, 0xf2f2f2]); addProp('umbrella', x, 0, z, 0, 1, c); solid(0.3, 0.3, x, z, true);
+      if (rnd() < 0.7) addProp('lounger', x + 1.1, 0, z + rr(0.6, 1.2), rr(-0.3, 0.3), 1, pick([0xffffff, 0x2a7ad8, 0xe0403a])); }
+      if (rnd() < 0.6) addProp('dune', cx + rr(-10, 10), 0, cz + rr(-10, 10), rr(0, 6), rr(0.8, 1.6)); }
+    if (rnd() < 0.35) cTree(cx + rr(-8, 8), cz + rr(-8, 8), false); }
+  // Innen: Platz am Brückenkopf, Park im Nordosten, sonst Villen mit Pool
+  const villa = (cx, cz) => { const w = rr(10, 12.5), d = rr(8, 9.5), h = rr(3.4, 4), fz = rnd() < 0.5 ? 1 : -1, wc = new THREE.Color().setHSL(rr(0.08, 0.12), 0.15, rr(0.86, 1));
+    const x = cx, z = cz - fz * 1.5;
+    facades[Math.floor(rnd() * 4)].box(w, h, d, x, h / 2, z, wc, facadeUV(w, h, d, Math.floor(rnd() * 8) / 8, Math.floor(rnd() * 8) / 8));
+    const uw = w * rr(0.55, 0.75), ux = x + rr(-1.5, 1.5); facades[Math.floor(rnd() * 4)].box(uw, 3.2, d * 0.85, ux, h + 1.6, z - fz * 0.6, wc, facadeUV(uw, 3.2, d * 0.85, 0, 0));
+    plain.box(w + 1.2, 0.3, d + 1.2, x, h + 0.15, z, lin(0xeeeeee)); plain.box(uw + 1.2, 0.35, d * 0.85 + 1.2, ux, h + 3.37, z - fz * 0.6, lin(0x2a2a30));
+    addGlow(w * 0.5, 1.6, 0.06, x, 1.4, z + fz * (d / 2 + 0.04), 1, 0.75, 0.45, 1.3); solid(w, d, x, z); MAP_BLD.push([x, z, w, d, h + 3.2]);
+    const pz = z + fz * (d / 2 + 2.6); plain.box(7.4, 0.3, 3.6, x, 0.15, pz, lin(0xe8e2d4)); addGlow(6.4, 0.06, 2.6, x, 0.31, pz, 0.15, 0.65, 0.95, 1.3); solid(7.4, 3.6, x, pz, true); // Pool
+    for (let k = 0; k < 3; k++) cTree(cx + pick([-1, 1]) * rr(8, 10), cz + rr(-9, 9), rnd() < 0.25);
+    for (let t = -9; t <= 9; t += 4.5) if (rnd() < 0.8) addProp('hedge', cx + t, 0.05, cz - fz * (BLOCK / 2 - 1), 0); };
+  for (let bi = ISL.i0 + 1; bi < ISL.i1; bi++) for (let bj = ISL.j0 + 1; bj < ISL.j1; bj++) { const cx = (bi + 0.5) * CELL, cz = (bj + 0.5) * CELL;
+    if (bi === ISL.i0 + 1 && (bj === ISL.bj || bj === ISL.bj - 1)) { // Platz mit Brunnen am Brückenkopf
+      walks.box(BLOCK - 1, 0.2, BLOCK - 1, cx, 0.1, cz, W1); plain.box(5, 0.6, 5, cx, 0.5, cz, lin(0xcfc8b8)); addGlow(4, 0.08, 4, cx, 0.82, cz, 0.2, 0.7, 1.0, 1.2); plain.box(0.6, 2.4, 0.6, cx, 1.4, cz, lin(0xcfc8b8)); solid(5, 5, cx, cz);
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cTree(cx + a * 8.5, cz + b * 8.5, false); addProp('bench', cx + a * 5, 0.2, cz + b * 8.5, b > 0 ? Math.PI : 0); }
+      continue; }
+    if (isPark(bi, bj)) { forestG.box(BLOCK, 0.1, BLOCK, cx, 0, cz, W1, (f, u, v) => [(cx + (u - 0.5) * BLOCK) / 5, (cz + (v - 0.5) * BLOCK) / 5]); // Park
+      for (let a = -1.5; a <= 1.5; a++) for (let b = -1.5; b <= 1.5; b++) if (rnd() < 0.7) cTree(cx + a * 6 + rr(-2, 2), cz + b * 6 + rr(-2, 2), rnd() < 0.5); continue; }
+    villa(cx, cz); }
+  seed = keep; }
 // Gelbe Ortsschilder "Heatcity" an jeder Landstraße, die in die Stadt führt
 const citySignM = new Merger(), citySignTex = canvasTex(512, 224, (g, w, h) => { g.fillStyle = '#f2c200'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(14, 14, w - 28, h - 28);
   g.fillStyle = '#111'; g.font = '900 104px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Heatcity', w / 2, h / 2 + 6); });
@@ -2952,7 +3052,7 @@ function nextWaypoint(x, z, tx, tz) {
 }
 function spawnAway(x, z, a, b) {
   const o = []; let far = inter(6, 6), fd = 0;
-  for (let i = Math.max(I0, Math.floor((x - b) / CELL)); i <= Math.min(I1, Math.ceil((x + b) / CELL)); i++) for (let j = Math.max(J0, Math.floor((z - b) / CELL)); j <= Math.min(J1, Math.ceil((z + b) / CELL)); j++) { if (!validNode(i, j)) continue; const [cx, cz] = inter(i, j), d = Math.hypot(cx - x, cz - z);
+  for (let i = Math.max(I0, Math.floor((x - b) / CELL)); i <= Math.min(IX, Math.ceil((x + b) / CELL)); i++) for (let j = Math.max(J0, Math.floor((z - b) / CELL)); j <= Math.min(J1, Math.ceil((z + b) / CELL)); j++) { if (!validNode(i, j)) continue; const [cx, cz] = inter(i, j), d = Math.hypot(cx - x, cz - z);
     if (d >= a && d <= b) o.push([cx, cz]); if (d > fd && d < 400) { fd = d; far = [cx, cz]; } }
   return o.length ? o[Math.floor(Math.random() * o.length)] : far;
 }
@@ -3947,19 +4047,21 @@ function renderStreet() {
 }
 function startEvent(e) { if (e.duel) { if (qualOf().ready) startRace(curRival()); return; } startRace(e); }
 // Stadtkarte im Luftbild-Stil: einmal vorgezeichnet (1 Pixel = 1 Meter), für Rennkarte und Minikarte
-let MAP_BASE = null; const MB = { x0: WX0 - 260, z0: WZ0 - 260, x1: WX1 + 260, z1: WZ1 + 260 };
+let MAP_BASE = null; const MB = { x0: WX0 - 260, z0: WZ0 - 260, x1: ISL.x1 + 200, z1: WZ1 + 260 };
 function mapBase() {
   if (MAP_BASE) return MAP_BASE;
   const cv = document.createElement('canvas'), w = Math.ceil(MB.x1 - MB.x0), h = Math.ceil(MB.z1 - MB.z0); cv.width = w; cv.height = h;
   const g = cv.getContext('2d'); g.translate(-MB.x0, -MB.z0);
   g.fillStyle = '#1a2a1c'; g.fillRect(MB.x0, MB.z0, w, h);
-  const COL = { sea: '#0c2b45', water: '#12416a', beach: '#8a7d55', land: '#22341f', down: '#2b2933', east: '#292b33', harbor: '#272c30', neu: '#2b2d38', sued: '#2e2a2b' };
+  const COL = { sea: '#0c2b45', water: '#12416a', beach: '#8a7d55', ibeach: '#8a7d55', island: '#24381f', land: '#22341f', down: '#2b2933', east: '#292b33', harbor: '#272c30', neu: '#2b2d38', sued: '#2e2a2b' };
   const ci0 = Math.floor(MB.x0 / CELL), ci1 = Math.ceil(MB.x1 / CELL), cj0 = Math.floor(MB.z0 / CELL), cj1 = Math.ceil(MB.z1 / CELL), cnt = {};
   for (let i = ci0; i < ci1; i++) for (let j = cj0; j < cj1; j++) { const d = district(i, j); if (d === 'out') continue;
     g.fillStyle = COL[d] || COL.land; g.fillRect(i * CELL - 0.5, j * CELL - 0.5, CELL + 1, CELL + 1);
     if (d === 'land' && ((i * 7 + j * 3) % 5 < 2)) { g.fillStyle = (i + j) % 2 ? 'rgba(120,140,60,0.22)' : 'rgba(90,120,50,0.18)'; g.fillRect(i * CELL + 6, j * CELL + 6, CELL - 12, CELL - 12); } // Felder
-    if (COL[d] && d !== 'land' && d !== 'water' && d !== 'sea' && d !== 'beach') { const c = cnt[d] || (cnt[d] = [0, 0, 0]); c[0] += i; c[1] += j; c[2]++; } }
+    if (COL[d] && d !== 'land' && d !== 'water' && d !== 'sea' && d !== 'beach' && d !== 'ibeach') { const c = cnt[d] || (cnt[d] = [0, 0, 0]); c[0] += i; c[1] += j; c[2]++; } }
   g.fillStyle = '#12416a'; for (const q of waterQuads) g.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]);
+  g.fillStyle = COL.ibeach; g.fillRect(ISL.x0 + ROAD / 2 - 6, ISL.z0 + ROAD / 2 - 6, ISL.x1 - ISL.x0 - ROAD + 12, ISL.z1 - ISL.z0 - ROAD + 12); // Insel über dem Meer
+  g.fillStyle = COL.island; g.fillRect((ISL.i0 + 1) * CELL, (ISL.j0 + 1) * CELL, (ISL.i1 - ISL.i0 - 1) * CELL, (ISL.j1 - ISL.j0 - 1) * CELL);
   g.fillStyle = '#2d5a2b'; for (const t of solids) if (t.kind === 'tree') { g.beginPath(); g.arc((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, 2.6, 0, 7); g.fill(); } // Bäume und Parks
   const road = (cond, width, col) => { g.lineWidth = width; g.strokeStyle = col; g.beginPath(); for (const r of roadSegs) if (cond(r)) { g.moveTo(r[0], r[1]); g.lineTo(r[2], r[3]); } g.stroke(); };
   g.lineCap = 'square';
@@ -3973,10 +4075,10 @@ function mapBase() {
   MB.labels = cnt; MAP_BASE = cv; return cv;
 }
 function drawEvMap(r) {
-  const cv = $('evMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height, EW = WX1 - WX0, EH = WZ1 - WZ0, sc = Math.min(W / EW, H / EH) * 0.95;
+  const cv = $('evMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height, EW = ISL.x1 + 60 - WX0, EH = WZ1 - WZ0, sc = Math.min(W / EW, H / EH) * 0.95;
   g.clearRect(0, 0, W, H); g.save(); g.translate((W - EW * sc) / 2 - WX0 * sc, (H - EH * sc) / 2 - WZ0 * sc); g.scale(sc, sc);
   g.drawImage(mapBase(), MB.x0, MB.z0);
-  const NAMES = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt' }; // Viertelnamen nur auf der großen Karte
+  const NAMES = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', island: 'Insel' }; // Viertelnamen nur auf der großen Karte
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 46px system-ui, sans-serif';
   for (const d in MB.labels) { const [a, b, n] = MB.labels[d], x = (a / n + 0.5) * CELL, z = (b / n + 0.5) * CELL, t = NAMES[d].toUpperCase();
     g.lineWidth = 7; g.strokeStyle = 'rgba(8,4,20,0.9)'; g.strokeText(t, x, z); g.fillStyle = '#e8f6ff'; g.fillText(t, x, z); }
@@ -5155,7 +5257,7 @@ function frame(now) {
   if (sunL.intensity > 0) { const sw = warpAt(player.x, player.z); sunL.position.set(sw[0] + player.x + skyU.sun.value.x * 120, sw[1] + skyU.sun.value.y * 120, sw[2] + player.z + skyU.sun.value.z * 120); sunL.target.position.set(sw[0] + player.x, sw[1], sw[2] + player.z); }
   waterNormal.offset.set((now / 40000) % 1, (now / 55000) % 1);
   if (running && (G.distT = (G.distT || 0) - dt) <= 0) { G.distT = 0.5; const onHw = Math.min(Math.abs(player.x - WX0), Math.abs(player.x - WX1), Math.abs(player.z - WZ0), Math.abs(player.z - WZ1)) < ROAD / 2 + 1;
-    const d = (player.y || 0) > 3 ? 'deck' : onHw ? 'hw' : districtAt(player.x, player.z), names = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', water: 'Brücke', land: 'Umland', hw: 'Autobahn', beach: 'Strand', deck: 'Hochstraße' }, CITY = { down: 1, east: 1, harbor: 1, neu: 1, sued: 1 };
+    const d0 = (player.y || 0) > 3 ? 'deck' : onHw ? 'hw' : districtAt(player.x, player.z), d = d0 === 'sea' && Math.abs(player.z - ISL.bz) < ROAD ? 'ibr' : d0 === 'ibeach' ? 'island' : d0, names = { island: 'Insel', ibr: 'Inselbrücke', down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', water: 'Brücke', land: 'Umland', hw: 'Autobahn', beach: 'Strand', deck: 'Hochstraße' }, CITY = { down: 1, east: 1, harbor: 1, neu: 1, sued: 1 };
     if (d !== 'water' && d !== 'out' && d !== 'sea' && d !== G.dist) { $('mapLoc').textContent = CITY[d] ? 'Heatcity · ' + names[d] : names[d]; G.dist = d; } }
   // Physik läuft fest mit 60 Hz; gezeichnet wird zwischen den letzten beiden Schritten interpoliert (flüssig bei 120 Hz und schwankender Bildrate)
   const al = running ? Math.min(1, acc * 60) : 1;
