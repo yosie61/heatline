@@ -1031,6 +1031,7 @@ const BR_H = new Set([2, 6, 10]);           // Brücken über den Kanal (Zeile j
 // ---- Leichte Kurven und Hügel im Umland: die ganze Landschaft wird beim Zeichnen sanft verbogen und angehoben
 // (Stadt, Fluss und Meer bleiben gerade und flach). Gleiche Formel in JavaScript (Kamera, Steigung) und im Shader.
 const WARP = { cx1: NX * CELL, cz1: NZ * CELL, wx0: WX0 - ROAD / 2 - 32, wx1: WX1 + ROAD / 2 + 32, wz0: WZ0 - ROAD / 2 - 32, wz1: WZ1 + ROAD / 2 + 32, ex0: WX1 + 6, ex1: WX1 + BEACH * CELL - 16, rz: (RIVER_J + 0.5) * CELL };
+const LAKE = { i0: -8, i1: -5, j0: 9, j1: 14 }; Object.assign(LAKE, { x0: LAKE.i0 * CELL, x1: (LAKE.i1 + 1) * CELL, z0: LAKE.j0 * CELL, z1: (LAKE.j1 + 1) * CELL }); // Bergsee
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Querneigung: Landstraßen liegen auf festen Rasterlinien. In Kurven hebt sich die Außenseite (bis ca. 4°),
 // an Kreuzungen läuft die Neigung flach aus.
@@ -1042,7 +1043,9 @@ function warpAt(x, z) { // -> [dx, dy, dz]
   const fr = sstep(26, 100, Math.abs(z - WARP.rz));
   const pH = x * 0.0137 + z * 0.0035 + 0.4, pV = z * 0.0155 + x * 0.004 + 1.7, [oz, nz] = bankOff(BANK_H, z), [ox, nx] = bankOff(BANK_V, x);
   const bank = 0.07 * Math.sin(pH) * oz * (1 - nx) + 0.085 * Math.sin(pV) * ox * (1 - nz);
-  return [a * 10 * Math.sin(pV), a * fr * (6.5 * Math.sin(x * 0.009 + z * 0.004) + 4.2 * Math.sin(z * 0.011 - x * 0.003 + 2.0) + 1.8 * Math.sin(x * 0.021 - z * 0.017 + 0.9) + bank), a * 10 * Math.sin(pH)];
+  const mW = 1 - sstep(-260, -70, x), dl = Math.max(Math.max(LAKE.x0 - x, x - LAKE.x1, 0), Math.max(LAKE.z0 - z, z - LAKE.z1, 0)), fl = sstep(12, 90, dl); // Bergland im Westen, flach am See
+  const mt = mW * (24 * (0.55 + 0.45 * Math.sin(x * 0.019 + z * 0.013)) * (0.6 + 0.4 * Math.sin(z * 0.021 - x * 0.006 + 1.3)) + 3.5 * Math.sin(x * 0.047 - z * 0.039));
+  return [a * (10 * Math.sin(pV) + mW * 7 * Math.sin(z * 0.04 + 0.5)), a * fr * fl * (6.5 * Math.sin(x * 0.009 + z * 0.004) + 4.2 * Math.sin(z * 0.011 - x * 0.003 + 2.0) + 1.8 * Math.sin(x * 0.021 - z * 0.017 + 0.9) + bank + mt), a * (10 * Math.sin(pH) + mW * 7 * Math.sin(x * 0.043 + 1.1))];
 }
 const hillAt = (x, z) => warpAt(x, z)[1];
 { const f = v => v.toFixed(2);
@@ -1058,7 +1061,9 @@ vec3 hlWarp(vec2 p) {
   ${BANK_H.map(l => `oz += hlBO(p.y, ${f(l)}, nz);`).join(' ')}
   ${BANK_V.map(l => `ox += hlBO(p.x, ${f(l)}, nx);`).join(' ')}
   float bank = 0.07 * sin(pH) * oz * (1.0 - nx) + 0.085 * sin(pV) * ox * (1.0 - nz);
-  return vec3(a * 10.0 * sin(pV), a * fr * (6.5 * sin(p.x * 0.009 + p.y * 0.004) + 4.2 * sin(p.y * 0.011 - p.x * 0.003 + 2.0) + 1.8 * sin(p.x * 0.021 - p.y * 0.017 + 0.9) + bank), a * 10.0 * sin(pH));
+  float mW = 1.0 - smoothstep(-260.0, -70.0, p.x), dl = max(max(max(${f(LAKE.x0)} - p.x, p.x - ${f(LAKE.x1)}), 0.0), max(max(${f(LAKE.z0)} - p.y, p.y - ${f(LAKE.z1)}), 0.0)), fl = smoothstep(12.0, 90.0, dl);
+  float mt = mW * (24.0 * (0.55 + 0.45 * sin(p.x * 0.019 + p.y * 0.013)) * (0.6 + 0.4 * sin(p.y * 0.021 - p.x * 0.006 + 1.3)) + 3.5 * sin(p.x * 0.047 - p.y * 0.039));
+  return vec3(a * (10.0 * sin(pV) + mW * 7.0 * sin(p.y * 0.04 + 0.5)), a * fr * fl * (6.5 * sin(p.x * 0.009 + p.y * 0.004) + 4.2 * sin(p.y * 0.011 - p.x * 0.003 + 2.0) + 1.8 * sin(p.x * 0.021 - p.y * 0.017 + 0.9) + bank + mt), a * (10.0 * sin(pH) + mW * 7.0 * sin(p.x * 0.043 + 1.1)));
 }
 `;
   THREE.ShaderChunk.project_vertex = `vec4 mvPosition = vec4( transformed, 1.0 );
@@ -1142,6 +1147,7 @@ function district(bi, bj) {
   if (bi >= I1 + BEACH) return 'sea';
   if (bi < I0 || bj < J0 || bj >= J1) return 'out';
   if (bj === RIVER_J) return 'water';
+  if (bi >= LAKE.i0 && bi <= LAKE.i1 && bj >= LAKE.j0 && bj <= LAKE.j1 && !((bi === LAKE.i0 || bi === LAKE.i1) && (bj === LAKE.j0 || bj === LAKE.j1))) return 'water'; // Bergsee (Ecken abgerundet)
   if (bi >= I1) return 'beach';
   if (!inCity(bi, bj)) return 'land';
   if (bi === CANAL_I && bj < RIVER_J) return 'water';
@@ -1418,6 +1424,7 @@ function pickZone(bi, bj, dCity) {
   if (dCity === 0 && h < 0.8) return h < 0.1 ? 'ind' : 'suburb';   // Vorstadt direkt am Stadtrand
   if (dCity === 1 && h < 0.35) return 'suburb';
   if (n > 0.6 && dCity > 1) return 'forest';
+  if (bi <= -6 && dCity > 1) return n > 0.32 || h > 0.75 ? 'forest' : 'meadow'; // Bergland: Bergwald und Almwiesen statt Äcker
   if (h > 0.91) return 'farm';
   if (n > 0.55) return 'meadow';
   return 'field';
