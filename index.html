@@ -733,8 +733,46 @@ Merger.prototype.buf = function (x, z) {
   if (!b) this.t.set(k, b = { p: [], n: [], u: [], c: [] }); return b;
 };
 const BOX_NI = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+// Gelände folgt den Hügeln nur an den Eckpunkten. Große Flächen (Wiesen, Äcker, Wald, Wall) wurden dazwischen
+// gerade durchgezogen und lagen im Bergland bis zu 3 m über oder unter der echten Höhe: Autos versanken im Rasen.
+// Darum werden Flächen im Hügelland so fein unterteilt, bis sie höchstens wenige Zentimeter abweichen.
+const WQ_TOL = 0.06;
+function wqWarp(x, z) { try { return warpAt(x, z); } catch (e) { return null; } } // vor dem Aufbau der Landschaft: keine Hügel
+function warpedArea(x0, z0, x1, z1) { // liegt die Fläche (auch nur teilweise) im Hügelland?
+  for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]]) { const w = wqWarp(x, z); if (!w) return false; if (w[0] || w[1] || w[2]) return true; }
+  return false;
+}
+function warpQuad(b, C, N, UV, col) { // C: 4 Ecken als Ring [x,y,z], UV: 4 Paare
+  const L = (s, t) => { const a = (1 - s) * (1 - t), bb = s * (1 - t), c = s * t, d = (1 - s) * t;
+    return [C[0][0] * a + C[1][0] * bb + C[2][0] * c + C[3][0] * d, C[0][1] * a + C[1][1] * bb + C[2][1] * c + C[3][1] * d, C[0][2] * a + C[1][2] * bb + C[2][2] * c + C[3][2] * d,
+      UV[0][0] * a + UV[1][0] * bb + UV[2][0] * c + UV[3][0] * d, UV[0][1] * a + UV[1][1] * bb + UV[2][1] * c + UV[3][1] * d]; };
+  const W = p => { const w = warpAt(p[0], p[2]); return [p[0] + w[0], p[1] + w[1], p[2] + w[2]]; };
+  const hs = Math.hypot(C[1][0] - C[0][0], C[1][2] - C[0][2]) + Math.hypot(C[2][0] - C[3][0], C[2][2] - C[3][2]), ht = Math.hypot(C[3][0] - C[0][0], C[3][2] - C[0][2]) + Math.hypot(C[2][0] - C[1][0], C[2][2] - C[1][2]);
+  const emit = (s0, t0, s1, t1) => { const q = [L(s0, t0), L(s1, t0), L(s1, t1), L(s0, t1)];
+    for (const k of [0, 1, 2, 0, 2, 3]) { const v = q[k]; b.p.push(v[0], v[1], v[2]); b.n.push(N[0], N[1], N[2]); b.u.push(v[3], v[4]); b.c.push(col.r, col.g, col.b); } };
+  const rec = (s0, t0, s1, t1, d) => {
+    const ss = hs * (s1 - s0) / 2 > 1.2, st = ht * (t1 - t0) / 2 > 1.2; // nur waagerecht unterteilen (senkrecht ändert sich nichts)
+    if (d < 9 && (ss || st)) {
+      const w = [[s0, t0], [s1, t0], [s1, t1], [s0, t1]].map(([s, t]) => W(L(s, t))); let err = 0;
+      for (const [u, v] of [[0.5, 0.5], [0.5, 0], [0.5, 1], [0, 0.5], [1, 0.5], [0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]]) {
+        const e = W(L(s0 + (s1 - s0) * u, t0 + (t1 - t0) * v)), a = (1 - u) * (1 - v), bb = u * (1 - v), c = u * v, dd = (1 - u) * v;
+        err = Math.max(err, Math.hypot(w[0][0] * a + w[1][0] * bb + w[2][0] * c + w[3][0] * dd - e[0], w[0][1] * a + w[1][1] * bb + w[2][1] * c + w[3][1] * dd - e[1], w[0][2] * a + w[1][2] * bb + w[2][2] * c + w[3][2] * dd - e[2]));
+        if (err > WQ_TOL) break; }
+      if (err > WQ_TOL) { const sm = ss ? (s0 + s1) / 2 : s1, tm = st ? (t0 + t1) / 2 : t1;
+        rec(s0, t0, sm, tm, d + 1); if (ss) rec(sm, t0, s1, tm, d + 1); if (st) rec(s0, tm, sm, t1, d + 1); if (ss && st) rec(sm, tm, s1, t1, d + 1); return; }
+    }
+    emit(s0, t0, s1, t1);
+  };
+  rec(0, 0, 1, 1, 0);
+}
 Merger.prototype.box = function (sx, sy, sz, x, y, z, col, uvFn) {
   const b = this.buf(x, z), P = BOX_NI.attributes.position.array, Nn = BOX_NI.attributes.normal.array, U = BOX_NI.attributes.uv.array;
+  if ((sx > 2.5 || sz > 2.5) && warpedArea(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2)) { // im Hügelland: Seiten fein unterteilen
+    for (let f = 0; f < 6; f++) { if (this.top && f !== 2) continue;
+      const C = [], UV = []; for (const k of [0, 1, 4, 2]) { const i = f * 6 + k; C.push([P[i * 3] * sx + x, P[i * 3 + 1] * sy + y, P[i * 3 + 2] * sz + z]); UV.push(uvFn ? uvFn(f, U[i * 2], U[i * 2 + 1]) : [0.005, 0.005]); }
+      warpQuad(b, C, [Nn[f * 18], Nn[f * 18 + 1], Nn[f * 18 + 2]], UV, col); }
+    return;
+  }
   for (let i = 0; i < P.length / 3; i++) {
     if (this.top && (i < 12 || i >= 18)) continue;
     b.p.push(P[i * 3] * sx + x, P[i * 3 + 1] * sy + y, P[i * 3 + 2] * sz + z); b.n.push(Nn[i * 3], Nn[i * 3 + 1], Nn[i * 3 + 2]);
@@ -744,6 +782,8 @@ Merger.prototype.box = function (sx, sy, sz, x, y, z, col, uvFn) {
 };
 Merger.prototype.quad = function (corners, normal, uvs, col) { // corners: 4 Vector3 (gegen Uhrzeiger)
   const b = this.buf((corners[0].x + corners[2].x) / 2, (corners[0].z + corners[2].z) / 2);
+  { const xs = corners.map(v => v.x), zs = corners.map(v => v.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    if ((x1 - x0 > 2.5 || z1 - z0 > 2.5) && warpedArea(x0, z0, x1, z1)) { warpQuad(b, corners.map(v => [v.x, v.y, v.z]), [normal.x, normal.y, normal.z], uvs, col); return; } }
   for (const k of [0, 1, 2, 0, 2, 3]) { const v = corners[k]; b.p.push(v.x, v.y, v.z); b.n.push(normal.x, normal.y, normal.z); b.u.push(uvs[k][0], uvs[k][1]); b.c.push(col.r, col.g, col.b); }
 };
 // Ergebnis: eine Gruppe mit einem Mesh pro Kachel (Three.js lässt Kacheln außerhalb des Blickfelds weg)
@@ -2679,27 +2719,42 @@ function near(x0, z0, x1, z1) {
   for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const a = GRID.get(i * 1000 + j); if (a) for (const s of a) out.add(s); }
   return out;
 }
+// Feste Außenränder: jedes Auto ist ein gedrehtes Rechteck in seiner echten Größe (aus dem Modell gemessen).
+// Vorher waren es Kreise mit 1,3 m Radius: hintereinander stehende Autos steckten bis zu 2 m ineinander.
+const DIM_M = new THREE.Matrix4(), DIM_B = new THREE.Box3(), DIM_T = new THREE.Box3();
+function carDims(c) {
+  if (c.type && c.on !== undefined) return c.type === 'van' ? [2.65, 1.05] : c.type === 'hatch' ? [1.95, 0.92] : [2.25, 0.95]; // Verkehrsautos
+  if (c.dimG === c.g && c.dimW === !!c.glbWait && c.dimK === c.kitV) return c.dim;
+  c.dimG = c.g; c.dimW = !!c.glbWait; c.dimK = c.kitV;
+  let hl = 2.3, hw = 1.0;
+  if (c.g) { c.g.updateMatrixWorld(true); DIM_M.copy(c.g.matrixWorld).invert(); DIM_B.makeEmpty();
+    c.g.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.noMirror || o === c.shadowM || o === c.pool || o === c.ug) return; let v = o; while (v && v !== c.g) { if (!v.visible) return; v = v.parent; }
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); DIM_T.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(DIM_M, o.matrixWorld)); DIM_B.union(DIM_T); });
+    if (!DIM_B.isEmpty()) { hl = Math.max(-DIM_B.min.z, DIM_B.max.z); hw = Math.max(-DIM_B.min.x, DIM_B.max.x) * 0.94; } } // Außenspiegel zählen nicht ganz
+  c.dim = [Math.min(3.0, Math.max(1.7, hl)), Math.min(1.25, Math.max(0.75, hw))]; return c.dim;
+}
+// Zwei gedrehte Rechtecke (Mitte, Fahrtrichtung, halbe Länge, halbe Breite): -> [nx, nz, Eindringtiefe] mit n von B nach A, oder null
+function rectHit(ax, az, afx, afz, ahl, ahw, bx, bz, bfx, bfz, bhl, bhw) {
+  const dx = ax - bx, dz = az - bz; let best = null;
+  for (const [nx, nz] of [[afx, afz], [-afz, afx], [bfx, bfz], [-bfz, bfx]]) {
+    const ra = ahl * Math.abs(afx * nx + afz * nz) + ahw * Math.abs(-afz * nx + afx * nz), rb = bhl * Math.abs(bfx * nx + bfz * nz) + bhw * Math.abs(-bfz * nx + bfx * nz);
+    const d = dx * nx + dz * nz, o = ra + rb - Math.abs(d); if (o <= 0) return null;
+    if (!best || o < best[2]) best = d >= 0 ? [nx, nz, o] : [-nx, -nz, o];
+  }
+  return best;
+}
+function carHit(a, b) { const [afx, afz] = fwd(a), [bfx, bfz] = fwd(b), A = carDims(a), B = carDims(b); return rectHit(a.x, a.z, afx, afz, A[0], A[1], b.x, b.z, bfx, bfz, B[0], B[1]); }
 function collide(c, fx, fz) {
-  // Karosserie als drei Kreise (Mitte, Front, Heck): Seiten, Nase und Heck bleiben außerhalb von Wänden, Leitplanken und Häusern
-  const CIRC = [[0, 1.05], [1.3, 1.0], [-1.3, 1.0]], cy = c.y || 0;
-  for (const s of near(c.x - 2.5, c.z - 2.5, c.x + 2.5, c.z + 2.5)) {
+  // Karosserie als Rechteck in echter Größe: Seiten, Nase und Heck bleiben außerhalb von Wänden, Leitplanken, Häusern, Bäumen und geparkten Autos
+  const [hl, hw] = carDims(c), cy = c.y || 0, r = hl + 0.5;
+  for (const s of near(c.x - r, c.z - r, c.x + r, c.z + r)) {
     if (s.broken || (s.small && cy > 1.2) || (s.top !== undefined ? cy > s.top - 0.3 : cy > 3)) continue; // oben auf der Hochstraße stört nichts am Boden
-    let hitN = null;
-    for (const [o, R] of CIRC) {
-      const px = c.x + fx * o, pz = c.z + fz * o;
-      if (px < s.x0 - R || px > s.x1 + R || pz < s.z0 - R || pz > s.z1 + R) continue;
-      const qx = Math.max(s.x0, Math.min(px, s.x1)), qz = Math.max(s.z0, Math.min(pz, s.z1));
-      let dx = px - qx, dz = pz - qz, d = Math.hypot(dx, dz);
-      if (d >= R) continue;
-      if (d < 1e-4) { const opts = [[px - s.x0, -1, 0], [s.x1 - px, 1, 0], [pz - s.z0, 0, -1], [s.z1 - pz, 0, 1]].sort((a, b) => a[0] - b[0]); dx = opts[0][1]; dz = opts[0][2]; d = 0; }
-      else { dx /= d; dz /= d; }
-      if (s.car || s.kind === 'fence') { if (!hitN) hitN = [dx, dz, R - d]; continue; }
-      c.x += dx * (R - d); c.z += dz * (R - d); if (!hitN) hitN = [dx, dz, R - d];
-    }
-    if (!hitN) continue;
-    const [dx, dz, pen] = hitN; c.blockedT = G.t;
+    const h = rectHit(c.x, c.z, fx, fz, hl, hw, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, 0, 1, (s.z1 - s.z0) / 2, (s.x1 - s.x0) / 2);
+    if (!h) continue;
+    const [dx, dz, pen] = h; c.blockedT = G.t;
     if (s.car) { c.x += dx * pen; c.z += dz * pen; pushCar(s, c, dx, dz, fx, fz); continue; }
-    if (s.kind === 'fence') { if (Math.abs(c.speed) > 4) { breakFence(s, c, fx, fz); continue; } c.x += dx * pen; c.z += dz * pen; } // Holzzaun bricht, Auto fährt durch
+    if (s.kind === 'fence' && Math.abs(c.speed) > 4) { breakFence(s, c, fx, fz); continue; } // Holzzaun bricht, Auto fährt durch
+    c.x += dx * pen; c.z += dz * pen;
     if (s.kind && c === player) natureHit(s, Math.abs(c.speed));
     hit(c, dx, dz, fx, fz, null);
   }
@@ -2757,11 +2812,60 @@ function hit(c, nx, nz, fx, fz, other) {
 function carPairs() {
   const all = [player, ...(R.active ? R.rivals : []), ...police];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], b = all[j]; let dx = a.x - b.x, dz = a.z - b.z; const d = Math.hypot(dx, dz);
-    if (d > 2.6 || d < 1e-4) continue; dx /= d; dz /= d; const p = (2.6 - d) / 2;
-    a.x += dx * p; a.z += dz * p; b.x -= dx * p; b.z -= dz * p;
-    hit(a, dx, dz, ...fwd(a), b); hit(b, -dx, -dz, ...fwd(b), a);
+    const a = all[i], b = all[j]; if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7 || Math.abs((a.y || 0) - (b.y || 0)) > 1.6) continue;
+    const h = carHit(a, b); if (!h) continue; const [nx, nz, pen] = h, p = pen / 2 + 0.01;
+    a.x += nx * p; a.z += nz * p; b.x -= nx * p; b.z -= nz * p;
+    hit(a, nx, nz, ...fwd(a), b); hit(b, -nx, -nz, ...fwd(b), a);
   }
+}
+// Nachschieben: wer beim Schubsen in ein anderes Auto oder eine Wand gedrückt wurde, wird ohne neuen Aufprall wieder herausgeschoben
+function solidFilter(s, cy) { return s.broken || (s.small && cy > 1.2) || (s.top !== undefined ? cy > s.top - 0.3 : cy > 3) ; }
+function settleCars() {
+  const mov = [player, ...(R.active ? R.rivals : []), ...police], tr = traffic.filter(c => c.on);
+  for (let it = 0; it < 4; it++) {
+    for (let i = 0; i < mov.length; i++) for (let j = i + 1; j < mov.length; j++) { const a = mov[i], b = mov[j];
+      if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7 || Math.abs((a.y || 0) - (b.y || 0)) > 1.6) continue; const h = carHit(a, b); if (!h) continue;
+      const p = h[2] / 2 + 0.005; a.x += h[0] * p; a.z += h[1] * p; b.x -= h[0] * p; b.z -= h[1] * p; }
+    for (const a of mov) { if ((a.y || 0) > 2.5) continue;
+      for (const c of tr) { if (Math.abs(c.x - a.x) > 7 || Math.abs(c.z - a.z) > 7) continue; const h = carHit(a, c); if (!h) continue;
+        if (c.wreck) { a.x += h[0] * h[2] * 0.5; a.z += h[1] * h[2] * 0.5; c.x -= h[0] * h[2] * 0.5; c.z -= h[1] * h[2] * 0.5; } else { a.x += h[0] * (h[2] + 0.005); a.z += h[1] * (h[2] + 0.005); } } }
+    for (const c of tr) if (c.wreck) wreckSep(c, false);
+    for (const a of mov) unwedge(a);
+  }
+}
+// Aus Wänden und Hindernissen herausschieben. Steckt ein Auto zwischen zwei Hindernissen, wird die Richtung gewählt,
+// in der es danach ganz frei ist (sonst würde es nur zwischen beiden hin- und hergeschoben und bliebe stecken).
+function unwedge(a) {
+  const [fx, fz] = fwd(a), [hl, hw] = carDims(a), cy = a.y || 0, r = hl + 3, list = [];
+  for (const s of near(a.x - r, a.z - r, a.x + r, a.z + r)) if (!solidFilter(s, cy)) list.push(s);
+  const box = s => [(s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, 0, 1, (s.z1 - s.z0) / 2, (s.x1 - s.x0) / 2];
+  const hits = (x, z) => { for (const s of list) if (rectHit(x, z, fx, fz, hl, hw, ...box(s))) return true; return false; };
+  for (let it = 0; it < 3; it++) {
+    let s0 = null; for (const s of list) if (rectHit(a.x, a.z, fx, fz, hl, hw, ...box(s))) { s0 = s; break; }
+    if (!s0) return;
+    const [bx, bz, bfx, bfz, bhl, bhw] = box(s0), cand = [];
+    for (const [nx, nz] of [[fx, fz], [-fz, fx], [1, 0], [0, 1]]) {
+      const ra = hl * Math.abs(fx * nx + fz * nz) + hw * Math.abs(-fz * nx + fx * nz), rb = bhl * Math.abs(bfx * nx + bfz * nz) + bhw * Math.abs(-bfz * nx + bfx * nz), d = (a.x - bx) * nx + (a.z - bz) * nz;
+      cand.push([nx, nz, ra + rb - d + 0.003], [-nx, -nz, ra + rb + d + 0.003]); }
+    cand.sort((p, q) => p[2] - q[2]);
+    const free = cand.find(([nx, nz, m]) => m < 12 && !hits(a.x + nx * m, a.z + nz * m)) || cand[0];
+    a.x += free[0] * free[2]; a.z += free[1] * free[2];
+  }
+}
+function wreckSep(c, slow) { // Wrack rutscht nicht in andere Verkehrsautos und nicht in Wände
+  for (const o of traffic) { if (o === c || !o.on || Math.abs(o.x - c.x) > 7 || Math.abs(o.z - c.z) > 7) continue; const h = carHit(c, o); if (!h) continue;
+    const k = o.wreck ? 0.5 : 1; c.x += h[0] * (h[2] + 0.004) * k; c.z += h[1] * (h[2] + 0.004) * k; if (o.wreck) { o.x -= h[0] * (h[2] + 0.004) * 0.5; o.z -= h[1] * (h[2] + 0.004) * 0.5; }
+    if (slow) { const [fx, fz] = fwd(c), vn = (fx * c.speed + c.lx) * h[0] + (fz * c.speed + c.lz) * h[1]; if (vn < 0) { c.speed *= 0.5; c.lx *= 0.5; c.lz *= 0.5; c.spinV = (c.spinV || 0) * 0.5; } } }
+  unwedge(c);
+}
+// Ist hier Platz für ein Auto? (Spawn von Polizei und Verkehr)
+function spotFree(x, z, h, hl = 2.6, hw = 1.1, skip = null) {
+  const fx = -Math.sin(h), fz = -Math.cos(h);
+  for (const o of [player, ...police, ...(R.active ? R.rivals : []), ...traffic]) {
+    if (o === skip || o.on === false || Math.abs(o.x - x) > 9 || Math.abs(o.z - z) > 9) continue; const [ofx, ofz] = fwd(o), D = carDims(o);
+    if (rectHit(x, z, fx, fz, hl + 0.6, hw + 0.4, o.x, o.z, ofx, ofz, D[0], D[1])) return false; }
+  for (const s of near(x - 4, z - 4, x + 4, z + 4)) if (!s.broken && rectHit(x, z, fx, fz, hl, hw, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, 0, 1, (s.z1 - s.z0) / 2, (s.x1 - s.x0) / 2)) return false;
+  return true;
 }
 
 // ---------------------------------------------------------------- KI-Hilfen
@@ -2876,9 +2980,14 @@ const G = { money: 0, heat: 0, prog: 0, bounty: 0, cool: 0, bust: 0, driftS: 0, 
 const escapeTime = () => 6 + G.heat * 1.5;
 const copSpeed = () => 44 + G.heat * 2.8;
 function resetPlayer() { [player.x, player.z] = inter(6, 6); player.x += 0.01; player.h = 0; player.speed = player.lx = player.lz = 0; player.nitro = 1; }
+function copSpot(a, b) { // freien Platz suchen: nie in einem anderen Auto oder Hindernis auftauchen
+  for (let k = 0; k < 12; k++) { const [x, z] = spawnAway(player.x, player.z, a, b), h = Math.atan2(-(player.x - x), -(player.z - z)); if (spotFree(x, z, h, 2.6, 1.1)) return [x, z, h]; }
+  return null;
+}
 function spawnCop(chase) {
-  const c = makeCar(0xeef0f6, true); if (typeof shadowCar === 'function') c.g.traverse(o => { if (o.isMesh && !o.userData.noMirror) o.castShadow = true; }); [c.x, c.z] = spawnAway(player.x, player.z, 60, 120);
-  c.h = Math.atan2(-(player.x - c.x), -(player.z - c.z)); c.max = copSpeed(); setState(c, chase ? 'chase' : 'patrol'); police.push(c);
+  const sp = copSpot(60, 120); if (!sp) return; // gerade kein Platz: später nochmal versuchen
+  const c = makeCar(0xeef0f6, true); if (typeof shadowCar === 'function') c.g.traverse(o => { if (o.isMesh && !o.userData.noMirror) o.castShadow = true; });
+  [c.x, c.z, c.h] = sp; c.max = copSpeed(); setState(c, chase ? 'chase' : 'patrol'); police.push(c);
 }
 function setState(c, s) { c.state = s; c.rep = 0; if (s === 'patrol') [c.tx, c.tz] = nearestInter(c.x, c.z); }
 function removeCop(c) { scene.remove(c.g); police.splice(police.indexOf(c), 1); }
@@ -2956,6 +3065,7 @@ function trSpawn(c, minD, maxD) {
     if (d < (seen ? minD : Math.min(minD, 55)) || d > maxD) continue;
     if (traffic.some(o => o !== c && Math.hypot(o.x - mx, o.z - mz) < 16)) continue;
     c.hwLane = Math.random() < 0.7 ? 5.0 : 1.8; trSetSeg(c, [i, j], [a, b]); c.inTurn = false; c.u = 0.2 + Math.random() * 0.6; trPlace(c);
+    if (!spotFree(c.x, c.z, c.h, 2.7, 1.1, c)) continue; // nicht in einem anderen Auto auftauchen
     c.speed = TR_SPEED[c.cls] * c.k * 0.8; c.wreck = false; c.wait = 0; c.ghost = 0; c.ix = c.x; c.iz = c.z; c.ih = c.h; c.on = true; c.lx = c.lz = 0;
     return true;
   }
@@ -2987,23 +3097,39 @@ function trCrash(c, o, nx, nz, imp) { // Verkehrsauto wird angefahren: ab jetzt 
   const [fx, fz] = fwd(c); let vx = fx * c.speed + c.lx - nx * imp * 0.7, vz = fz * c.speed + c.lz - nz * imp * 0.7;
   c.speed = vx * fx + vz * fz; c.lx = vx - fx * c.speed; c.lz = vz - fz * c.speed; c.spinV = (Math.random() - 0.5) * imp * 0.12;
 }
-function trCollide(o) { // o: Spieler, Polizei oder Rivale gegen alle Verkehrsautos
-  const [ofx, ofz] = fwd(o);
+function trCollide(o) { // o: Spieler, Polizei oder Rivale gegen alle Verkehrsautos (echte Umrisse statt Kreise)
+  const [ofx, ofz] = fwd(o), OD = carDims(o);
   for (const c of traffic) {
-    if (!c.on || Math.abs(c.x - o.x) > 6 || Math.abs(c.z - o.z) > 6 || (o.y || 0) > 2.5) continue;
-    const [cfx, cfz] = fwd(c); let best = null;
-    for (const so of [-TR_OFF, TR_OFF]) for (const sc of [-TR_OFF, TR_OFF]) {
-      const ax = o.x + ofx * so, az = o.z + ofz * so, bx = c.x + cfx * sc, bz = c.z + cfz * sc, d = Math.hypot(ax - bx, az - bz);
-      if (d < 2 * TR_R && (!best || d < best[0])) best = [d, ax - bx, az - bz]; }
-    if (!best) continue;
-    let [d, nx, nz] = best; if (d < 1e-4) { nx = 1; nz = 0; d = 0; } else { nx /= d; nz /= d; }
-    const push = 2 * TR_R - d; o.x += nx * push * 0.7; o.z += nz * push * 0.7; c.x -= nx * push * 0.3; c.z -= nz * push * 0.3;
+    if (!c.on || Math.abs(c.x - o.x) > 7 || Math.abs(c.z - o.z) > 7 || (o.y || 0) > 2.5) continue;
+    const [cfx, cfz] = fwd(c), CD = carDims(c), h = rectHit(o.x, o.z, ofx, ofz, OD[0], OD[1], c.x, c.z, cfx, cfz, CD[0], CD[1]);
+    if (!h) continue;
+    const [nx, nz, push] = h, ko = c.wreck ? 0.7 : 1; // fahrender Verkehr folgt seiner Spur: dann weicht nur das andere Auto
+    o.x += nx * (push + 0.01) * ko; o.z += nz * (push + 0.01) * ko; if (c.wreck) { c.x -= nx * push * 0.3; c.z -= nz * push * 0.3; }
     const vo = [ofx * o.speed + o.lx, ofz * o.speed + o.lz], vc = c.wreck ? [cfx * c.speed + c.lx, cfz * c.speed + c.lz] : [cfx * c.speed, cfz * c.speed];
     const imp = Math.max(0, -((vo[0] - vc[0]) * nx + (vo[1] - vc[1]) * nz));
     hit(o, nx, nz, ofx, ofz, null);
     if (imp > 1) { trCrash(c, o, nx, nz, imp); if (o === player) { sfx.impact ? sfx.impact(imp * 1.4, 'car') : sfx.thud(imp); if (imp > 4) for (let i = 0; i < Math.min(14, imp | 0); i++) emit('glass', c.x + nx * 1.2, 0.9, c.z + nz * 1.2, (Math.random() - 0.5) * 7 + nx * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 7 + nz * 3); if (G.heat) G.bounty += 25; } }
   }
 }
+// Verkehr untereinander und gegen Wracks: liegt ein Auto im Weg, wird nicht hineingefahren
+function trPen(c) { // wie tief steckt dieses Verkehrsauto in anderen Autos (Summe)?
+  const [fx, fz] = fwd(c), D = carDims(c); let p = 0;
+  for (const o of [player, ...police, ...(R.active ? R.rivals : []), ...traffic]) {
+    if (o === c || o.on === false || Math.abs(o.x - c.x) > 8 || Math.abs(o.z - c.z) > 8 || (o.y || 0) > 2.5) continue;
+    const [ofx, ofz] = fwd(o), OD = carDims(o), h = rectHit(c.x, c.z, fx, fz, D[0] + 0.1, D[1] + 0.05, o.x, o.z, ofx, ofz, OD[0], OD[1]); if (h) p += h[2]; }
+  return p;
+}
+function trBlocked(c, any = false) {
+  const [fx, fz] = fwd(c), D = carDims(c);
+  for (const o of [player, ...police, ...(R.active ? R.rivals : []), ...traffic]) {
+    if (o === c || o.on === false || Math.abs(o.x - c.x) > 8 || Math.abs(o.z - c.z) > 8 || (o.y || 0) > 2.5) continue;
+    if (!any && (o.x - c.x) * fx + (o.z - c.z) * fz <= 0) continue; // nur was vor mir liegt
+    const [ofx, ofz] = fwd(o), OD = carDims(o); if (rectHit(c.x, c.z, fx, fz, D[0] + 0.15, D[1], o.x, o.z, ofx, ofz, OD[0], OD[1])) return o;
+  }
+  return null;
+}
+const TR_KEYS = ['u', 'inTurn', 'p0', 'p1', 'p2', 'len', 'seg', 'turn', 'A', 'B', 'cls', 'd', 'hwLane', 'x', 'z', 'h'];
+function trSave(c) { const o = {}; for (const k of TR_KEYS) o[k] = c[k]; return o; }
 function updateTraffic(dt) {
   const want = QUAL === 'niedrig' ? Math.min(TRAFFIC_N, 10) : TRAFFIC_N, far = VIEW_DIST > 500 ? 380 : 300;
   for (let k = 0; k < traffic.length; k++) {
@@ -3013,7 +3139,8 @@ function updateTraffic(dt) {
     c.ix = c.x; c.iz = c.z; c.ih = c.h;
     const dp = Math.hypot(c.x - player.x, c.z - player.z);
     if (dp > far + 40 || (c.wreck && c.wreckT > 6 && dp > 90)) { trSpawn(c, 150, far - 20); continue; }
-    if (c.wreck) { c.wreckT += dt; c.thr = 0; c.steer = 0; c.hb = true; drive(c, dt); c.h += (c.spinV || 0) * dt; c.spinV *= Math.exp(-2 * dt); continue; }
+    if (c.wreck) { c.wreckT += dt; c.thr = 0; c.steer = 0; c.hb = true; drive(c, dt); c.h += (c.spinV || 0) * dt; c.spinV *= Math.exp(-2 * dt);
+      wreckSep(c, true); continue; }
     // Abstand halten: wer steht vor mir auf meinem Weg?
     const [fx, fz] = fwd(c); let gap = 99;
     if (c.ghost > 0) c.ghost -= dt;
@@ -3026,11 +3153,19 @@ function updateTraffic(dt) {
     v = Math.min(v, Math.max(0, (gap - 6.5) * 1.4));
     c.speed += Math.max(-12 * dt, Math.min(5 * dt, v - c.speed)); if (c.speed < 0) c.speed = 0;
     c.wait = c.speed < 0.3 && gap < 10 ? c.wait + dt : 0; if (c.wait > 4) { c.ghost = 1.5; c.wait = 0; } // gegenseitiges Blockieren lösen
-    c.u += c.speed * dt / c.len;
+    c.prevS = trSave(c); const pen0 = trPen(c); c.u += c.speed * dt / c.len;
     while (c.u >= 1) { const rest = (c.u - 1) * c.len;
       if (c.inTurn) { c.inTurn = false; c.p0 = c.seg.p0; c.p2 = c.seg.p2; c.len = c.seg.len; c.p1 = [(c.p0[0] + c.p2[0]) / 2, (c.p0[1] + c.p2[1]) / 2]; c.u = rest / c.len; }
       else { trNext(c); c.u = rest / c.len; } }
     trPlace(c);
+    if (trPen(c) > pen0 + 1e-4) { // nicht in ein anderes Auto hineinfahren: stehen bleiben (nach einer Weile umfahren, wenn niemand hinsieht)
+      const keep = c.ix, keepZ = c.iz, keepH = c.ih; Object.assign(c, c.prevS); c.ix = keep; c.iz = keepZ; c.ih = keepH; c.speed = 0;
+      c.jam = (c.jam || 0) + dt;
+      const cx = c.x - camera.position.x, cz = c.z - camera.position.z, cd = Math.hypot(cx, cz) || 1, cf = camera.getWorldDirection(TR_V), o = trBlocked(c);
+      if (c.jam > 5 && (cd > 70 || (cx * cf.x + cz * cf.z) / cd < 0.2)) { c.jam = 0; trSpawn(c, 150, far - 20); }
+      else if (o && o.jam > 0 && traffic.indexOf(o) >= 0 && traffic.indexOf(o) < k && Math.abs(fwd(o)[0] * fx + fwd(o)[1] * fz) < 0.7) { // quer über die Kreuzung gegenseitig blockiert: einer setzt ein Stück zurück
+        const back = trSave(c), p0 = trPen(c); c.u = Math.max(0, c.u - 2 * dt / c.len); trPlace(c); if (trPen(c) > p0 + 1e-4) Object.assign(c, back); }
+    } else c.jam = 0;
   }
   trCollide(player); for (const c of police) trCollide(c); if (R.active) R.rivals.forEach(trCollide);
 }
@@ -3069,7 +3204,7 @@ function step(dt) {
   drive(player, dt);
   for (const c of police) { aiControl(c, dt); drive(c, dt); }
   if (R.active) for (const c of R.rivals) { if (R.count <= 0) aiControl(c, dt); drive(c, dt); }
-  carPairs(); updateTraffic(dt);
+  carPairs(); updateTraffic(dt); settleCars();
   if (R.active) { raceStep(dt); if (!R.active || R.type !== 'pursuit') return; }
 
   if (!G.heat) {
@@ -3092,7 +3227,7 @@ function step(dt) {
 function busted() {
   if (R.active) endRace(false);
   const f = Math.min(G.money, 300); G.money -= f; flash('GESCHNAPPT! Geldstrafe -' + f + ' $'); endPursuit(); resetPlayer();
-  for (const c of police) { [c.x, c.z] = spawnAway(player.x, player.z, 80, 200); c.speed = 0; setState(c, 'patrol'); }
+  for (const c of police) { const sp = copSpot(80, 200); [c.x, c.z] = sp || spawnAway(player.x, player.z, 80, 200); if (sp) c.h = sp[2]; c.speed = 0; c.lx = c.lz = 0; setState(c, 'patrol'); }
 }
 // ---------------------------------------------------------------- Karriere: Heatlist (eigene Rivalen, Rennen, Autos gewinnen)
 const RIVALS = [
@@ -4859,7 +4994,12 @@ loadHdri(); setMode(false);
 for (const b of document.querySelectorAll('.q2')) b.addEventListener('click', () => { applyQuality(b.dataset.q); document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x === b)); });
 { let q = isMobile ? 'mittel' : 'hoch'; try { q = localStorage.getItem('heatline_q') || q; } catch (e) {} applyQuality(q); }
 function showcaseCam(now) {
-  const a = now / 9000 + 0.6, r = 6.2; camera.position.set(player.x + Math.sin(a) * r, 1.25, player.z + Math.cos(a) * r);
+  const a = now / 9000 + 0.6, sa = Math.sin(a), ca = Math.cos(a);
+  // Kamera nie in ein anderes Auto oder eine Wand stellen: dann näher an den eigenen Wagen heran
+  const inside = (x, z) => { for (const o of [...police, ...(R.active ? R.rivals : []), ...traffic]) { if (o.on === false || Math.abs(o.x - x) > 6 || Math.abs(o.z - z) > 6) continue; const [ofx, ofz] = fwd(o), D = carDims(o); if (rectHit(x, z, 0, 1, 0.5, 0.5, o.x, o.z, ofx, ofz, D[0] + 0.3, D[1] + 0.3)) return true; }
+    for (const s of near(x - 1, z - 1, x + 1, z + 1)) if (!s.broken && !s.small && x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 - 0.5 && z < s.z1 + 0.5) return true; return false; };
+  let want = 6.2; while (want > 3.6 && inside(player.x + sa * want, player.z + ca * want)) want -= 0.3;
+  const r = showcaseCam.r = showcaseCam.r ? showcaseCam.r + (want - showcaseCam.r) * 0.12 : want; camera.position.set(player.x + sa * r, 1.25, player.z + ca * r);
   const dx = player.x - camera.position.x, dz = player.z - camera.position.z, l = Math.hypot(dx, dz), side = innerWidth > innerHeight ? 2.3 : 0;
   camera.lookAt(player.x + (-dz / l) * side, 0.75, player.z + (dx / l) * side);
   if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
