@@ -1150,16 +1150,32 @@ function district(bi, bj) {
   return bi > CANAL_I ? 'east' : 'down';
 }
 const wet = (bi, bj) => { const d = district(bi, bj); return d === 'water' || d === 'out' || d === 'sea'; };
+// Stadtumbau: großer Stadtpark in der Innenstadt und zusammengelegte Blöcke in den anderen Vierteln (weg vom starren Gitter)
+const BIGPARK = (bi, bj) => bi >= 1 && bi <= 3 && bj >= 7 && bj <= 9;
+const CUT = new Set(), cutK = (h, i, j) => (h ? 1 : 2) * 1e6 + (i + 50) * 1000 + j + 50;
+{ for (let i = 1; i <= 3; i++) for (let j = 8; j <= 9; j++) CUT.add(cutK(1, i, j)); // Wege im Park statt Straßen
+  for (let i = 2; i <= 3; i++) for (let j = 7; j <= 9; j++) CUT.add(cutK(0, i, j));
+  const deg = new Map(), dk = (i, j) => i * 1000 + j, keepNear = (i, j) => Math.abs(i - 6) + Math.abs(j - 6) <= 3 || Math.abs(i - 8) + Math.abs(j - 5) <= 2;
+  const hsh = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const okD = d => d === 'sued' || d === 'neu' || d === 'harbor' || d === 'east';
+  for (let i = 1; i < NX; i++) for (let j = 1; j < NZ; j++) for (const h of [1, 0]) { // innere Querstraßen zufällig, aber fest, weglassen
+    const [ba, bb] = h ? [[i, j - 1], [i, j]] : [[i - 1, j], [i, j]], [na, nb] = h ? [[i, j], [i + 1, j]] : [[i, j], [i, j + 1]];
+    if (h ? i >= NX - 1 : j >= NZ - 1) continue;
+    if (!okD(district(...ba)) || !okD(district(...bb)) || district(...ba) !== district(...bb)) continue;
+    if (h ? j === RIVER_J || j === RIVER_J + 1 : i === CANAL_I || i === CANAL_I + 1) continue;
+    if (keepNear(...na) || keepNear(...nb) || hsh(i, j, h) > 0.3) continue;
+    if ((deg.get(dk(...na)) || 0) || (deg.get(dk(...nb)) || 0)) continue; // jede Kreuzung verliert höchstens eine Straße
+    CUT.add(cutK(h, i, j)); deg.set(dk(...na), 1); deg.set(dk(...nb), 1); } }
 // Straßenabschnitte zwischen Kreuzungen: liegt einer im Wasser, gibt es ihn nicht (außer Brücken)
 // In der Stadt gibt es jeden Abschnitt; im Umland nur die Landstraßen und den Autobahnring
 const segH = (i, j) => {
-  if (i < I0 || i >= I1 || j < J0 || j > J1) return 'none';
+  if (i < I0 || i >= I1 || j < J0 || j > J1 || CUT.has(cutK(1, i, j))) return 'none';
   const w = wet(i, j - 1) && wet(i, j);
   if (inCity(i, j - 1) || inCity(i, j)) return w ? (i === CANAL_I && BR_H.has(j) ? 'bridge' : 'none') : 'road';
   return !landH(i, j) ? 'none' : w ? 'bridge' : 'road';
 };
 const segV = (i, j) => {
-  if (j < J0 || j >= J1 || i < I0 || i > I1) return 'none';
+  if (j < J0 || j >= J1 || i < I0 || i > I1 || CUT.has(cutK(0, i, j))) return 'none';
   const w = wet(i - 1, j) && wet(i, j);
   if (inCity(i - 1, j) || inCity(i, j)) return w ? (j === RIVER_J && BR_V.has(i) ? 'bridge' : 'none') : 'road';
   return !landV(i, j) ? 'none' : w ? 'bridge' : 'road';
@@ -1549,6 +1565,11 @@ function cityBlock(bi, bj) {
   plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz + BLOCK / 2, curb); plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz - BLOCK / 2, curb);
   plain.box(0.3, 0.2, BLOCK + 0.3, cx + BLOCK / 2, 0.1, cz, curb); plain.box(0.3, 0.2, BLOCK + 0.3, cx - BLOCK / 2, 0.1, cz, curb);
   if ((d === 'down' || d === 'east' || d === 'neu' || d === 'sued') && rndB() < 0.035) { site(cx, cz); return; } // Baustelle
+  if (BIGPARK(bi, bj)) { // Stadtpark: Wiese, Bäume, Wege; Mitte mit Platz und Brunnenlicht
+    grass.box(BLOCK - 1, 0.25, BLOCK - 1, cx, 0.12, cz, W1, (f, u, v) => [(cx + (u - 0.5) * BLOCK) / 5, (cz + (v - 0.5) * BLOCK) / 5]); trees(cx, cz, bi === 2 && bj === 8 ? 0 : 16, 12.5);
+    if (bi === 2 && bj === 8) { walks.box(16, 0.32, 16, cx, 0.16, cz, W1); const n = pick(NEON); addGlow(0.6, 3, 0.6, cx, 1.8, cz, ...n, 3); addPool(14, 14, cx, cz, ...n); solid(2, 2, cx, cz); }
+    return;
+  }
   if (d === 'down') {
     const f = Math.max(0, 1 - Math.hypot(cx - 6 * CELL, cz - 6 * CELL) / (12 * CELL * 0.62)), hm = 0.6 + 1.75 * f * f;
     const LM = { '6,6': 215, '5,7': 172, '7,5': 158, '4,5': 136 }[bi + ',' + bj]; // Wahrzeichen von Heatcity: die höchsten Türme
@@ -1629,6 +1650,13 @@ function bridge(x0, z0, x1, z1, alongX) {
 }
 for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) {
   for (const [kind, x0, z0, x1, z1, alongX] of [[segH(i, j), i * CELL, j * CELL, (i + 1) * CELL, j * CELL, true], [segV(i, j), i * CELL, j * CELL, i * CELL, (j + 1) * CELL, false]]) {
+    if (kind === 'none' && CUT.has(cutK(alongX ? 1 : 0, i, j))) { // weggefallene Straße: Grünzug mit Fußweg und Bäumen
+      const cxg = alongX ? (x0 + x1) / 2 : x0, czg = alongX ? z0 : (z0 + z1) / 2, L = BLOCK + 3, inPark = alongX ? BIGPARK(i, j - 1) : BIGPARK(i - 1, j);
+      alongX ? grass.box(L, 0.25, ROAD + 3, cxg, 0.12, czg, W1, (f, u, v) => [(cxg + (u - 0.5) * L) / 5, (czg + (v - 0.5) * ROAD) / 5]) : grass.box(ROAD + 3, 0.25, L, cxg, 0.12, czg, W1, (f, u, v) => [(cxg + (u - 0.5) * ROAD) / 5, (czg + (v - 0.5) * L) / 5]);
+      alongX ? walks.box(L, 0.3, 3, cxg, 0.15, czg, W1) : walks.box(3, 0.3, L, cxg, 0.15, czg, W1);
+      const keep = seed; seed = 7000 + i * 97 + j * 13; for (const sd of [-1, 1]) for (let t = -12; t <= 12; t += inPark ? 6 : 8) if (rnd() < 0.8) cTree(cxg + (alongX ? t : sd * 4.5), czg + (alongX ? sd * 4.5 : t), false); seed = keep;
+      continue;
+    }
     if (kind === 'none') {
       if ((alongX ? i < I1 && j <= J1 : j < J1 && i <= I1) && !(alongX ? wet(i, j - 1) && wet(i, j) : wet(i - 1, j) && wet(i, j))) { // Wiese zwischen Feldern
         const za = alongX ? zoneOf(i, j - 1) : zoneOf(i - 1, j), zb = zoneOf(i, j), M = za === 'forest' && zb === 'forest' ? forestG : meadow, cxg = alongX ? (x0 + x1) / 2 : x0, czg = alongX ? z0 : (z0 + z1) / 2;
