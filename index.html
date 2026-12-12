@@ -38,15 +38,48 @@ html,body{margin:0;height:100%;-webkit-text-size-adjust:100%;background:var(--ni
 #kmh{font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1;text-shadow:0 0 18px rgba(63,224,255,.6)}
 .spd .bar{width:150px;margin:4px auto 0}
 #msg{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:clamp(26px,5vw,44px);font-weight:700;pointer-events:none;text-shadow:0 0 20px var(--pink),0 3px 6px #000;opacity:0;transition:opacity .4s}
-.btn{position:fixed;pointer-events:auto;touch-action:none;border-radius:50%;display:grid;place-items:center;font:700 14px "Chakra Petch",sans-serif;color:#fff;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);backdrop-filter:blur(2px);touch-action:none}
-.btn.on{background:rgba(255,255,255,.4)}
-.btn svg{width:42%;height:42%}
-#bL{left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:92px;height:92px}
-#bR{left:calc(max(18px,env(safe-area-inset-left)) + 104px);bottom:max(22px,env(safe-area-inset-bottom));width:92px;height:92px}
-#bG{right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:100px;height:100px;background:rgba(80,255,150,.2)}
-#bB{right:calc(max(18px,env(safe-area-inset-right)) + 112px);bottom:max(16px,env(safe-area-inset-bottom));width:76px;height:76px;background:rgba(255,80,80,.2)}
-#bN{right:max(28px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 112px);width:72px;height:72px;background:rgba(63,224,255,.25)}
-#bD{right:calc(max(18px,env(safe-area-inset-right)) + 110px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 90px);width:68px;height:68px;background:rgba(255,63,164,.25)}
+.btn{position:fixed;pointer-events:auto;touch-action:none;display:grid;place-items:center;color:var(--c,#fff);border:2.5px solid var(--c,#fff);background:rgba(11,6,24,.42);border-radius:50%;--sz:1;transition:transform .08s,box-shadow .12s,background .12s;box-shadow:0 0 8px color-mix(in srgb,var(--c,#fff) 45%,transparent),inset 0 0 10px color-mix(in srgb,var(--c,#fff) 18%,transparent)}
+.btn svg{width:46%;height:46%;overflow:visible;pointer-events:none}
+.btn small{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font:700 9px system-ui,sans-serif;letter-spacing:.08em;color:rgba(255,255,255,.8);text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}
+.btn.on{transform:scale(.93);background:color-mix(in srgb,var(--c,#fff) 32%,rgba(11,6,24,.4));box-shadow:0 0 22px var(--c,#fff),inset 0 0 16px color-mix(in srgb,var(--c,#fff) 45%,transparent)}
+.btn.ped{border-radius:26px}
+:root{--pR:max(16px,env(safe-area-inset-right));--pB:max(18px,env(safe-area-inset-bottom));--pL:max(16px,env(safe-area-inset-left));--gW:84px;--gH:140px;--bW:66px;--bH:104px;--nS:64px;--dS:56px;--gap:12px}
+@media (min-height:700px) and (min-width:900px){:root{--gW:100px;--gH:166px;--bW:80px;--bH:124px;--nS:76px;--dS:64px;--gap:14px;--pR:max(24px,env(safe-area-inset-right));--pB:max(24px,env(safe-area-inset-bottom))}#bL,#bR{width:96px;height:96px}#bR{left:calc(var(--pL) + 110px)}}
+@media (max-height:440px){:root{--gW:74px;--gH:118px;--bW:60px;--bH:88px;--nS:54px;--dS:48px;--gap:10px;--pB:max(16px,env(safe-area-inset-bottom))}}
+#bG{--c:#4dff9a;right:var(--pR);bottom:var(--pB);width:var(--gW);height:var(--gH)}
+#bG svg{width:52%;height:auto}
+#bB{--c:#ff4f6a;right:calc(var(--pR) + var(--gW) + var(--gap));bottom:var(--pB);width:var(--bW);height:var(--bH)}
+#bB svg{width:52%;height:auto}
+#bN{--c:#3fe0ff;right:calc(var(--pR) + var(--gW) + var(--gap) + (var(--bW) - var(--nS)) / 2);bottom:calc(var(--pB) + var(--bH) + var(--gap) + 6px);width:var(--nS);height:var(--nS);border-color:transparent;background:rgba(11,6,24,.5)}
+#bN .ring{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);transform:rotate(-90deg)}
+#bN .ring circle{fill:none;stroke-width:5}
+#bN .ring .bg{stroke:rgba(63,224,255,.22)}
+#bN .ring .fg{stroke:#3fe0ff;stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dashoffset .15s}
+#bN.full{animation:nPulse 1s ease-in-out infinite alternate}
+@keyframes nPulse{to{box-shadow:0 0 22px #3fe0ff,inset 0 0 14px rgba(63,224,255,.45)}}
+#bN.empty svg.ic{opacity:.4}
+#bD{--c:#ff3fa4;right:calc(var(--pR) + var(--gW) + var(--bW) + var(--gap) * 2);bottom:calc(var(--pB) + 8px);width:var(--dS);height:var(--dS)}
+#bL,#bR{--c:#3fe0ff;bottom:calc(var(--pB) + 4px);width:84px;height:84px;display:none}
+#bL{left:var(--pL)}#bR{left:calc(var(--pL) + 96px)}
+@media (max-height:440px){#bL,#bR{width:74px;height:74px}#bR{left:calc(var(--pL) + 86px)}}
+body.st-pfeile #bL,body.st-pfeile #bR{display:grid}
+#steerUI{position:fixed;left:0;top:0;pointer-events:none;z-index:3;display:none;color:#3fe0ff;filter:drop-shadow(0 0 6px rgba(63,224,255,.7))}
+#steerUI.idle{opacity:.35}
+#steerUI .rail{position:absolute;left:-112px;top:-26px;width:224px;height:52px;border-radius:26px;border:2px solid rgba(63,224,255,.6);background:rgba(11,6,24,.35)}
+#steerUI .mid{position:absolute;left:-1px;top:-18px;width:2px;height:36px;background:repeating-linear-gradient(rgba(255,255,255,.45) 0 3px,transparent 3px 7px)}
+#steerUI .fill{position:absolute;top:-5px;height:10px;border-radius:5px;background:rgba(63,224,255,.6);left:0;width:0}
+#steerUI .base{position:absolute;left:-62px;top:-62px;width:124px;height:124px;border-radius:50%;border:2px solid rgba(63,224,255,.6);background:radial-gradient(circle,rgba(63,224,255,.08),rgba(11,6,24,.4) 70%);display:none}
+#steerUI .knob{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:3px solid #3fe0ff;background:radial-gradient(circle,#3fe0ff 0 10px,rgba(63,224,255,.2) 11px)}
+#steerUI .arr{position:absolute;top:-8px;width:0;height:0;border:8px solid transparent}
+#steerUI .arr.l{left:-100px;border-right:10px solid rgba(255,255,255,.55);border-left:0}
+#steerUI .arr.r{left:90px;border-left:10px solid rgba(255,255,255,.55);border-right:0}
+#steerUI.stick .rail,#steerUI.stick .mid,#steerUI.stick .fill,#steerUI.stick .arr{display:none}
+#steerUI.stick .base{display:block}
+body.st-wisch #steerUI,body.st-stick #steerUI{display:block}
+body.title #steerUI,body.paused #steerUI{display:none!important}
+.st2{min-width:78px;min-height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(11,6,24,.55);color:#fff;font:700 14px 'Chakra Petch',sans-serif;cursor:pointer}
+.st2.sel{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 12px rgba(255,176,46,.5)}
+@media (max-height:440px){#map,#mapw{width:104px!important}#map{height:104px!important}#bN{bottom:calc(var(--pB) + var(--bH) + 4px);right:calc(var(--pR) + var(--gW) + var(--gap) + (var(--bW) - var(--nS)) / 2 + 8px)}}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(255,63,164,.25),rgba(11,6,24,.92) 60%);z-index:5;padding:20px}
 #start .box{max-width:520px;text-align:center}
 #start h1{font-size:clamp(40px,9vw,64px);line-height:1.05;margin:0 0 6px;color:#fff;text-shadow:0 0 24px var(--pink),0 0 4px var(--pink)}
@@ -295,6 +328,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
     <div class="optRow"><span>Grafik</span><div class="optCh"><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div></div>
     <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b><p class="optTxt">Aus = nur Spielgeräusche (Motor, Sirene, Crashs) ohne Musik.</p></div></div>
     <div class="optRow"><span>Effekte</span><div class="optCh"><input type="range" class="musVol sfxVol" min="0" max="100" step="5" value="80" aria-label="Lautstärke von Motor und Effekten"><b class="musPct sfxPct">80 %</b></div></div>
+    <div class="optRow"><span>Lenken</span><div class="optCh"><button class="st2" data-s="wisch">Wischen</button><button class="st2" data-s="stick">Stick</button><button class="st2" data-s="pfeile">Pfeile</button></div></div>
     <button class="mb big back optDone">Fertig</button></div></div>
   <div id="mScenes"><h2>SZENEN</h2><p>Alle Zwischensequenzen zum Ansehen. 🎬 heißt, dass schon ein Video-Clip drin ist.</p><div id="scList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mNav"><h2>NAVI</h2><p class="navInfo">Wähle ein Ziel. Die Zielführung bringt dich hin, vor Ort tippst du auf den Knopf.</p><div id="navList" class="list"></div><div class="row"><button class="mb ghost" id="navOff">Navi aus</button><button class="mb ghost back">Zurück</button></div></div>
@@ -318,12 +352,13 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
 <div id="story"><button id="stSkip">Szene überspringen ›</button><button id="stMute" aria-label="Stimmen an oder aus">🔊</button><div class="sbox"><div id="stFace"></div><div class="sCol"><div class="stTop"><div id="stWho"></div><div id="stWave"><i></i><i></i><i></i><i></i><i></i></div></div><p id="stTxt"></p><button class="mb big" id="stNext">Weiter</button></div></div></div>
 <div id="rotHint">Für mehr Sicht: Handy quer halten und Vollbild antippen</div>
 <div id="err" style="display:none;position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9;max-width:90vw;background:rgba(20,0,10,.9);color:#ff9090;padding:12px 16px;border-radius:10px;font-size:14px;text-align:center"></div>
-<div class="btn" id="bL" data-k="left"><svg viewBox="0 0 10 10"><path d="M7 1 2 5l5 4z" fill="#fff"/></svg></div>
-<div class="btn" id="bR" data-k="right"><svg viewBox="0 0 10 10"><path d="M3 1l5 4-5 4z" fill="#fff"/></svg></div>
-<div class="btn" id="bG" data-k="gas">GAS</div>
-<div class="btn" id="bB" data-k="brake">BREMSE</div>
-<div class="btn" id="bN" data-k="nitro">NITRO</div>
-<div class="btn" id="bD" data-k="drift">DRIFT</div>
+<div class="btn" id="bL" data-k="left"><svg viewBox="0 0 10 10"><path d="M7 1 2 5l5 4z" fill="currentColor"/></svg></div>
+<div class="btn" id="bR" data-k="right"><svg viewBox="0 0 10 10"><path d="M3 1l5 4-5 4z" fill="currentColor"/></svg></div>
+<div class="btn ped" id="bG" data-k="gas" aria-label="Gas"><svg viewBox="0 0 40 44"><path d="M20 2l16 18H4z" fill="currentColor"/><path d="M20 20l16 18H4z" fill="currentColor" opacity=".55"/></svg><small>GAS</small></div>
+<div class="btn ped" id="bB" data-k="brake" aria-label="Bremse"><svg viewBox="0 0 40 30"><rect x="2" y="4" width="36" height="8" rx="4" fill="currentColor"/><rect x="2" y="18" width="36" height="8" rx="4" fill="currentColor"/></svg><small>BREMSE</small></div>
+<div class="btn" id="bN" data-k="nitro" aria-label="Nitro"><svg class="ring" viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9" pathLength="100"/><circle class="fg" id="nRing" cx="18" cy="18" r="15.9" pathLength="100"/></svg><svg class="ic" viewBox="0 0 40 48"><path d="M20 2c5 10 13 14 13 26a13 13 0 0 1-26 0c0-7 4-11 7-14 1 5 3 7 5 7-2-7 0-13 1-19z" fill="currentColor"/></svg></div>
+<div class="btn" id="bD" data-k="drift" aria-label="Drift"><svg viewBox="0 0 40 40"><path d="M6 32c9-3 11-11 15-19s8-8 14-8M30 0l6 5-6 5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div id="steerUI" class="idle"><div class="rail"></div><div class="mid"></div><div class="fill"></div><i class="arr l"></i><i class="arr r"></i><div class="base"></div><div class="knob"></div></div>
 <div id="start">
   <div class="tLogo"><h1>HEATLINE</h1><p id="tSub">Straßenrennen bei Nacht</p></div>
   <div class="tStat" id="tStat"></div>
@@ -343,7 +378,8 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
     <div class="optRow"><span>Grafik</span><div class="optCh"><button class="q2" data-q="hoch">Hoch</button><button class="q2" data-q="mittel">Mittel</button><button class="q2" data-q="niedrig">Niedrig</button></div></div>
     <div class="optRow"><span>Musik</span><div class="optCh"><button class="mus" data-mus="1">An</button><button class="mus" data-mus="0">Aus</button><input type="range" class="musVol" min="0" max="100" step="5" value="60" aria-label="Lautstärke der Musik"><b class="musPct">60 %</b><p class="optTxt">Aus = nur Spielgeräusche (Motor, Sirene, Crashs) ohne Musik.</p></div></div>
     <div class="optRow"><span>Effekte</span><div class="optCh"><input type="range" class="musVol sfxVol" min="0" max="100" step="5" value="80" aria-label="Lautstärke von Motor und Effekten"><b class="musPct sfxPct">80 %</b></div></div>
-    <div class="optRow"><span>Steuerung</span><div class="optCh"><p class="optTxt">Lenken: Pfeiltasten unten oder linke Bildschirmhälfte berühren und seitlich ziehen. Tastatur: WASD, Shift = Nitro, Leertaste = Drift, C = Kamera wechseln (auch Knopf oben neben dem Menü).</p><button id="tiltBtn" class="tiltB" style="display:none">Lenken durch Neigen</button></div></div>
+    <div class="optRow"><span>Lenken</span><div class="optCh"><button class="st2" data-s="wisch">Wischen</button><button class="st2" data-s="stick">Stick</button><button class="st2" data-s="pfeile">Pfeile</button></div></div>
+    <div class="optRow"><span>Steuerung</span><div class="optCh"><p class="optTxt">Wischen: linke Bildschirmhälfte berühren und seitlich ziehen. Stick: wie ein Controller-Stick, erscheint unter dem Daumen. Pfeile: zwei Tasten unten links. Gas und Bremse: Daumen darf zwischen beiden hin und her rutschen. Tastatur: WASD, Shift = Nitro, Leertaste = Drift, C = Kamera wechseln (auch Knopf oben neben dem Menü).</p><button id="tiltBtn" class="tiltB" style="display:none">Lenken durch Neigen</button></div></div>
     <div class="optRow"><span>Spielstand</span><div class="optCh"><button class="mb ghost sm" id="goNew">Neue Karriere beginnen</button></div></div>
     <p class="optCred">Polizeiwagen und Falke V12: „Saba V12 ’95 Interceptor“ von Daniel Zhabotinsky (Sketchfab, CC-BY 4.0), verändert · Fototexturen und Himmel: Poly Haven (CC0) · Musik: „Slow Jam“, „Cipher“, „MTA“, „Griphop“, „Lewis and Dekalb“, „Crunk Knight“, „Basic Implosion“, „Rocket Power“, „Wepa“ von Kevin MacLeod (incompetech.com), CC BY 4.0; weitere Titel von AudioWay, kontraamusic, Hildegard_Beats, loveless1017, shortiefoeva2, Seth_Makes_Sounds (Freesound, CC0)</p>
     <button class="mb big optDone" id="tOptClose">Fertig</button>
@@ -4324,19 +4360,52 @@ const keys = { analog: 0, tilt: 0, gas: false, brake: false, left: false, right:
 const KM = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'nitro', ShiftRight: 'nitro', Space: 'drift' };
 addEventListener('keydown', e => { if (KM[e.code]) { keys[KM[e.code]] = true; e.preventDefault(); } });
 addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = false; });
-for (const b of document.querySelectorAll('.btn')) {
-  const k = b.dataset.k, on = v => { keys[k] = v; b.classList.toggle('on', v); };
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }; // Android; iPhone-Safari kann nicht vibrieren
+for (const b of document.querySelectorAll('.btn:not(.ped)')) {
+  const k = b.dataset.k, on = v => { if (v && !keys[k]) buzz(8); keys[k] = v; b.classList.toggle('on', v); };
   b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} on(true); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => on(false));
+}
+// Gas und Bremse: ein Daumen darf zwischen beiden Pedalen rutschen, ohne neu zu tippen
+{ const ped = [$('bG'), $('bB')], held = new Map(); // pointerId -> 'gas' | 'brake'
+  const hit = (x, y) => { for (const b of ped) { const r = b.getBoundingClientRect(); if (x > r.left - 14 && x < r.right + 14 && y > r.top - 24 && y < r.bottom + 14) return b.dataset.k; } return null; };
+  const sync = () => { const v = new Set(held.values()); for (const b of ped) { const on = v.has(b.dataset.k); if (on && !keys[b.dataset.k]) buzz(8); keys[b.dataset.k] = on; b.classList.toggle('on', on); } };
+  for (const b of ped) {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} held.set(e.pointerId, b.dataset.k); sync(); });
+    b.addEventListener('pointermove', e => { if (!held.has(e.pointerId)) return; const k = hit(e.clientX, e.clientY); if (k && k !== held.get(e.pointerId)) { held.set(e.pointerId, k); sync(); } });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, e => { if (held.delete(e.pointerId)) sync(); });
+  }
 }
 // Seite selbst nicht verschieben, aber Listen und Menüs, die länger als der Bildschirm sind, dürfen scrollen
 const canScroll = el => { for (; el && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
 document.addEventListener('touchmove', e => { if (!canScroll(e.target)) e.preventDefault(); }, { passive: false });
-// Wisch-Lenkung: linke Bildschirmhälfte berühren und seitlich ziehen
-{ let id = null, x0 = 0;
-  canvas.addEventListener('pointerdown', e => { if (e.clientX < innerWidth * 0.5 && id === null) { id = e.pointerId; x0 = e.clientX; try { canvas.setPointerCapture(id); } catch (_) {} } });
-  canvas.addEventListener('pointermove', e => { if (e.pointerId === id) { const d = e.clientX - x0, a = Math.min(1, Math.max(0, Math.abs(d) - 4) / 110); keys.analog = Math.sign(d) * a ** 1.5; } }); // längerer Weg, in der Mitte feinfühliger
-  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (e.pointerId === id) { id = null; keys.analog = 0; } });
+// Lenkart: 'wisch' (Schiene mit Knopf unter dem Daumen), 'stick' (Controller-Stick unter dem Daumen), 'pfeile' (zwei Tasten)
+let STEER = 'wisch'; try { STEER = localStorage.getItem('heatline_steer') || 'wisch'; } catch (_) {}
+const sUI = $('steerUI'), sKnob = sUI.querySelector('.knob'), sFill = sUI.querySelector('.fill');
+const steerHome = () => { const h = innerHeight, small = h < 440; return { x: 16 + (STEER === 'stick' ? (small ? 74 : 92) : (small ? 116 : 134)), y: h - (small ? 70 : 92) }; };
+function placeSteer(x, y) { sUI.style.transform = `translate(${x}px,${y}px)`; }
+function showSteer(v, dy) { // Wischen: v = -1..1 Einschlag; Stick: v und dy = Knopf-Versatz in px
+  if (STEER === 'stick') { sKnob.style.transform = `translate(${v}px,${dy}px)`; }
+  else { const px = v * 86; sKnob.style.transform = `translateX(${px}px)`; sFill.style.left = Math.min(0, px) + 'px'; sFill.style.width = Math.abs(px) + 'px'; }
+}
+function setSteer(m) {
+  STEER = ['wisch', 'stick', 'pfeile'].includes(m) ? m : 'wisch'; try { localStorage.setItem('heatline_steer', STEER); } catch (_) {}
+  document.body.classList.remove('st-wisch', 'st-stick', 'st-pfeile'); document.body.classList.add('st-' + STEER);
+  sUI.classList.toggle('stick', STEER === 'stick'); sUI.classList.add('idle'); const h = steerHome(); placeSteer(h.x, h.y); showSteer(0, 0); keys.analog = 0;
+  document.querySelectorAll('.st2').forEach(x => x.classList.toggle('sel', x.dataset.s === STEER));
+}
+for (const b of document.querySelectorAll('.st2')) b.addEventListener('click', () => setSteer(b.dataset.s));
+addEventListener('resize', () => { if (sUI.classList.contains('idle')) { const h = steerHome(); placeSteer(h.x, h.y); } });
+setSteer(STEER);
+// Wisch-Lenkung und Stick: linke Bildschirmhälfte berühren und ziehen
+{ let id = null, x0 = 0, y0 = 0;
+  canvas.addEventListener('pointerdown', e => { if (STEER === 'pfeile' || e.clientX >= innerWidth * 0.5 || id !== null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; try { canvas.setPointerCapture(id); } catch (_) {} sUI.classList.remove('idle'); placeSteer(x0, y0); showSteer(0, 0); });
+  canvas.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const d = e.clientX - x0;
+    if (STEER === 'stick') { // runder Stick: kürzerer Weg (60 px bis Vollausschlag), Knopf bleibt im Kreis
+      const dy = e.clientY - y0, len = Math.hypot(d, dy), k = len > 60 ? 60 / len : 1, a = Math.min(1, Math.max(0, Math.abs(d) - 3) / 57);
+      keys.analog = Math.sign(d) * a ** 1.35; showSteer(d * k * 0.75, dy * k * 0.75);
+    } else { const a = Math.min(1, Math.max(0, Math.abs(d) - 4) / 110); keys.analog = Math.sign(d) * a ** 1.5; showSteer(Math.sign(d) * a, 0); } }); // längerer Weg, in der Mitte feinfühliger
+  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (e.pointerId === id) { id = null; keys.analog = 0; sUI.classList.add('idle'); const h = steerHome(); placeSteer(h.x, h.y); showSteer(0, 0); } });
 }
 // Lenken durch Neigen: nur wenn die Seite direkt im Browser läuft (im Claude-Fenster sind Bewegungssensoren gesperrt)
 function onTilt(e) {
@@ -4707,6 +4776,7 @@ const heatEls = [...$('heat').children], mapC = $('map').getContext('2d');
 function hud() {
   $('kmh').textContent = Math.round(Math.abs(player.speed) * 3.6);
   $('nitro').style.width = (player.nitro * 100) + '%';
+  { const n = Math.max(0, Math.min(1, player.nitro)), bN = $('bN'); $('nRing').style.strokeDashoffset = (100 - n * 100).toFixed(1); bN.classList.toggle('full', n > 0.98); bN.classList.toggle('empty', n < 0.05); }
   $('money').textContent = G.money + ' $';
   const blink = (G.t % 0.5) < 0.25;
   heatEls.forEach((e, i) => e.style.background = i < G.heat ? (blink ? '#ff1a2a' : '#2a4dff') : i === G.heat && G.heat ? `rgba(255,255,255,${0.14 + G.prog * 0.5})` : '');
