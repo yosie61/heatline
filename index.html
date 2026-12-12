@@ -1965,28 +1965,39 @@ const deckM = new Merger(), deckLines = new Merger();
         beam(plain, b, V(b.x, y0 + 7.4, b.z), 0.18, lin(0x30323a)); beam(plain, V(b.x, y0 + 7.3, b.z), t, 0.14, lin(0x30323a)); addGlow(0.6, 0.12, 0.6, t.x, t.y - 0.1, t.z, 1, 0.85, 0.6, 3.5); }
     }
   }
+  // Brückenaufbauten stehen auf einem Betonsims außen an der Leitwand und folgen der echten Fahrbahnlinie und -höhe
+  // (vorher standen sie auf geraden Hilfslinien neben der Fahrbahn: Pfosten, Bögen und Seile hingen in der Luft)
+  const hw = DECK_W / 2, LEDGE = 1.4, SO = hw + LEDGE / 2; // Mitte des Simses
+  const deckPt = (x, z) => { let best = null; for (const sg of DECK_SEGS) { const P = deckProj(sg, x, z); if (!best || Math.abs(P[1]) < Math.abs(best[1][1])) best = [sg, P]; }
+    const [sg, P] = best; return { x: sg.ax + sg.tx * P[0], z: sg.az + sg.tz * P[0], h: P[2] + 0.06, nx: -sg.tz, nz: sg.tx }; };
+  const at = (q, o, y) => V(q.x + q.nx * o, y, q.z + q.nz * o);
+  const ledge = (pts) => { for (let k = 0; k < pts.length - 1; k++) { const p = pts[k], q = pts[k + 1];
+    for (const sd of [-1, 1]) { const i0 = sd * hw, o0 = sd * (hw + LEDGE), n = V(p.nx * sd, 0, p.nz * sd);
+      quadF(plain, [at(p, i0, p.h), at(q, i0, q.h), at(q, o0, q.h), at(p, o0, p.h)], UPV, [[0, 0], [0, 1], [1, 1], [1, 0]], conc); // Oberseite
+      quadF(plain, [at(p, o0, p.h - 1.16), at(q, o0, q.h - 1.16), at(q, o0, q.h), at(p, o0, p.h)], n, [[0, 0], [0, 1], [1, 1], [1, 0]], concD); // Stirnseite
+      quadF(under, [at(p, i0, p.h - 1.16), at(q, i0, q.h - 1.16), at(q, o0, q.h - 1.16), at(p, o0, p.h - 1.16)], V(0, -1, 0), [[0, 0], [0, 1], [1, 1], [1, 0]], concD); } } };
+  const span = (f, n) => { const out = []; for (let k = 0; k <= n; k++) { const [x, z] = f(k / n); out.push(deckPt(x, z)); } return out; };
   // Bogenbrücke: Westtangente über den Fluss (rote Stahlbögen beidseitig)
-  { const x = -231, zc = RIVER_J * CELL + CELL / 2, L = 120, h = 10.06;
-    for (const sd of [-1, 1]) { const xs = x + sd * (DECK_W / 2 + 0.7); let prev = null;
-      for (let k = 0; k <= 30; k++) { const t = k / 30 * 2 - 1, p = V(xs, h - 0.5 + 24 * (1 - t * t), zc + t * L / 2);
+  { const zc = RIVER_J * CELL + CELL / 2, L = 120, P = span(u => [-231, zc - L / 2 + u * L], 30); ledge(span(u => [-231, zc - L / 2 - 4 + u * (L + 8)], 32));
+    const arch = (k, sd) => { const t = k / 30 * 2 - 1, q = P[k]; return at(q, sd * SO, q.h + 0.1 + 24 * (1 - t * t)); };
+    for (const sd of [-1, 1]) { let prev = null;
+      for (let k = 0; k <= 30; k++) { const p = arch(k, sd);
         if (prev) beam(plain, prev, p, 1.1, red); prev = p;
-        if (k % 2 === 0 && k > 0 && k < 30) { beam(plain, V(xs, h + 1, p.z), p, 0.12, steel); if (k % 4 === 0) addGlow(0.3, 0.3, 0.3, xs, p.y - 0.6, p.z, 1, 0.3, 0.2, 2.4); } }
-      solid(1.2, 1.2, xs, zc - L / 2); solid(1.2, 1.2, xs, zc + L / 2); }
-    for (let k = 3; k <= 27; k += 4) { const t = k / 30 * 2 - 1; beam(plain, V(x - DECK_W / 2 - 0.7, h - 0.5 + 24 * (1 - t * t), zc + t * L / 2), V(x + DECK_W / 2 + 0.7, h - 0.5 + 24 * (1 - t * t), zc + t * L / 2), 0.5, red); } }
+        if (k % 2 === 0 && k > 0 && k < 30) { beam(plain, at(P[k], sd * SO, P[k].h), p, 0.12, steel); if (k % 4 === 0) addGlow(0.3, 0.3, 0.3, p.x, p.y - 0.6, p.z, 1, 0.3, 0.2, 2.4); } } }
+    for (let k = 3; k <= 27; k += 4) beam(plain, arch(k, -1), arch(k, 1), 0.5, red); }
   // Schrägseilbrücke: Nordtangente über den äußeren Landstraßenring im Osten (Pylon mit Seilfächer)
-  { const xc = (NX + MID2) * CELL, z = -231, h = 10.56, top = h + 34;
-    for (const sd of [-1, 1]) { const zs = z + sd * (DECK_W / 2 + 0.9);
-      plain.box(1.6, top, 1.6, xc, top / 2, zs, lin(0xe6e6ea)); solid(1.6, 1.6, xc, zs);
-      for (let k = 1; k <= 5; k++) for (const dir of [-1, 1]) { beam(plain, V(xc, top - 2 - k * 1.6, zs), V(xc + dir * k * 11, h + 0.8, zs), 0.14, steel); }
-      addGlow(0.5, 0.5, 0.5, xc, top + 0.4, zs, 1, 0.1, 0.1, 3); }
-    beam(plain, V(xc, top - 1, z - DECK_W / 2 - 0.9), V(xc, top - 1, z + DECK_W / 2 + 0.9), 1.4, lin(0xe6e6ea)); }
+  { const xc = (NX + MID2) * CELL, c = deckPt(xc, -231), top = c.h + 34; ledge(span(u => [xc - 64 + u * 128, -231], 32));
+    for (const sd of [-1, 1]) { const ps = at(c, sd * SO, 0);
+      plain.box(1.2, top, 1.2, ps.x, top / 2, ps.z, lin(0xe6e6ea)); solid(1.2, 1.2, ps.x, ps.z);
+      for (let k = 1; k <= 5; k++) for (const dir of [-1, 1]) { const q = deckPt(xc + dir * k * 11, -231); beam(plain, V(ps.x, top - 2 - k * 1.6, ps.z), at(q, sd * SO, q.h + 0.15), 0.14, steel); }
+      addGlow(0.5, 0.5, 0.5, ps.x, top + 0.4, ps.z, 1, 0.1, 0.1, 3); }
+    beam(plain, at(c, -SO, top - 1), at(c, SO, top - 1), 1.4, lin(0xe6e6ea)); }
   // Fachwerkbrücke: Nordtangente über die mittlere Landstraße
-  { const xc = 9 * CELL, z = -231, h = 10.56, L = 64, n = 8;
-    for (const sd of [-1, 1]) { const zs = z + sd * (DECK_W / 2 + 0.5);
-      beam(plain, V(xc - L / 2, h + 7, zs), V(xc + L / 2, h + 7, zs), 0.6, lin(0x3a6a9a));
-      for (let k = 0; k <= n; k++) { const x = xc - L / 2 + k * L / n; beam(plain, V(x, h + 0.8, zs), V(x, h + 7, zs), 0.45, lin(0x3a6a9a));
-        if (k < n) beam(plain, V(x, k < n / 2 ? h + 7 : h + 0.8, zs), V(x + L / n, k < n / 2 ? h + 0.8 : h + 7, zs), 0.35, lin(0x3a6a9a)); } }
-    for (let k = 0; k <= n; k += 2) { const x = xc - L / 2 + k * L / n; beam(plain, V(x, h + 7, z - DECK_W / 2 - 0.5), V(x, h + 7, z + DECK_W / 2 + 0.5), 0.4, lin(0x3a6a9a)); } }
+  { const xc = 9 * CELL, L = 64, n = 8, P = span(u => [xc - L / 2 + u * L, -231], n), blue = lin(0x3a6a9a); ledge(span(u => [xc - L / 2 - 3 + u * (L + 6), -231], 10));
+    for (const sd of [-1, 1]) { const lo = k => at(P[k], sd * SO, P[k].h + 0.2), hi = k => at(P[k], sd * SO, P[k].h + 7);
+      for (let k = 0; k < n; k++) { beam(plain, hi(k), hi(k + 1), 0.6, blue); beam(plain, lo(k), lo(k + 1), 0.4, blue); beam(plain, k < n / 2 ? hi(k) : lo(k), k < n / 2 ? lo(k + 1) : hi(k + 1), 0.35, blue); }
+      for (let k = 0; k <= n; k++) beam(plain, at(P[k], sd * SO, P[k].h), hi(k), 0.45, blue); }
+    for (let k = 0; k <= n; k += 2) beam(plain, at(P[k], -SO, P[k].h + 7), at(P[k], SO, P[k].h + 7), 0.4, blue); }
   // Unter den Hochstraßen: keine Bäume, Pfosten oder Zäune, die durch die Fahrbahn ragen
   for (const name in PROPS) { const p = PROPS[name]; if (p.list.length) p.list = p.list.filter(it => !underDeck(it.x, it.z, 2.5)); }
   for (let k = solids.length - 1; k >= 0; k--) { const so = solids[k]; if (so.top || so.x1 - so.x0 > 6 || so.z1 - so.z0 > 6) continue; if (underDeck((so.x0 + so.x1) / 2, (so.z0 + so.z1) / 2, 2.5)) solids.splice(k, 1); }
