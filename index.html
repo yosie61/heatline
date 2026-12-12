@@ -929,7 +929,15 @@ function addProp(name, x, y, z, ry = 0, s = 1, color = null, sy = null) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, sy == null ? s : sy, s));
   const it = { x, z, m, c: color ? (typeof color === 'number' ? lin(color) : color) : new THREE.Color(1, 1, 1) };
   PROPS[name].list.push(it); const lo = PROP_LO[name]; if (lo) for (const l of [].concat(lo)) PROPS[l].list.push(it);
+  const H = PROP_HIT[name]; // Alles, was am Boden steht, hat einen Umriss: feste Dinge stoppen, leichte fliegen weg
+  if (H && y < 1) { const c = Math.abs(Math.cos(ry)), n = Math.abs(Math.sin(ry)), w = H[0] * s, d = H[1] * s;
+    solid(c * w + n * d, n * w + c * d, x, z, true, H[2]); const sl = solids[solids.length - 1]; sl.prop = it; sl.pname = name; sl.ry = ry; sl.by = y; }
 }
+// Umriss (Breite, Tiefe) und Art: 'knock' = wird bei Tempo umgefahren und fliegt weg, null = fest (Poller, Hydrant, Gabelstapler)
+const PROP_HIT = { bin: [0.62, 0.62, 'knock'], bench: [1.8, 0.55, 'knock'], post: [0.16, 0.16, 'knock'], bake: [0.4, 0.5, 'knock'], pallets: [1.2, 1.0, 'knock'],
+  lounger: [0.7, 1.9, 'knock'], hydrant: [0.36, 0.36, null], bollard: [0.46, 0.46, null], forklift: [1.3, 2.3, null] };
+// Liegeposition nach dem Umfahren: Drehung um x und z, Höhe der Mitte über dem Boden
+const PROP_LIE = { bin: [0, Math.PI / 2, 0.31], post: [0, Math.PI / 2, 0.07], bake: [0, Math.PI / 2, 0.14], bench: [0, 0, 0], pallets: [0, 0, 0], lounger: [0, 0, 0] };
 const W1 = new THREE.Color(1, 1, 1);
 
 // Container 20 Fuß: gerippte Seiten, Doppeltür mit Verriegelungsstangen, dunkle Eckbeschläge (Farbe kommt pro Instanz)
@@ -1136,7 +1144,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition; worldPosition.xyz += hlWarp(worldPosition.xz);');
   // Objekte sind bis zu ~10 m verschoben: Sichtprüfung etwas großzügiger, damit am Bildrand nichts verschwindet
   const fs = THREE.Frustum.prototype.intersectsSphere, sp = new THREE.Sphere();
-  THREE.Frustum.prototype.intersectsSphere = function (s) { sp.copy(s); sp.radius += 14; return fs.call(this, sp); }; }
+  THREE.Frustum.prototype.intersectsSphere = function (s) { sp.copy(s); const w = warpAt(s.center.x, s.center.z); sp.center.x += w[0]; sp.center.y += w[1]; sp.center.z += w[2]; sp.radius += 14; return fs.call(this, sp); }; } // Hügel bis 30 m: Kugel an die verbogene Stelle schieben, sonst verschwinden Autos und Teilchen im Bergland
 const camSave = { p: new THREE.Vector3(), q: new THREE.Quaternion() }; let camBank = 0;
 function warpCamera() { // Kamera an die verbogene Landschaft anpassen (nur zum Zeichnen)
   const p = camera.position; camSave.p.copy(p); camSave.q.copy(camera.quaternion);
@@ -1403,7 +1411,7 @@ function cTree(x, z, pine, hard = true) {
   const ry = rr(0, 6.28), s = rr(0.8, 1.25), c = new THREE.Color().setHSL(rr(0.2, 0.33), rr(0.2, 0.5), rr(0.7, 1)), r = rndD(), sn = s * (pine ? 1.05 : 1.15);
   addProp(pine ? 'cpine' : 'cleaf', x, 0, z, ry, s, c);
   addProp(pine ? 'pineN' : 'oakN', x, 0, z, ry, sn); addProp(pine ? 'pineLeafN' : 'oakLeafN', x, 0, z, ry, sn, new THREE.Color(0.8 + r * 0.3, 0.88 + r * 0.22, 0.75 + (1 - r) * 0.2));
-  if (hard) solid(0.9, 0.9, x, z, true, 'tree');
+  solid(0.9, 0.9, x, z, true, 'tree'); // jeder Baum ist ein Hindernis, auch Alleebäume und Bäume am Waldrand
 }
 function pasture(cx, cz, sides) { // Weidezaun am Rand des Blocks; Lücke in der Mitte jeder Seite als Tor
   const e = BLOCK / 2 - 0.6, first = Math.floor(rndD() * 4);
@@ -2766,6 +2774,7 @@ function collide(c, fx, fz) {
     const [dx, dz, pen] = h; c.blockedT = G.t;
     if (s.car) { c.x += dx * pen; c.z += dz * pen; pushCar(s, c, dx, dz, fx, fz); continue; }
     if (s.kind === 'fence' && Math.abs(c.speed) > 4) { breakFence(s, c, fx, fz); continue; } // Holzzaun bricht, Auto fährt durch
+    if (s.kind === 'knock' && Math.abs(c.speed) > 3) { knockProp(s, c, fx, fz); continue; } // Mülleimer, Bank, Pfosten fliegen weg
     c.x += dx * pen; c.z += dz * pen;
     if (s.kind && c === player) natureHit(s, Math.abs(c.speed));
     hit(c, dx, dz, fx, fz, null);
@@ -4644,13 +4653,17 @@ function applyQuality(q) {
 // Partikel: Drift-Rauch, Nitro-Flammen, Funken
 const parts = [];
 const smokeTex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.7)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, false);
+// Boden unter einem Teilchen: auf der Hochstraße die Fahrbahn, sonst der Erdboden (Höhe y wird darüber angegeben)
+const fxGround = (x, z) => groundAt(x, z, (player.y || 0) + 1);
+// Sprites werden vom Hügel-Shader nicht erfasst: darum an der verbogenen Stelle zeichnen (sonst stecken Teilchen im Bergland im Hang)
+function fxPlace(s, P) { const w = warpAt(P.x, P.z); s.position.set(P.x + w[0], P.y + w[1], P.z + w[2]); }
 function emit(kind, x, y, z, vx, vy, vz) {
   if (parts.length > (Q_LEVEL > 1 ? 70 : 140)) return;
   const add = kind !== 'smoke';
   const mat = new THREE.SpriteMaterial({ map: add ? softTex : smokeTex, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false });
   if (kind === 'smoke') mat.color.setRGB(0.55, 0.52, 0.62); else if (kind === 'glass') mat.color.setRGB(1.4, 1.8, 2.2); else if (kind === 'fire') mat.color.setRGB(0.6, 1.6, 3.5); else mat.color.setRGB(3.5, 1.6, 0.4);
-  const s = new THREE.Sprite(mat); s.position.set(x, y, z); scene.add(s);
-  parts.push({ s, vx, vy, vz, life: kind === 'smoke' ? 1.1 : kind === 'fire' ? 0.25 : kind === 'glass' ? 0.9 : 0.5, age: 0, kind, size: kind === 'smoke' ? 1.2 : kind === 'fire' ? 0.7 : kind === 'glass' ? 0.09 : 0.18 });
+  const gy = fxGround(x, z), s = new THREE.Sprite(mat); s.frustumCulled = false; scene.add(s); const P = new THREE.Vector3(x, y + gy, z); fxPlace(s, P);
+  parts.push({ s, P, gy, vx, vy, vz, life: kind === 'smoke' ? 1.1 : kind === 'fire' ? 0.25 : kind === 'glass' ? 0.9 : 0.5, age: 0, kind, size: kind === 'smoke' ? 1.2 : kind === 'fire' ? 0.7 : kind === 'glass' ? 0.09 : 0.18 });
 }
 // Blatt-Sprite (weiß, wird pro Teilchen eingefärbt)
 const leafSpr = canvasTex(32, 32, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 6, 0.5, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(5, 22); g.lineTo(27, 10); g.stroke(); }, false);
@@ -4661,8 +4674,8 @@ function emitNat(kind, x, y, z, vx, vy, vz) {
   const c = NAT_COL[kind][Math.random() * NAT_COL[kind].length | 0], k = DAY ? 1 : 0.25;
   const mat = new THREE.SpriteMaterial({ map: kind === 'straw' || kind === 'wood' ? strawSpr : leafSpr, transparent: true, depthWrite: false, rotation: Math.random() * 6.28 });
   mat.color.setRGB(c[0] * k, c[1] * k, c[2] * k);
-  const s = new THREE.Sprite(mat); s.position.set(x, y, z); scene.add(s);
-  parts.push({ s, vx, vy, vz, life: kind === 'leaf' ? 2.6 + Math.random() : 1.4 + Math.random() * 0.6, age: 0, kind, size: kind === 'straw' ? 0.32 : kind === 'wood' ? 0.3 : kind === 'leaf' ? 0.26 : 0.24, ph: Math.random() * 6.28, spin: (Math.random() - 0.5) * 8 });
+  const gy = fxGround(x, z), s = new THREE.Sprite(mat); s.frustumCulled = false; scene.add(s); const P = new THREE.Vector3(x, y + gy, z); fxPlace(s, P);
+  parts.push({ s, P, gy, vx, vy, vz, life: kind === 'leaf' ? y / 1.0 + 2.5 + Math.random() * 1.5 : 1.8 + Math.random() * 0.8, wob: 0.6 + Math.random() * 0.8, ph2: Math.random() * 6.28, age: 0, kind, size: kind === 'straw' ? 0.32 : kind === 'wood' ? 0.3 : kind === 'leaf' ? 0.26 : 0.24, ph: Math.random() * 6.28, spin: (Math.random() - 0.5) * 8 });
 }
 // Gegen Baum oder Strohballen gefahren: Blätter rieseln aus der Krone, Stroh spritzt weg
 function natureHit(s, sp) {
@@ -4706,11 +4719,29 @@ function breakFence(s, c, fx, fz) {
   const n = Math.min(45, 12 + sp * 1.2 | 0);
   for (let i = 0; i < n; i++) emitNat('wood', cx + (Math.random() - 0.5) * 2.5, 0.4 + Math.random() * 0.8, cz + (Math.random() - 0.5) * 2.5, vdx * 0.4 + (Math.random() - 0.5) * 6, 2 + Math.random() * 5, vdz * 0.4 + (Math.random() - 0.5) * 6);
 }
+// Leichte Straßenmöbel werden umgefahren: das Teil selbst fliegt weg, überschlägt sich und bleibt liegen
+function knockProp(s, c, fx, fz) {
+  s.broken = true; const sp = Math.abs(c.speed), it = s.prop, P = PROPS[s.pname], cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2;
+  c.speed *= s.pname === 'pallets' || s.pname === 'bench' ? 0.8 : 0.92;
+  if (c === player) { G.shake = Math.max(G.shake || 0, 0.12); sfx.thud(Math.min(6, sp * 0.2)); }
+  if (it && P) {
+    const m = new THREE.Mesh(P.geo, P.mesh ? P.mesh.material.clone() : new THREE.MeshStandardMaterial({ vertexColors: true }));
+    m.material.color.copy(it.c); it.m.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; scene.add(m);
+    it.m = ZERO_M; propLOD1(s.pname, player.x, player.z);
+    if (debris.length > 30) { const o = debris.shift(); scene.remove(o.m); }
+    const dir = Math.sign(c.speed || 1), k = 0.55 + Math.random() * 0.3;
+    debris.push({ m, vx: fx * sp * dir * k + (Math.random() - 0.5) * 3, vy: 1.5 + Math.random() * Math.min(6, sp * 0.18), vz: fz * sp * dir * k + (Math.random() - 0.5) * 3,
+      wx: (Math.random() - 0.5) * 10, wy: (Math.random() - 0.5) * 6, wz: (Math.random() - 0.5) * 10, age: -12, h: (s.by || 0) + PROP_LIE[s.pname][2], lie: PROP_LIE[s.pname] });
+  }
+  const wood = s.pname === 'pallets' || s.pname === 'bench', n = Math.min(16, 4 + sp * 0.4 | 0);
+  if (s.pname === 'bin' || s.pname === 'bake') for (let i = 0; i < n / 2; i++) emit('spark', cx, 0.4, cz, fx * sp * 0.2 + (Math.random() - 0.5) * 4, 1 + Math.random() * 3, fz * sp * 0.2 + (Math.random() - 0.5) * 4);
+  if (wood) for (let i = 0; i < n; i++) emitNat('wood', cx + (Math.random() - 0.5), 0.5, cz + (Math.random() - 0.5), fx * sp * 0.3 + (Math.random() - 0.5) * 5, 2 + Math.random() * 4, fz * sp * 0.3 + (Math.random() - 0.5) * 5);
+}
 function updateDebris(dt) {
   for (let i = debris.length - 1; i >= 0; i--) { const d = debris[i], m = d.m; d.age += dt;
     if (d.age > 8) { scene.remove(m); debris.splice(i, 1); continue; }
     if (m.position.y > d.h || d.vy > 0) { d.vy -= 18 * dt; m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt; m.rotation.x += d.wx * dt; m.rotation.y += d.wy * dt; m.rotation.z += d.wz * dt; }
-    if (m.position.y <= d.h && d.vy <= 0) { m.position.y = d.h; if (d.vy < -3) { d.vy *= -0.3; d.vx *= 0.5; d.vz *= 0.5; d.wx *= 0.4; d.wz *= 0.4; } else { d.vy = 0; d.vx *= Math.exp(-6 * dt); d.vz *= Math.exp(-6 * dt); m.position.x += d.vx * dt; m.position.z += d.vz * dt; m.rotation.x = 0; m.rotation.z = Math.PI / 2 * (d.h > 0.055 ? 1 : 0); } }
+    if (m.position.y <= d.h && d.vy <= 0) { m.position.y = d.h; if (d.vy < -3) { d.vy *= -0.3; d.vx *= 0.5; d.vz *= 0.5; d.wx *= 0.4; d.wz *= 0.4; } else { d.vy = 0; d.vx *= Math.exp(-6 * dt); d.vz *= Math.exp(-6 * dt); m.position.x += d.vx * dt; m.position.z += d.vz * dt; if (d.lie) { m.rotation.x = d.lie[0]; m.rotation.z = d.lie[1]; d.wy *= Math.exp(-6 * dt); m.rotation.y += d.wy * dt; } else { m.rotation.x = 0; m.rotation.z = Math.PI / 2 * (d.h > 0.055 ? 1 : 0); } } }
   }
 }
 function smokeCount() { let n = 0; for (const p of parts) if (p.kind === 'smoke') n++; return n; }
@@ -4719,18 +4750,23 @@ function updateParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.age += dt; const t = p.age / p.life;
     if (t >= 1) { scene.remove(p.s); p.s.material.dispose(); parts.splice(i, 1); continue; }
-    p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt;
+    p.P.x += p.vx * dt; p.P.y += p.vy * dt; p.P.z += p.vz * dt;
     if (p.kind === 'spark' || p.kind === 'glass') p.vy -= 18 * dt;
-    if (p.kind === 'glass' && p.s.position.y < 0.05) { p.s.position.y = 0.05; p.vy *= -0.25; p.vx *= 0.5; p.vz *= 0.5; }
+    if ((p.kind === 'glass' || p.kind === 'spark') && p.P.y < p.gy + 0.04) { p.P.y = p.gy + 0.04; p.vy *= -0.3; p.vx *= 0.55; p.vz *= 0.55; }
+    if (p.kind === 'smoke' && p.P.y < p.gy + 0.2) p.P.y = p.gy + 0.2;
     if (p.kind === 'leaf' || p.kind === 'straw' || p.kind === 'green' || p.kind === 'wood') { // Laub segelt und pendelt, Stroh fällt schneller
-      if (p.kind === 'leaf') { p.vy = Math.max(p.vy - 4 * dt, -1.3); p.vx *= Math.exp(-1.5 * dt); p.vz *= Math.exp(-1.5 * dt); p.s.position.x += Math.sin(p.age * 3 + p.ph) * 0.9 * dt; }
-      else { p.vy -= 9 * dt; p.vx *= Math.exp(-2.5 * dt); p.vz *= Math.exp(-2.5 * dt); if (p.vy < -2.5) p.vy = -2.5; }
-      if (p.s.position.y < 0.06) { p.s.position.y = 0.06; p.vx = p.vz = p.vy = 0; p.spin = 0; }
+      const down = p.P.y <= p.gy + 0.06;
+      if (p.kind === 'leaf' && !down) { // Blatt segelt: pendelt hin und her, schaukelt, fällt dabei unterschiedlich schnell
+        const sw = Math.sin(p.age * 2.6 * p.wob + p.ph); p.vy = Math.max(p.vy - 4 * dt, -0.7 - 0.6 * Math.abs(sw)); p.vx *= Math.exp(-1.5 * dt); p.vz *= Math.exp(-1.5 * dt);
+        p.P.x += sw * 1.1 * dt; p.P.z += Math.cos(p.age * 1.9 * p.wob + p.ph2) * 0.7 * dt; p.spin = sw * 3; }
+      else if (!down) { p.vy -= 9 * dt; p.vx *= Math.exp(-2.5 * dt); p.vz *= Math.exp(-2.5 * dt); if (p.vy < -2.5) p.vy = -2.5; }
+      if (p.P.y < p.gy + 0.06) { p.P.y = p.gy + 0.06; p.vx = p.vz = p.vy = 0; p.spin = 0; } // liegt am Boden und bleibt dort, bis es verblasst
       p.s.material.rotation += p.spin * dt; const fade = Math.min(1, (1 - t) * 4);
-      p.s.scale.set(p.size, p.size, p.size); p.s.material.opacity = fade; continue; }
+      p.s.scale.set(p.size, p.size, p.size); p.s.material.opacity = fade; fxPlace(p.s, p.P); continue; }
     const sz = p.kind === 'smoke' ? p.size * (1 + t * 2.5) : p.size * (1 - t * 0.6);
-    p.s.scale.set(sz, sz, sz); const dc = p.s.position.distanceTo(camera.position), near = Math.min(1, Math.max(0, (dc - 2.5) / 5)); // vor der Kamera ausblenden
+    p.s.scale.set(sz, sz, sz); const dc = p.P.distanceTo(camera.position), near = Math.min(1, Math.max(0, (dc - 2.5) / 5)); // vor der Kamera ausblenden
     p.s.material.opacity = (p.kind === 'smoke' ? 0.3 * (1 - t) : 1 - t) * (p.kind === 'smoke' ? near : 1);
+    fxPlace(p.s, p.P);
   }
 }
 function carEffects(c, dt) {
