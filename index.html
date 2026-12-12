@@ -140,7 +140,12 @@ body.paused .btn,body.paused #pause,body.paused #camBtn,body.paused .spd{display
 #camBtn::after{content:"";position:absolute;right:4px;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--cyan)}#camBtn[data-m="1"]::after{background:var(--pink)}#camBtn[data-m="2"]::after{background:#fff}
 .hr.col{flex-direction:column;align-items:flex-start}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .chip{min-width:44px;min-height:34px;border-radius:17px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 13px "Chakra Petch",sans-serif;padding:0 10px;cursor:pointer}
-.chip.sel{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.7)}.lv{color:var(--cyan);letter-spacing:2px;margin-left:6px}
+.chip.sel{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.7)}
+#menu #mTune .list{max-height:calc(100vh - 300px)}#mTune #tuneStats{margin-bottom:4px}
+.tTabs{display:flex;gap:6px;margin:4px 0 2px}.tTabs .chip{flex:1;min-height:38px;font-size:14px}
+#tuneStats .bars{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;margin-top:4px;font-size:12px}#tuneStats .bars i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}#tuneStats .bars i b{display:block;height:100%;background:#ffb02e;border-radius:3px}
+.chip.flag{font-size:22px;padding:0 6px;line-height:1}.numBox{display:flex;align-items:center;gap:8px}.numBox b{min-width:44px;text-align:center;font-size:20px;color:#fff}
+.hr .eff{display:block;color:#7dffa8;font-size:11px;opacity:.85}.lv{color:var(--cyan);letter-spacing:2px;margin-left:6px}
 #menu h3{text-align:left;margin:10px 4px 2px;font-size:15px;opacity:.8;letter-spacing:1px}
 #menu.side{place-items:center start;background:linear-gradient(90deg,rgba(8,4,18,.85) 0,rgba(8,4,18,.6) 55%,rgba(8,4,18,0) 75%);backdrop-filter:none}
 #menu.side .box{width:min(480px,58vw)}
@@ -286,8 +291,7 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
   <div id="mHeat"><h2>HEATLIST</h2><p id="hlInfo"></p><div id="hlList" class="list"></div><button class="mb ghost back">Zurück</button></div>
   <div id="mGar"><h2>GARAGE</h2><div id="garList" class="list"></div>
     <div class="gTiles"><button class="gTile" id="mTuneB"><svg viewBox="0 0 48 48"><path d="M30 6a10 10 0 0 0-9 14L6 35l7 7 15-15a10 10 0 0 0 14-9l-6 6-6-2-2-6z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg>Tuning</button><button class="gTile" id="mShopB"><svg viewBox="0 0 48 48"><path d="M6 30l5-12h26l5 12v8H6z M6 30h36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="14" cy="38" r="4" fill="currentColor"/><circle cx="34" cy="38" r="4" fill="currentColor"/></svg>Autohändler</button><button class="gTile back"><svg viewBox="0 0 48 48"><path d="M28 10L14 24l14 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button></div></div>
-  <div id="mTune"><h2 id="tuneTitle">TUNING</h2><p id="tuneStats"></p><div class="list">
-    <h3>Leistung</h3><div id="tuneParts"></div><h3>Optik</h3><div id="tuneLook"></div></div>
+  <div id="mTune"><h2 id="tuneTitle">TUNING</h2><p id="tuneStats"></p><div class="tTabs" id="tuneTabs"><button class="chip" data-t="perf">Leistung</button><button class="chip" data-t="look">Optik</button><button class="chip" data-t="parts">Teile</button></div><div class="list" id="tuneBody"></div>
     <button class="mb ghost" id="tuneBack">Zur Garage</button></div>
   <div id="mStreet"><div class="evWrap">
     <div class="evL">
@@ -2295,6 +2299,118 @@ const GLB_CARS = { proto_lm: { file: 'cars/lm', plate: [0.32, null], pl: 0, ligh
   proto_rm: { file: 'cars/rm', plate: [0.647, 0.247], pl: 0.23, light: { head: [-1.90, 0.55, 0.8, 0.5, 1.05], tail: null } },
   proto_sw: { file: 'cars/sw', plate: [0.76, null], pl: 0.43, light: { head: [-2.15, 0.55, 0.8, 0.5, 1.05], tail: [2.15, 0.6, 0.95, 0.3] } },
   proto_st: { file: 'cars/st', plate: [0.833, 0.37], pl: 0.306, key: [0.035, 0.306, 0.251], light: { head: [-1.80, 0.6, 0.85, 0.5, 1.05], tail: [1.80, 0.7, 1.0, 0.3] } } };
+// ---------------------------------------------------------------- Werkstatt: Form der Modell-Autos, Aufkleber, Anbauteile
+// Welche Teile zu welchem Modell passen: spo = Art des Spoilers (roof = Dachspoiler, deck = auf dem Kofferraum, 0 = keiner, z. B. weil ab Werk ein Flügel dran ist), kit = Splitter/Schweller/Diffusor/Lufthutze
+const GLB_TUN = { proto_st: { spo: 'roof', kit: 1 }, proto_hb: { spo: 'roof', kit: 1 }, proto_wg: { spo: 'roof', kit: 1 }, proto_rs: { spo: 'roof', kit: 1 }, proto_su: { spo: 'roof', kit: 1 },
+  proto_sw: { spo: 'roof', kit: 1 }, proto_pk: { spo: 0, kit: 1 }, proto_sd: { spo: 'deck', kit: 1 }, proto_rd: { spo: 'deck', kit: 1 }, proto_sp: { spo: 'deck', kit: 1 }, proto_cp: { spo: 'deck', kit: 1 },
+  proto_rm: { spo: 0, kit: 1, wing: 1 }, proto_sc: { spo: 0, kit: 1, wing: 1 }, proto_bg: { spo: 0, kit: 0 }, proto_tr: { spo: 0, kit: 0, race: 1 }, proto_lm: { spo: 0, kit: 0, race: 1 },
+  proto_ep: { spo: 0, kit: 0, race: 1 }, proto_hy: { spo: 0, kit: 0, race: 1 } };
+// Form aus den Eckpunkten: Höhenprofil der Wagenmitte, Türbreite, Schwellerhöhe, Unterkanten vorn/hinten, Dachende, Kofferraum, Haube
+function glbShape(P, nv, bb, wh) {
+  const z0 = bb[2], nb = Math.ceil((bb[5] - z0) / 0.05) + 2, top = new Float32Array(nb).fill(-1), top2 = new Float32Array(nb).fill(-1), zm = (wh.x + wh.y) / 2;
+  let hwD = 0, wx = 0, noseY = 9, tailY = 9;
+  for (let i = 0; i < nv; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2], b = Math.round((z - z0) / 0.05);
+    if (x < 0.35 && y > top[b]) top[b] = y;
+    if (x > 0.15 && x < 0.55 && y > top2[b]) top2[b] = y; // neben der Mitte: ohne Antenne und Haifischflosse
+    if (Math.abs(z - zm) < 0.4 && y > 0.3 && y < 0.6 && x > hwD) hwD = x;
+    if (Math.abs(z - wh.x) < 0.2 && Math.abs(y - 0.37) < 0.12 && x > wx) wx = x;
+    if (x < 0.6 && z < z0 + 0.3 && y < noseY) noseY = y;
+    if (x < 0.6 && z > bb[5] - 0.3 && y < tailY) tailY = y; }
+  const topAt = z => { const b = Math.round((z - z0) / 0.05); let m = -1; for (let k = -2; k <= 2; k++) if (b + k >= 0 && b + k < nb) m = Math.max(m, top[b + k]); return m; };
+  let sill = 9, zNb = 9, zTb = -9;
+  for (let i = 0; i < nv; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2];
+    if (Math.abs(z - zm) < 0.3 && x > hwD - 0.25 && y < sill) sill = y;
+    if (x < 0.6 && y < noseY + 0.08 && z < zNb) zNb = z;
+    if (x < 0.6 && y < tailY + 0.08 && z > zTb) zTb = z; }
+  // Dachende (von hinten gesucht) und Kofferraumhöhe
+  let roofY = 0; for (let b = 0; b < nb; b++) roofY = Math.max(roofY, top2[b]);
+  let zRE = zm; for (let b = nb - 1; b >= 0; b--) if (top2[b] > roofY * 0.95) { zRE = z0 + b * 0.05; break; }
+  let yDeck = 0; for (let z = bb[5] - 0.5; z < bb[5] - 0.1; z += 0.05) yDeck = Math.max(yDeck, topAt(z));
+  // Windschutzscheibe: erster steiler Anstieg hinter der Vorderachse, davor liegt die Haube
+  let zW = zm; for (let z = wh.x - 0.3; z < zm; z += 0.05) if (topAt(z + 0.2) - topAt(z) > 0.12) { zW = z; break; }
+  const hs = Math.max(z0 + 0.3, wh.x - 0.6), hz = (hs + zW - 0.05) / 2;
+  let hwS = 0, hwN = 0, hwT = 0, hwR = 0, hwK = 0; const yRE = top2[Math.round((zRE - z0) / 0.05)];
+  for (let i = 0; i < nv; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2];
+    if (Math.abs(z - zm) < 0.4 && y > sill && y < sill + 0.12 && x > hwS) hwS = x;
+    if (y < noseY + 0.12 && z < zNb + 0.35 && x > hwN) hwN = x;
+    if (y < tailY + 0.12 && z > zTb - 0.35 && x > hwT) hwT = x;
+    if (y > yRE - 0.1 && Math.abs(z - zRE) < 0.2 && x > hwR) hwR = x;
+    if (y > yDeck - 0.12 && Math.abs(z - (bb[5] - 0.3)) < 0.15 && x > hwK) hwK = x; }
+  const belt = bb[4] * 0.55, dy0 = sill + 0.18;
+  return { bb, wh, topAt, hwD, wx: wx || bb[3], sill, hwS: hwS || hwD, nose: { y: noseY, z: zNb, hw: hwN || hwD }, tail: { y: tailY, z: zTb, hw: hwT || hwD },
+    roof: { z: zRE, y: yRE, hw: hwR || 0.6 }, deck: { y: yDeck, hw: hwK || hwD * 0.8 }, hood: { z: hz, y: topAt(hz), len: zW - 0.05 - hs, s: Math.min(0.62, Math.max(0.3, (zW - 0.05 - hs) * 0.85)), sl: (topAt(hz + 0.15) - topAt(hz - 0.15)) / 0.3 },
+    door: { z: zm - 0.12, y: (dy0 + belt) / 2, s: Math.min(0.5, Math.max(0.28, (belt - dy0) * 0.95)) } };
+}
+const DEC_NONE = new THREE.DataTexture(new Uint8Array(4), 1, 1); DEC_NONE.needsUpdate = true;
+const RIM_COLS = { silber: 0xc4c6cc, schwarz: 0x1b1c20, gunmetal: 0x4a4d55, gold: 0xc9a043, bronze: 0x8a5a32, weiss: 0xe8e8ec, rot: 0xc0181e, blau: 0x1f5bff, neon: 0x7dff3a };
+const CAL_COLS = { rot: 0xd01818, gelb: 0xffc21a, orange: 0xff6a0a, blau: 0x1f6bff, gruen: 0x2bd46a, silber: 0xb4b6bf, schwarz: 0x202024 };
+// Flaggen: auf 384 × 256 gezeichnet (3:2), im Aufkleber auf 256 × 256 gestaucht und am Auto wieder breit projiziert
+const stripesH = (...c) => g => c.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, i * 256 / c.length, 384, 256 / c.length + 1); });
+const stripesV = (...c) => g => c.forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 384 / c.length, 0, 384 / c.length + 1, 256); });
+const star = (g, x, y, r, rot = -Math.PI / 2) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rr = i % 2 ? r * 0.4 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); };
+const FLAGS = {
+  de: ['🇩🇪', stripesH('#000', '#dd0000', '#ffce00')], tr: ['🇹🇷', g => { g.fillStyle = '#e30a17'; g.fillRect(0, 0, 384, 256); g.fillStyle = '#fff'; g.beginPath(); g.arc(140, 128, 64, 0, 7); g.fill(); g.fillStyle = '#e30a17'; g.beginPath(); g.arc(156, 128, 51, 0, 7); g.fill(); g.fillStyle = '#fff'; star(g, 225, 128, 32, Math.PI); }],
+  at: ['🇦🇹', stripesH('#ed2939', '#fff', '#ed2939')], ch: ['🇨🇭', g => { g.fillStyle = '#d52b1e'; g.fillRect(0, 0, 384, 256); g.fillStyle = '#fff'; g.fillRect(162, 58, 60, 140); g.fillRect(122, 98, 140, 60); }],
+  it: ['🇮🇹', stripesV('#009246', '#fff', '#ce2b37')], fr: ['🇫🇷', stripesV('#002395', '#fff', '#ed2939')], es: ['🇪🇸', g => { stripesH('#aa151b', '#f1bf00', '#f1bf00', '#aa151b')(g); }],
+  nl: ['🇳🇱', stripesH('#ae1c28', '#fff', '#21468b')], pl: ['🇵🇱', stripesH('#fff', '#dc143c')], ua: ['🇺🇦', stripesH('#0057b7', '#ffd700')],
+  gb: ['🇬🇧', g => { g.fillStyle = '#012169'; g.fillRect(0, 0, 384, 256); g.lineCap = 'butt'; for (const [w, c] of [[52, '#fff'], [18, '#c8102e']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(384, 256); g.moveTo(384, 0); g.lineTo(0, 256); g.stroke(); }
+    g.fillStyle = '#fff'; g.fillRect(160, 0, 64, 256); g.fillRect(0, 96, 384, 64); g.fillStyle = '#c8102e'; g.fillRect(172, 0, 40, 256); g.fillRect(0, 108, 384, 40); }],
+  us: ['🇺🇸', g => { for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#fff' : '#b22234'; g.fillRect(0, i * 256 / 13, 384, 256 / 13 + 1); } g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, 160, 138); g.fillStyle = '#fff'; for (let r = 0; r < 5; r++) for (let k = 0; k < 6; k++) star(g, 14 + k * 26 + (r % 2) * 6, 16 + r * 26, 7); }],
+  jp: ['🇯🇵', g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 384, 256); g.fillStyle = '#bc002d'; g.beginPath(); g.arc(192, 128, 76, 0, 7); g.fill(); }],
+  br: ['🇧🇷', g => { g.fillStyle = '#009c3b'; g.fillRect(0, 0, 384, 256); g.fillStyle = '#ffdf00'; g.beginPath(); g.moveTo(192, 24); g.lineTo(360, 128); g.lineTo(192, 232); g.lineTo(24, 128); g.fill(); g.fillStyle = '#002776'; g.beginPath(); g.arc(192, 128, 58, 0, 7); g.fill(); }],
+  zf: ['🏁', g => { for (let r = 0; r < 6; r++) for (let k = 0; k < 9; k++) { g.fillStyle = (r + k) % 2 ? '#111' : '#fff'; g.fillRect(k * 384 / 9, r * 256 / 6, 384 / 9 + 1, 256 / 6 + 1); } }],
+};
+// Aufkleber-Bild: links die Startnummer (runder Kreis), rechts die Flagge
+function decalTex(c, L) {
+  const key = (L.num || 0) + '|' + (L.flag || ''); if (c.decKey === key && c.decTex) return c.decTex;
+  const cv = c.decCv || (c.decCv = document.createElement('canvas')); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'); g.clearRect(0, 0, 512, 256);
+  if (L.num) { g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 128, 116, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#111'; g.beginPath(); g.arc(128, 128, 106, 0, 7); g.stroke();
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 800 ${L.num > 9 ? 128 : 150}px "Chakra Petch", "Arial Black", sans-serif`; g.fillText(String(L.num), 128, 136); }
+  const F = FLAGS[L.flag]; if (F) { g.save(); g.translate(260, 0); g.scale(248 / 384, 1); g.beginPath(); g.rect(0, 0, 384, 256); g.clip(); F[1](g); g.restore(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4; g.strokeRect(262, 2, 244, 252); }
+  if (!c.decTex) c.decTex = new THREE.CanvasTexture(cv); c.decTex.needsUpdate = true; c.decKey = key; return c.decTex;
+}
+// Anbauteile: Carbon (feines Karomuster) oder in Wagenfarbe
+let CARBON = null;
+function carbonMat() {
+  if (CARBON) return CARBON; const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d');
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const gr = g.createLinearGradient(x * 8, y * 8, x * 8 + ((x + y) % 2 ? 8 : 0), y * 8 + ((x + y) % 2 ? 0 : 8)); gr.addColorStop(0, '#1d1f24'); gr.addColorStop(1, '#3a3d45'); g.fillStyle = gr; g.fillRect(x * 8, y * 8, 8, 8); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8); t.encoding = THREE.sRGBEncoding;
+  return CARBON = new THREE.MeshPhysicalMaterial({ map: t, metalness: 0.3, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.2 });
+}
+const kitBox = (sx, sy, sz, x, y, z, mat, rx = 0) => { const m = new THREE.Mesh(roundBox(sx, sy, sz, Math.min(sx, sy, sz) * 0.4), mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; return m; };
+function buildKit(c, L) {
+  const bodies = [c.body, c.mg && c.mg.children[0]];
+  for (const b of bodies) { const old = b && b.getObjectByName('hlKit'); if (old) { b.remove(old); if (b === c.body) old.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } }
+  const D = GLB_DATA[c.kind], T = GLB_TUN[c.kind]; if (!c.glb || !D || !D.ready || !T) return;
+  const k = L.kit || {}, spo = T.spo ? L.spo || 0 : 0; if (!(T.kit && (k.fs || k.sk || k.df || k.hs)) && !spo) return;
+  const S = D.shape, cfg = GLB_CARS[c.kind], grp = new THREE.Group(); grp.name = 'hlKit';
+  // Wagenfarbe: gewählte Lackfarbe, bei „Original“ der Grundton des Modells
+  let pm = carbonMat();
+  if (L.kitM && cfg.pl) { const kc = cfg.key ? cfg.key.map(v => v / Math.max(...cfg.key) * cfg.pl) : [cfg.pl, cfg.pl, cfg.pl];
+    const col = L.paint === GLB_ORIG ? new THREE.Color(kc[0] ** 2, kc[1] ** 2, kc[2] ** 2) : lin(L.paint);
+    pm = new THREE.MeshPhysicalMaterial({ color: col, metalness: L.fin === 1 ? 0.7 : 0.35, roughness: L.fin === 2 ? 0.75 : 0.3, clearcoat: L.fin === 2 ? 0 : 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 }); }
+  const dark = darkMat;
+  if (T.kit && k.fs) { const n = S.nose, w = n.hw * 1.8, y = Math.max(0.07, n.y - 0.005); grp.add(kitBox(w, 0.03, 0.26, 0, y, n.z + 0.1, pm));
+    for (const sx of [-1, 1]) grp.add(kitBox(0.025, 0.08, 0.16, sx * w / 2, y + 0.035, n.z + 0.1, pm)); }
+  if (T.kit && k.sk) { const len = (S.wh.y - S.wh.x) - 1.1, zc = (S.wh.x + S.wh.y) / 2;
+    for (const sx of [-1, 1]) grp.add(kitBox(0.09, 0.1, len, sx * (S.hwS + 0.015), S.sill + 0.04, zc, pm)); }
+  if (T.kit && k.df) { const t = S.tail, w = t.hw * 1.4, y = Math.max(0.08, t.y);
+    grp.add(kitBox(w, 0.03, 0.3, 0, y, t.z - 0.18, pm, -0.22));
+    for (let i = 0; i < 5; i++) grp.add(kitBox(0.02, 0.09, 0.26, (i - 2) * w / 5.5, y - 0.03, t.z - 0.17, dark, -0.22)); }
+  if (T.kit && k.hs) { const h = S.hood, sl = Math.atan(h.sl || 0), w = Math.min(0.45, S.hwD * 0.45), l = Math.min(0.6, Math.max(0.35, h.len * 0.55));
+    const sc = kitBox(w, 0.11, l, 0, h.y + 0.035, h.z + 0.05, pm, sl); grp.add(sc);
+    grp.add(kitBox(w * 0.8, 0.07, 0.02, 0, h.y + 0.045 - (l / 2) * Math.sin(sl), h.z + 0.05 - l / 2 * Math.cos(sl) - 0.005, dark, sl)); }
+  if (spo && T.spo === 'roof') { const R = S.roof, w = R.hw * 1.9;
+    if (spo === 1) grp.add(kitBox(w, 0.035, 0.3, 0, R.y - 0.01, R.z + 0.1, pm, 0.18));
+    else { grp.add(kitBox(w, 0.035, 0.32, 0, R.y + 0.12, R.z + 0.08, pm, 0.1)); for (const sx of [-1, 1]) { grp.add(kitBox(0.025, 0.16, 0.12, sx * w * 0.3, R.y + 0.05, R.z + 0.0, dark)); grp.add(kitBox(0.02, 0.12, 0.34, sx * w / 2, R.y + 0.1, R.z + 0.08, pm)); } } }
+  if (spo && T.spo === 'deck') { const zt = S.bb[5], yd = S.deck.y, w = S.deck.hw * 1.95;
+    if (spo === 1) grp.add(kitBox(w * 0.92, 0.05, 0.16, 0, yd + 0.02, zt - 0.14, pm, -0.25));
+    else { const hgt = spo === 2 ? 0.22 : 0.36, ch = spo === 2 ? 0.3 : 0.38, ww = spo === 2 ? w : w * 1.08;
+      grp.add(kitBox(ww, 0.035, ch, 0, yd + hgt, zt - 0.3, pm, -0.12));
+      for (const sx of [-1, 1]) { grp.add(kitBox(0.03, hgt, 0.12, sx * ww * 0.3, yd + hgt / 2, zt - 0.28, dark)); grp.add(kitBox(0.02, 0.17, ch + 0.06, sx * ww / 2, yd + hgt + 0.02, zt - 0.3, pm)); } } }
+  if (!grp.children.length) return;
+  c.body.add(grp); if (bodies[1]) bodies[1].add(grp.clone());
+}
 const GLB_DATA = {}, GLB_ORIG = 0x3a3c42; // GLB_ORIG: Lackfarbe „Original“ (Textur unverändert)
 // Kennzeichen mit dem Modellnamen (ohne Hersteller), z. B. „FURIA GT“
 const BRANDS = ['Marlow & Pike', 'Valtrano', 'Brennholt', 'Ostwerk', 'Kaido', 'Aurex'];
@@ -2328,24 +2444,70 @@ function loadGlbCar(kind) {
     // Achsen und Radgröße aus dem Modell: dort bleiben Felgen und Reifen beim Umlackieren unberührt
     let zf = 0, nf = 0, zr = 0, nr = 0; for (let i = 0; i < nv; i++) { const y = P[i * 3 + 1], x = Math.abs(P[i * 3]), z = P[i * 3 + 2]; if (y < 0.12 && x > bb[3] * 0.5) { if (z < 0) { zf += z; nf++; } else { zr += z; nr++; } } }
     const wh = new THREE.Vector3(nf ? zf / nf : -1.4, nr ? zr / nr : 1.4, 0.37), cfg = GLB_CARS[kind];
+    const S = D.shape = glbShape(P, nv, bb, wh);
     const tx = { map: T(f + '_c.jpg', true), mr: T(f + '_m.jpg'), nm: T(f + '_n.jpg') };
     D.mk = () => {
     const m = new THREE.MeshPhysicalMaterial({ map: tx.map, roughnessMap: tx.mr, metalnessMap: tx.mr, normalMap: tx.nm, roughness: 0.85, metalness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 1.0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.5, -0.5) });
     m.customProgramCacheKey = () => 'glb_' + kind;
-    const u = m.userData.u = { uPaint: { value: new THREE.Color(1, 1, 1) }, uPaintOn: { value: 0 }, uTint: { value: 1 }, uPL: { value: cfg.pl || 1 }, uWh: { value: wh }, uKey: { value: cfg.key ? new THREE.Vector4(cfg.key[0] / Math.max(...cfg.key), cfg.key[1] / Math.max(...cfg.key), cfg.key[2] / Math.max(...cfg.key), 1) : new THREE.Vector4() }, uHW: { value: bb[3] }, uBelt: { value: bb[4] * 0.55 } };
+    const u = m.userData.u = { uPaint: { value: new THREE.Color(1, 1, 1) }, uPaintOn: { value: 0 }, uTint: { value: 1 }, uPL: { value: cfg.pl || 1 }, uWh: { value: wh }, uKey: { value: cfg.key ? new THREE.Vector4(cfg.key[0] / Math.max(...cfg.key), cfg.key[1] / Math.max(...cfg.key), cfg.key[2] / Math.max(...cfg.key), 1) : new THREE.Vector4(0, 0, 0, 0) }, uHW: { value: bb[3] }, uBelt: { value: bb[4] * 0.55 },
+      // Werkstatt: Zweitfarbe, Lackart, Felgen, Bremssättel, Startnummer und Flagge (Aufkleber werden auf die Seiten und die Haube projiziert)
+      uAcc: { value: new THREE.Color(0x18181c) }, uTwo: { value: 0 }, uFin: { value: 0 }, uCan: { value: cfg.pl ? 1 : 0 }, uRimS: { value: 0 }, uRimR: { value: 0.8 }, uRimC: { value: new THREE.Color(0xc4c6cc) }, uRimOn: { value: 0 },
+      uCal: { value: new THREE.Color(0xd01818) }, uCalOn: { value: 0 }, uWX: { value: S.wx }, uDec: { value: DEC_NONE }, uDecOn: { value: new THREE.Vector3() }, uDP: { value: new THREE.Vector4(S.door.z, S.door.y, S.door.s, S.hood.z) }, uDH: { value: S.hood.s } };
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       // Lackfarbe und Scheibentönung: graue Lackflächen der Textur umfärben (Schattierung bleibt), dunkle Scheiben oberhalb der Gürtellinie abdunkeln oder aufhellen
-      sh.fragmentShader = 'uniform vec3 uPaint; uniform float uPaintOn, uTint, uPL, uHW, uBelt; uniform vec3 uWh; uniform vec4 uKey;\nvarying vec3 vLP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = 'uniform vec3 uPaint, uAcc, uRimC, uCal, uDecOn; uniform float uPaintOn, uTint, uPL, uHW, uBelt, uTwo, uFin, uCan, uRimS, uRimR, uRimOn, uCalOn, uWX, uDH; uniform vec3 uWh; uniform vec4 uKey, uDP; uniform sampler2D uDec;\nvarying vec3 vLP; varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        float hlW = 0.0; vec2 hlMR = vec2(0.0);
         { vec3 sc = sqrt(max(diffuseColor.rgb, 0.0)); float mx = max(sc.r, max(sc.g, sc.b)), sat = (mx - min(sc.r, min(sc.g, sc.b))) / max(mx, 0.001), ax = abs(vLP.x);
           float wd = min(length(vec2(vLP.y - uWh.z, vLP.z - uWh.x)), length(vec2(vLP.y - uWh.z, vLP.z - uWh.y))), inW = (ax > uHW - 0.45 && wd < uWh.z + 0.07) ? 1.0 : 0.0;
-          float pm = (uKey.w > 0.0 ? (1.0 - smoothstep(0.1, 0.22, length(sc / max(mx, 0.001) - uKey.rgb))) * smoothstep(0.03, 0.08, mx) : (1.0 - smoothstep(0.08, 0.16, sat)) * (1.0 - smoothstep(0.1, 0.2, abs(mx - uPL))) * (1.0 - inW)) * uPaintOn;
-          sc = mix(sc, uPaint * (mx / uPL), pm);
+          float pm0 = (uKey.w > 0.0 ? (1.0 - smoothstep(0.1, 0.22, length(sc / max(mx, 0.001) - uKey.rgb))) * smoothstep(0.03, 0.08, mx) : (1.0 - smoothstep(0.08, 0.16, sat)) * (1.0 - smoothstep(0.1, 0.2, abs(mx - uPL))) * (1.0 - inW)) * uCan;
+          float pm = pm0 * uPaintOn, lum = mx / uPL;
+          sc = mix(sc, uPaint * lum, pm);
+          float tw = 0.0; // Zweitfarbe: 1 Dach, 2 Rennstreifen, 3 Seitenstreifen, 4 unten
+          if (uTwo > 0.5) { if (uTwo < 1.5) tw = step(uBelt + 0.22, vLP.y);
+            else if (uTwo < 2.5) tw = 1.0 - smoothstep(0.07, 0.08, abs(ax - 0.17));
+            else if (uTwo < 3.5) tw = step(0.45, abs(vLN.x)) * (1.0 - smoothstep(0.03, 0.04, abs(vLP.y - uBelt + 0.08)));
+            else tw = 1.0 - step(uDP.y - uDP.z * 0.3, vLP.y); }
+          sc = mix(sc, uAcc * lum, pm0 * tw);
+          if (uFin > 0.5) { hlW = pm0; float fl = fract(sin(dot(floor(vLP * 160.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; hlMR = uFin < 1.5 ? vec2(0.8, 0.3 + fl * 0.16) : vec2(0.05, 0.8); }
+          // Felgen: eigenes Speichenmuster oder Originalfelge umfärben, Bremssättel in Wunschfarbe
+          if (inW > 0.5 && uRimS + uRimOn + uCalOn > 0.5) {
+            float zA = vLP.z < (uWh.x + uWh.y) * 0.5 ? uWh.x : uWh.y, dy = vLP.y - uWh.z, dz = (vLP.z - zA) * sign(vLP.x);
+            float r = length(vec2(dy, dz)) / (uWh.z * uRimR);
+            if (r < 1.0 && abs(vLN.x) > 0.25 && ax > uWX - 0.24) {
+              if (uRimS > 0.5) {
+                float a = atan(dy, dz), N = uRimS < 1.5 ? 5.0 : uRimS < 2.5 ? 10.0 : uRimS < 3.5 ? 8.0 : uRimS < 4.5 ? 9.0 : 5.0, st = 6.2832 / N, solid = (r > 0.9 || r < 0.2) ? 1.0 : 0.0;
+                if (uRimS < 2.5) { float d = abs(fract(a / st) - 0.5) * st * r; solid = max(solid, step(d, uRimS < 1.5 ? mix(0.13, 0.08, r) : mix(0.06, 0.035, r))); }
+                else if (uRimS < 3.5) { float d1 = abs(fract((a + r * 0.8) / st) - 0.5), d2 = abs(fract((a - r * 0.8) / st) - 0.5); solid = max(solid, step(min(d1, d2) * st * r, 0.035)); }
+                else if (uRimS < 4.5) { float d = abs(fract((a + r * 1.5) / st) - 0.5); solid = max(solid, 1.0 - step(d, 0.17) * step(0.34, r) * step(r, 0.84)); }
+                else { float d = abs(fract(a / st) - 0.5) * st * r; solid = max(solid, r < 0.55 ? step(d, 0.075) : step(abs(d - (r - 0.55) * 0.45), 0.038)); }
+                if (r > 0.2 && r < 0.26) solid *= 0.55; // Nabenfuge
+                float ca = atan(dy, vLP.z - zA), calM = step(abs(ca - 0.8), 0.5) * step(0.5, r) * step(r, 0.9);
+                vec3 gap = (r > 0.3 && r < 0.88) ? vec3(0.17, 0.17, 0.18) * (0.8 + 0.4 * fract(r * 9.0)) : vec3(0.03);
+                vec3 col = mix(mix(gap, uCalOn > 0.5 ? uCal : vec3(0.72, 0.07, 0.06), calM), uRimC * (0.75 + 0.5 * mx) * (r < 0.1 ? 0.6 : 1.0), solid);
+                sc = col; hlW = solid; hlMR = vec2(0.85, 0.32);
+              } else {
+                float rimPx = (1.0 - smoothstep(0.15, 0.25, sat)) * smoothstep(0.16, 0.3, mx);
+                if (uRimOn > 0.5) sc = mix(sc, uRimC * min(1.3, mx / 0.55), rimPx);
+                if (uCalOn > 0.5) sc = mix(sc, uCal * (0.5 + mx), smoothstep(0.3, 0.45, sat) * smoothstep(0.15, 0.25, mx));
+              }
+            }
+          }
+          // Startnummer und Flagge an den Türen, Nummer auf der Haube
+          if (uDecOn.x + uDecOn.y > 0.5 && abs(vLN.x) > 0.5 && ax > uHW - 0.4 && vLP.y < uBelt && inW < 0.5) {
+            float sx = -sign(vLP.x);
+            vec2 u1 = vec2(sx * (vLP.z - uDP.x) / uDP.z + 0.5, (vLP.y - uDP.y) / uDP.z + 0.5);
+            if (uDecOn.x > 0.5 && u1.x > 0.0 && u1.x < 1.0 && u1.y > 0.0 && u1.y < 1.0) { vec4 d = texture2D(uDec, vec2(u1.x * 0.5, u1.y)); sc = mix(sc, d.rgb, d.a); hlW *= 1.0 - d.a; }
+            vec2 u2 = vec2(sx * (vLP.z - uDP.x + uDP.z * 1.0) / (uDP.z * 0.72) + 0.5, (vLP.y - uDP.y - uDP.z * 0.1) / (uDP.z * 0.48) + 0.5);
+            if (uDecOn.y > 0.5 && u2.x > 0.0 && u2.x < 1.0 && u2.y > 0.0 && u2.y < 1.0) { vec4 d = texture2D(uDec, vec2(0.5 + u2.x * 0.5, u2.y)); sc = mix(sc, d.rgb, d.a); hlW *= 1.0 - d.a; }
+          }
+          if (uDecOn.z > 0.5 && vLN.y > 0.5) { vec2 u3 = vec2(vLP.x / uDH + 0.5, -(vLP.z - uDP.w) / uDH + 0.5);
+            if (u3.x > 0.0 && u3.x < 1.0 && u3.y > 0.0 && u3.y < 1.0) { vec4 d = texture2D(uDec, vec2(u3.x * 0.5, u3.y)); sc = mix(sc, d.rgb, d.a); hlW *= 1.0 - d.a; } }
           float gm = (1.0 - smoothstep(0.1, 0.2, sat)) * (1.0 - smoothstep(0.17, 0.28, mx)) * step(uBelt, vLP.y) * (1.0 - inW) * (1.0 - pm);
-          sc *= mix(1.0, uTint, gm); diffuseColor.rgb = sc * sc; }`);
+          sc *= mix(1.0, uTint, gm); diffuseColor.rgb = sc * sc; }`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, hlMR.x, hlW); roughnessFactor = mix(roughnessFactor, hlMR.y, hlW);');
       sh.vertexShader = 'varying vec3 vLP; varying vec3 vLN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLP = position; vLN = normal;');
       if (!lt) return; const hd = lt.head, tl = lt.tail;
-      sh.fragmentShader = 'varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float ax = abs(vLP.x), y = vLP.y, z = vLP.z; vec3 dc = diffuseColor.rgb; float dmx = max(dc.r, max(dc.g, dc.b)), dmn = min(dc.r, min(dc.g, dc.b));
         float mRed = smoothstep(0.012, 0.06, dc.r - 1.5 * max(dc.g, dc.b)) * (1.0 - smoothstep(0.1, 0.18, max(dc.g, dc.b) / max(dc.r, 0.001))), mWht = smoothstep(0.25, 0.55, dmx) * (1.0 - smoothstep(0.35, 0.6, (dmx - dmn) / max(dmx, 0.001)));
         ${hd ? '' : '//'}if (z < ${hd ? (hd[0] + 0.35).toFixed(3) : 0} && y > ${hd ? (hd[1] - 0.15).toFixed(3) : 0} && y < ${hd ? (hd[2] + 0.15).toFixed(3) : 0} && ax > 0.2 && vLN.z < 0.3) totalEmissiveRadiance += vec3(3.0, 3.0, 3.3) * mWht;
@@ -2367,7 +2529,7 @@ function buildGlbCar(kind, body, g, r, add) {
   const D = GLB_DATA[kind];
   if (!D || !D.ready) { loadGlbCar(kind); r.glbWait = true; // Platzhalter: dunkle Silhouette, bis das Modell geladen ist
     const m = new THREE.MeshStandardMaterial({ color: lin(0x2a2c32), roughness: 0.5, metalness: 0.4 }); const b = new THREE.Mesh(roundBox(2.0, 0.8, 4.6, 0.3), m); b.position.y = 0.55; body.add(b); }
-  else { r.glbWait = false; const m = D.mk(); r.glbU = m.userData.u; add(D.geo, m);
+  else { r.glbWait = false; const m = D.mk(); r.glbU = m.userData.u; r.glbM = m; add(D.geo, m);
     for (const pp of D.plates) { const pm = add(PLATE_GEO, D.plateMat); pm.position.copy(pp.p); if (!pp.back) pm.rotation.y = Math.PI; } }
   // Felgen und Folierung stecken in der Textur; Lackfarbe und Tönung wirken über den Shader (applyLook)
   r.gm = new THREE.MeshStandardMaterial(); r.rm = new THREE.MeshStandardMaterial(); r.glb = true;
@@ -2420,7 +2582,12 @@ function applyLook(c, L) {
   c.body.position.y = -[0, 0.015, 0.03][L.height || 0]; // tiefer, aber Reifen bleiben auf dem Asphalt
   const u = c.paint.userData.u; if (u) { u.uMode.value = L.livery; u.uAcc.value.copy(lin(L.accent)); }
   const junk = L.livery === 3; c.paint.roughness = junk ? 0.72 : 0.26; c.paint.clearcoat = junk ? 0 : 1; c.paint.metalness = junk ? 0.25 : 0.6;
-  if (c.glbU) { c.glbU.uPaintOn.value = L.paint === GLB_ORIG || !GLB_CARS[c.kind].pl ? 0 : 1; c.glbU.uPaint.value.setHex(L.paint); c.glbU.uTint.value = [1.7, 1, 0.3][L.tint ?? 1]; }
+  if (c.glbU) { const u = c.glbU; fillLook(L); u.uPaintOn.value = L.paint === GLB_ORIG || !GLB_CARS[c.kind].pl ? 0 : 1; u.uPaint.value.setHex(L.paint); u.uTint.value = [1.7, 1, 0.3][L.tint ?? 1];
+    u.uAcc.value.setHex(L.accent ?? 0x18181c); u.uTwo.value = L.two || 0; u.uFin.value = L.fin || 0; u.uRimS.value = L.rimS || 0;
+    const rc = RIM_COLS[L.rimC], cc = CAL_COLS[L.cal]; u.uRimOn.value = rc !== undefined ? 1 : 0; u.uRimC.value.setHex(rc ?? RIM_COLS.silber); u.uCalOn.value = cc !== undefined ? 1 : 0; u.uCal.value.setHex(cc ?? CAL_COLS.rot);
+    u.uDecOn.value.set(L.num ? 1 : 0, L.flag ? 1 : 0, L.num && L.numP ? 1 : 0); u.uDec.value = L.num || L.flag ? decalTex(c, L) : DEC_NONE;
+    if (c.glbM) c.glbM.clearcoat = L.fin === 2 ? 0.05 : 0.5;
+    buildKit(c, L); }
 }
 function makeCar(color, police, rival = false, kind = 'coupe') {
   return { x: 0, z: 0, h: 0, speed: 0, lx: 0, lz: 0, nitro: 1, boost: false, drift: false, thr: 0, steer: 0, hb: false, nos: false,
@@ -2452,9 +2619,9 @@ function drive(c, dt) {
   c.drift = Math.abs(c.steer) > 0.3 && c.speed > 14 && (c.hb || c.thr < 0);
   if (c.thr > 0) {
     if (c.speed < -0.5) c.speed += 38 * dt;
-    else c.speed += 20 * (c.acc || 1) * (1 - Math.min(Math.max(c.speed / top, 0), 1) * 0.55) * (c.boost ? 1.9 : 1) * c.thr * dt;
+    else c.speed += 20 * (c.acc || 1) * (1 - Math.min(Math.max(c.speed / top, 0), 1) * 0.55 * (1 - (c.pull || 0))) * (1 + (c.launch || 0) * Math.max(0, 1 - c.speed / 25)) * (c.boost ? 1.9 : 1) * c.thr * dt;
   } else if (c.thr < 0) {
-    if (c.speed > 0.5) c.speed -= 38 * (c.drift ? 0.25 : 1) * dt * -c.thr; else c.speed -= 10 * dt * -c.thr;
+    if (c.speed > 0.5) c.speed -= 38 * (c.brk || 1) * (c.drift ? 0.25 : 1) * dt * -c.thr; else c.speed -= 10 * dt * -c.thr;
   } else c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 4 * dt);
   if (c.hb) c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 9 * dt);
   if (c.speed > top) c.speed = Math.max(top, c.speed - 14 * dt);
@@ -2948,13 +3115,25 @@ const DEALER = [ // nur noch Modell-Autos (Meshy); Preise und Werte sind Platzha
   { id: 'd_ep', kind: 'proto_ep', car: 'Brennholt Nachtfalke', color: 0x3a3c42, price: 50000, max: 69, acc: 1.28 },
   { id: 'd_hy', kind: 'proto_hy', car: 'Aurex Zenit', color: 0x3a3c42, price: 60000, max: 70, acc: 1.3 },
 ];
-const PARTS = [
-  { k: 'eng', name: 'Motor', info: 'Höchstgeschwindigkeit' }, { k: 'turbo', name: 'Turbo', info: 'Beschleunigung' },
-  { k: 'nos', name: 'Nitro', info: 'Nitro hält länger, lädt schneller' }, { k: 'tires', name: 'Reifen', info: 'Grip und Lenkung' },
-  { k: 'susp', name: 'Fahrwerk', info: 'Kurvenstabilität' },
+// Leistungstuning: jedes Teil hat 3 Stufen. Wirkung je Stufe: max = Spitze, acc = Beschleunigung (Anteile),
+// pull = zieht oben besser durch, launch = besser beim Anfahren, brk = stärkere Bremse, nk = Nitro hält länger
+const PERF = [
+  { g: 'Software & Elektronik', k: 'chip', name: 'Chiptuning', info: 'Mehr PS und Drehmoment aus dem Steuergerät', base: 600, max: 0.01, acc: 0.025 },
+  { k: 'gear', name: 'Getriebesoftware', info: 'Schaltet schneller, zieht oben besser durch', base: 400, acc: 0.015, pull: 0.06 },
+  { g: 'Luft & Abgas', k: 'intake', name: 'Sportluftfilter & Ansaugung', info: 'Mehr Luft, spontaneres Gas', base: 250, max: 0.004, acc: 0.01 },
+  { k: 'ic', name: 'Ladeluftkühler', info: 'Leistung bleibt konstant, Nitro hält etwas länger', base: 350, max: 0.004, acc: 0.008, nk: 0.05 },
+  { k: 'exh', name: 'Abgasanlage', info: 'Weniger Gegendruck, kräftigerer Klang', base: 450, max: 0.006, acc: 0.01 },
+  { g: 'Mechanik', k: 'turbo', name: 'Turbo / Kompressor', info: 'Größerer Lader: der große Sprung beim Beschleunigen', base: 900, max: 0.008, acc: 0.04 },
+  { k: 'eng', name: 'Nockenwellen & Motorenbau', info: 'Dreht höher, mehr Höchstgeschwindigkeit', base: 1000, max: 0.018, acc: 0.005 },
+  { k: 'clutch', name: 'Kupplung & Antrieb', info: 'Bringt die Kraft sauber auf die Straße, stärker beim Anfahren', base: 350, acc: 0.01, launch: 0.1 },
+  { k: 'nos', name: 'Nitro', info: 'Nitro hält länger, lädt schneller', base: 1000 },
+  { g: 'Fahrwerk & Bremsen', k: 'tires', name: 'Reifen', info: 'Grip und Lenkung', base: 1000 },
+  { k: 'susp', name: 'Fahrwerk', info: 'Kurvenstabilität', base: 1000 },
+  { k: 'brake', name: 'Bremsen', info: 'Sportbremsklötze und Scheiben: kürzerer Bremsweg', base: 500, brk: 0.15 },
 ];
-const PART_COST = [1000, 2500, 5000];
-const PAINTS = [0xff5a0a, 0xd0202a, 0xff2f8f, 0x8a3cff, 0x1f6bff, 0x1fc8ff, 0x2bd46a, 0xffc21a, 0xf2f2f2, 0x8a909c, 0x1a1b20, 0x0d2a4a];
+const partCost = (p, lv) => Math.round(p.base * [1, 2.2, 4.5][lv] / 50) * 50;
+const TUNE0 = () => Object.fromEntries(PERF.map(p => [p.k, 0]));
+const PAINTS = [0xff5a0a, 0xd0202a, 0x7a0f1a, 0xff2f8f, 0x8a3cff, 0x1f6bff, 0x3d5a80, 0x0d2a4a, 0x1fc8ff, 0x2bd46a, 0x0a5c3a, 0x5a6b2c, 0xffc21a, 0xc8b27a, 0xf2f2f2, 0x8a909c, 0x45484f, 0x1a1b20];
 const LOOK_OPTS = [
   { k: 'livery', name: 'Folierung', opts: [[0, 'Keine'], [1, 'Flanke'], [2, 'Streifen'], [3, 'Rostlook']] },
   { k: 'wing', name: 'Spoiler', opts: [[0, 'Ohne'], [1, 'Lippe'], [2, 'Flügel']] },
@@ -2962,8 +3141,12 @@ const LOOK_OPTS = [
   { k: 'tint', name: 'Scheiben', opts: [[0, 'Hell'], [1, 'Getönt'], [2, 'Schwarz']] },
   { k: 'height', name: 'Fahrwerkshöhe', opts: [[0, 'Serie'], [1, '−3,5 cm'], [2, '−7 cm']] },
 ];
-const defLook = (color, kind) => ({ paint: color, accent: 0x18181c, livery: 1, wing: kind === 'coupe' || kind === 'super' ? 2 : kind === 'muscle' ? 1 : 0, rims: 'silber', tint: 1, height: 0 });
-const newEntry = (kind, car, color, max, acc) => ({ kind, car, max, acc, tune: { eng: 0, turbo: 0, nos: 0, tires: 0, susp: 0 }, look: defLook(color, kind) });
+// Werkstatt-Optik der Modell-Autos: fin = Lackart, two = Muster der Zweitfarbe (accent), num = Startnummer (0 = keine), numP = auch auf der Haube,
+// flag = Flagge, rimS/rimC = Felgen und Felgenfarbe, cal = Bremssättel, spo = Spoiler, kit = Anbauteile, kitM = Anbauteile in Wagenfarbe
+const LOOK_NEW = { fin: 0, two: 0, num: 0, numP: 0, flag: '', rimS: 0, rimC: 'orig', cal: 'orig', spo: 0, kit: { fs: 0, sk: 0, df: 0, hs: 0 }, kitM: 0 };
+const fillLook = L => { for (const k in LOOK_NEW) if (L[k] === undefined) L[k] = JSON.parse(JSON.stringify(LOOK_NEW[k])); return L; };
+const defLook = (color, kind) => fillLook({ paint: color, accent: 0x18181c, livery: 1, wing: kind === 'coupe' || kind === 'super' ? 2 : kind === 'muscle' ? 1 : 0, rims: 'silber', tint: 1, height: 0 });
+const newEntry = (kind, car, color, max, acc) => ({ kind, car, max, acc, tv: 2, tune: TUNE0(), look: defLook(color, kind) });
 const SAVE = { beaten: 0, owned: ['start'], sel: 'start', money: 0, cars: {}, story: false, seen: {}, sw: {} };
 // Testmodus (Adresse mit ?test): eigener Spielstand, alle Autos in der Garage, viel Geld. Der normale Spielstand bleibt unberührt.
 const TEST = /[?&]test\b/.test(location.search), SAVE_KEY = TEST ? 'heatline_test' : 'heatline_save';
@@ -2982,6 +3165,10 @@ for (const d of DEALER) if (SAVE.cars[d.id]) SAVE.cars[d.id].car = d.car;
 for (const id of ['start', 'junk']) { const e = SAVE.cars[id]; if (e && e.kind !== 'proto_st') { e.kind = 'proto_st'; e.look.paint = GLB_ORIG; e.look.tint = 1; } if (e) e.car = 'Ostwerk Kröte'; }
 // Heatlist-Autos fahren jetzt Modell-Autos: schon gewonnene Gegnerautos entsprechend umstellen
 for (const r of RIVALS) { const e = SAVE.cars['r' + r.id]; if (e && e.kind !== r.kind) { e.kind = r.kind; e.car = r.car; e.look.paint = GLB_ORIG; } }
+// ältere Spielstände: Motor-Stufen auf Chiptuning + Motorenbau, Turbo-Stufen auf Turbo + Getriebesoftware verteilen, neue Optik-Felder ergänzen
+for (const e of Object.values(SAVE.cars)) { if (!e || !e.tune) continue;
+  if (e.tv !== 2) { const o = e.tune; e.tune = Object.assign(TUNE0(), { chip: o.eng || 0, eng: o.eng || 0, turbo: o.turbo || 0, gear: o.turbo || 0, nos: o.nos || 0, tires: o.tires || 0, susp: o.susp || 0 }); e.tv = 2; }
+  for (const p of PERF) if (e.tune[p.k] === undefined) e.tune[p.k] = 0; if (e.look) fillLook(e.look); }
 function entryFor(id) {
   if (SAVE.cars[id]) return SAVE.cars[id];
   let e = null;
@@ -2993,7 +3180,12 @@ function entryFor(id) {
 }
 function save() { SAVE.money = G.money; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
 G.money = SAVE.money || 0;
-const statsOf = e => ({ max: e.max * (1 + 0.04 * e.tune.eng * (e.tk ? e.tk.eng : 1)), acc: e.acc * (1 + 0.08 * e.tune.turbo * (e.tk ? e.tk.turbo : 1)), nosK: 1 + 0.3 * e.tune.nos, grip: 1 + 0.07 * e.tune.tires + 0.04 * e.tune.susp, stab: 1 - 0.15 * e.tune.susp });
+function statsOf(e) {
+  const t = e.tune, f = { max: 0, acc: 0, pull: 0, launch: 0, brk: 0, nk: 0 };
+  for (const p of PERF) for (const k in f) f[k] += (p[k] || 0) * (t[p.k] || 0);
+  return { max: e.max * (1 + f.max * (e.tk ? e.tk.eng : 1)), acc: e.acc * (1 + f.acc * (e.tk ? e.tk.turbo : 1)), nosK: (1 + 0.3 * (t.nos || 0)) * (1 + f.nk),
+    grip: 1 + 0.07 * (t.tires || 0) + 0.04 * (t.susp || 0), stab: 1 - 0.15 * (t.susp || 0), pull: f.pull, launch: f.launch, brk: 1 + f.brk, exh: t.exh || 0, gearL: t.gear || 0 };
+}
 const kmh = m => Math.round(m * 3.6 * 1.35);
 function swapMesh(c, kind) {
   scene.remove(c.g); mirror.remove(c.mg);
@@ -3751,28 +3943,78 @@ function renderShop() {
     b.addEventListener('click', () => { G.money -= d.price; SAVE.owned.push(d.id); useCar(d.id); save(); flash(d.car + ' gekauft!'); renderShop(); });
     row.appendChild(b); L.appendChild(row); }
 }
+let TUNE_TAB = 'perf';
+for (const b of document.querySelectorAll('#tuneTabs .chip')) b.addEventListener('click', () => { TUNE_TAB = b.dataset.t; renderTune(); $('tuneBody').scrollTop = 0; });
 function renderTune() {
-  const e = entryFor(SAVE.sel), st = statsOf(e); $('tuneTitle').textContent = e.car;
-  $('tuneStats').textContent = `${kmh(st.max)} km/h · Beschleunigung ${Math.round(st.acc * 100)} % · Grip ${Math.round(st.grip * 100)} % · Kontostand ${G.money} $`;
-  const P = $('tuneParts'); P.innerHTML = '';
-  for (const pt of PARTS) { const lv = e.tune[pt.k], cost = PART_COST[lv];
-    const row = document.createElement('div'); row.className = 'hr';
-    row.innerHTML = `<span class="nm">${pt.name} <span class="lv">${'■'.repeat(lv)}${'□'.repeat(3 - lv)}</span><small>${pt.info}</small></span>`;
-    const b = document.createElement('button'); b.className = 'mb sm'; b.textContent = lv >= 3 ? 'Maximal' : 'Stufe ' + (lv + 1) + ' · ' + cost + ' $'; b.disabled = lv >= 3 || G.money < cost;
-    b.addEventListener('click', () => { G.money -= cost; e.tune[pt.k]++; Object.assign(player, statsOf(e)); save(); renderTune(); });
-    row.appendChild(b); P.appendChild(row); }
-  const O = $('tuneLook'); O.innerHTML = '';
-  const chips = (label, items, cur, set, isColor) => { const row = document.createElement('div'); row.className = 'hr col'; row.innerHTML = `<span class="nm">${label}</span>`;
+  const e = entryFor(SAVE.sel), st = statsOf(e), L = fillLook(e.look), T = GLB_TUN[e.kind] || {}, cfg = GLB_CARS[e.kind] || {}; $('tuneTitle').textContent = e.car;
+  const bar = (n, v, t) => `<span>${n}</span><i><b style="width:${Math.max(4, Math.min(100, v))}%"></b></i><span>${t}</span>`;
+  $('tuneStats').innerHTML = `Kontostand <b>${G.money} $</b><span class="bars">${bar('Spitze', (st.max - 40) / 0.4, kmh(st.max) + ' km/h')}${bar('Beschleunigung', (st.acc - 0.7) * 100, Math.round(st.acc * 100) + ' %')}${bar('Grip', (st.grip - 0.8) * 120, Math.round(st.grip * 100) + ' %')}${bar('Bremsen', (st.brk - 0.8) * 100, Math.round(st.brk * 100) + ' %')}</span>`;
+  for (const b of document.querySelectorAll('#tuneTabs .chip')) b.classList.toggle('sel', b.dataset.t === TUNE_TAB);
+  const B = $('tuneBody'); B.innerHTML = '';
+  const head = t => { const h = document.createElement('h3'); h.textContent = t; B.appendChild(h); };
+  const note = t => { const n = document.createElement('p'); n.className = 'optTxt'; n.textContent = t; B.appendChild(n); };
+  const upd = () => { applyLook(player, e.look); save(); renderTune(); };
+  // Auswahl-Zeile: Chips mit Text, Farbe (Zahl) oder Flagge
+  const chips = (label, items, cur, set, kind) => { const row = document.createElement('div'); row.className = 'hr col'; row.innerHTML = `<span class="nm">${label}</span>`;
     const w = document.createElement('div'); w.className = 'chips';
-    for (const [v, t] of items) { const c = document.createElement('button'); c.className = 'chip' + (v === cur ? ' sel' : '');
-      if (isColor && t === undefined) { c.style.background = '#' + v.toString(16).padStart(6, '0'); c.setAttribute('aria-label', 'Farbe'); } else c.textContent = t;
-      c.addEventListener('click', () => { set(v); applyLook(player, e.look); save(); renderTune(); }); w.appendChild(c); }
-    row.appendChild(w); O.appendChild(row); };
-  const glb = !!GLB_CARS[e.kind]; // Modell-Autos: nur Lack, Scheiben und Fahrwerkshöhe (Folierung, Felgen, Spoiler sind Teil des Modells)
-  if (!glb || GLB_CARS[e.kind].pl) // schwarzer Langstreckenrenner: Lack nicht von Anbauteilen zu trennen, daher ohne Lackwahl
-  chips('Lackfarbe', (glb ? [[GLB_ORIG, 'Original']] : []).concat(PAINTS.map(c => [c])), e.look.paint, v => e.look.paint = v, true);
-  if (!glb) chips('Folierungsfarbe', PAINTS.map(c => [c]), e.look.accent, v => e.look.accent = v, true);
-  for (const o of LOOK_OPTS) if (!glb || o.k === 'tint' || o.k === 'height') chips(o.name, o.opts, e.look[o.k], v => e.look[o.k] = v);
+    for (const [v, t] of items) { const c = document.createElement('button'); c.className = 'chip' + ((typeof cur === 'function' ? cur(v) : v === cur) ? ' sel' : '') + (kind === 'flag' && v ? ' flag' : '');
+      if (kind === 'color' && t === undefined) { c.style.background = '#' + v.toString(16).padStart(6, '0'); c.setAttribute('aria-label', 'Farbe'); } else c.textContent = t;
+      c.addEventListener('click', () => { set(v); upd(); }); w.appendChild(c); }
+    row.appendChild(w); B.appendChild(row); return row; };
+  const glb = !!GLB_CARS[e.kind];
+  if (TUNE_TAB === 'perf') {
+    for (const pt of PERF) { if (pt.g) head(pt.g); const lv = e.tune[pt.k] || 0, cost = lv < 3 ? partCost(pt, lv) : 0;
+      const ef = []; if (pt.max) ef.push('+' + Math.max(1, Math.round(kmh(e.max) * pt.max)) + ' km/h'); if (pt.acc) ef.push('+' + Math.round(pt.acc * 1000) / 10 + ' % Beschl.');
+      if (pt.pull) ef.push('zieht oben besser'); if (pt.launch) ef.push('+' + Math.round(pt.launch * 100) + ' % beim Anfahren'); if (pt.brk) ef.push('+' + Math.round(pt.brk * 100) + ' % Bremskraft');
+      if (pt.nk) ef.push('Nitro +' + Math.round(pt.nk * 100) + ' %'); if (pt.k === 'nos') ef.push('Nitro +30 %'); if (pt.k === 'tires') ef.push('+7 % Grip'); if (pt.k === 'susp') ef.push('+4 % Grip, ruhiger');
+      const row = document.createElement('div'); row.className = 'hr';
+      row.innerHTML = `<span class="nm">${pt.name} <span class="lv">${'■'.repeat(lv)}${'□'.repeat(3 - lv)}</span><small>${pt.info}</small><span class="eff">pro Stufe: ${ef.join(', ')}</span></span>`;
+      const b = document.createElement('button'); b.className = 'mb sm'; b.textContent = lv >= 3 ? 'Maximal' : 'Stufe ' + (lv + 1) + ' · ' + cost + ' $'; b.disabled = lv >= 3 || G.money < cost;
+      b.addEventListener('click', () => { G.money -= cost; e.tune[pt.k] = lv + 1; Object.assign(player, statsOf(e)); save(); renderTune(); });
+      row.appendChild(b); B.appendChild(row); }
+    return;
+  }
+  if (TUNE_TAB === 'look') {
+    if (!glb) { chips('Lackfarbe', PAINTS.map(c => [c]), L.paint, v => L.paint = v, 'color'); chips('Folierungsfarbe', PAINTS.map(c => [c]), L.accent, v => L.accent = v, 'color'); for (const o of LOOK_OPTS) chips(o.name, o.opts, L[o.k], v => L[o.k] = v); return; }
+    head('Farbe');
+    if (cfg.pl) {
+      chips('Hauptfarbe', [[GLB_ORIG, 'Original']].concat(PAINTS.map(c => [c])), L.paint, v => L.paint = v, 'color');
+      chips('Lackart', [[0, 'Standard'], [1, 'Metallic'], [2, 'Matt']], L.fin, v => L.fin = v);
+      chips('Zweitfarbe', [[0, 'Keine'], [1, 'Dach'], [2, 'Rennstreifen'], [3, 'Seitenstreifen'], [4, 'Unten']], L.two, v => L.two = v);
+      if (L.two) chips('Farbe der Zweitfarbe', PAINTS.map(c => [c]), L.accent, v => L.accent = v, 'color');
+    } else note('Dieser Rennwagen hat eine feste Lackierung. Nummern, Flaggen, Felgen und Scheiben lassen sich trotzdem ändern.');
+    chips('Scheiben', LOOK_OPTS.find(o => o.k === 'tint').opts, L.tint, v => L.tint = v);
+    head('Nummern & Flaggen');
+    const row = document.createElement('div'); row.className = 'hr col'; row.innerHTML = '<span class="nm">Startnummer</span>';
+    const nb = document.createElement('div'); nb.className = 'chips numBox';
+    const mk = (t, f) => { const c = document.createElement('button'); c.className = 'chip'; c.textContent = t; c.addEventListener('click', () => { f(); upd(); }); nb.appendChild(c); return c; };
+    mk('Keine', () => L.num = 0).classList.toggle('sel', !L.num); mk('−10', () => L.num = Math.max(1, (L.num || 1) - 10)); mk('−', () => L.num = Math.max(1, (L.num || 2) - 1));
+    const v = document.createElement('b'); v.textContent = L.num || '–'; nb.appendChild(v); mk('+', () => L.num = Math.min(99, (L.num || 0) + 1)); mk('+10', () => L.num = Math.min(99, (L.num || 0) + 10));
+    row.appendChild(nb); B.appendChild(row);
+    if (L.num) chips('Nummer auch auf der Haube', [[0, 'Nein'], [1, 'Ja']], L.numP, v => L.numP = v);
+    chips('Flagge (an den Türen)', [['', 'Keine']].concat(Object.entries(FLAGS).map(([k, f]) => [k, f[0]])), L.flag, v => L.flag = v, 'flag');
+    return;
+  }
+  if (!glb) { note('Für dieses Auto gibt es keine Anbauteile.'); return; }
+  head('Karosserie');
+  if (T.kit) {
+    const K = L.kit, kits = { 0: [0, 0, 0, 0], 1: [1, 1, 0, 0], 2: [1, 1, 1, 1] }, cur = [K.fs, K.sk, K.df, K.hs].join();
+    chips('Karosserie-Kit', [[0, 'Serie'], [1, 'Street'], [2, 'Race']], v => kits[v].join() === cur, v => { [K.fs, K.sk, K.df, K.hs] = kits[v]; });
+    chips('Einzelteile', [['fs', 'Frontsplitter'], ['sk', 'Seitenschweller'], ['df', 'Heckdiffusor'], ['hs', 'Lufthutze']], v => !!K[v], v => K[v] = K[v] ? 0 : 1);
+  } else note(T.race ? 'Rennwagen: Die Karosserie bleibt ab Werk, sie ist schon voll auf Abtrieb gebaut.' : 'Für dieses Modell gibt es keinen Karosserie-Kit.');
+  if (T.spo === 'roof') chips('Spoiler', [[0, 'Ohne'], [1, 'Dachspoiler'], [2, 'Großer Dachflügel']], L.spo, v => L.spo = v);
+  else if (T.spo === 'deck') chips('Spoiler', [[0, 'Ohne'], [1, 'Abrisskante'], [2, 'GT-Flügel'], [3, 'Großer Flügel']], L.spo, v => L.spo = v);
+  else note(T.wing || T.race ? 'Spoiler: Dieses Auto hat ab Werk einen Heckflügel.' : 'Spoiler: passt bei diesem Modell nicht.');
+  if ((T.kit || T.spo) && cfg.pl) chips('Farbe der Anbauteile', [[0, 'Carbon'], [1, 'Wagenfarbe']], L.kitM, v => L.kitM = v);
+  head('Räder & Bremsen');
+  chips('Felgen', [[0, 'Original'], [1, '5 Speichen'], [2, 'Vielspeiche'], [3, 'Kreuzspeiche'], [4, 'Turbine'], [5, 'Y-Speiche']], L.rimS, v => { L.rimS = v; if (v && L.rimC === 'orig') L.rimC = 'silber'; });
+  const RN = { silber: 'Silber', schwarz: 'Schwarz', gunmetal: 'Anthrazit', gold: 'Gold', bronze: 'Bronze', weiss: 'Weiß', rot: 'Rot', blau: 'Blau', neon: 'Neongrün' };
+  chips('Felgenfarbe', (L.rimS ? [] : [['orig', 'Original']]).concat(Object.keys(RIM_COLS).map(k => [k, RN[k]])), L.rimC, v => L.rimC = v);
+  const CN = { rot: 'Rot', gelb: 'Gelb', orange: 'Orange', blau: 'Blau', gruen: 'Grün', silber: 'Silber', schwarz: 'Schwarz' };
+  chips('Bremssättel', [['orig', 'Original']].concat(Object.keys(CAL_COLS).map(k => [k, CN[k]])), L.cal, v => L.cal = v);
+  note('Stärkere Bremsklötze gibt es unter Leistung → Bremsen.');
+  head('Fahrwerk');
+  chips('Fahrwerkshöhe', LOOK_OPTS.find(o => o.k === 'height').opts, L.height, v => L.height = v);
 }
 
 // ---------------------------------------------------------------- Eingabe
@@ -3934,7 +4176,7 @@ function startAudio() {
         let g = EN.gear; const red = E.red, idle = E.idle;
         const rpmIn = gg => v / TOPS[gg - 1] * red;
         if (player.speed < -0.5) g = 1;
-        else { if (rpmIn(g) > red * 0.97 && g < 6) { g++; EN.shiftT = 0.18; if (gas) { burst(0.05, 1400, 1.5, 0.05); if (E.turbo) burst(0.25, 2800, 0.9, 0.05 * E.turbo); if (E.pops > 0.5) burst(0.07, 700, 1.2, 0.07 * E.pops, 0.03); } }
+        else { if (rpmIn(g) > red * 0.97 && g < 6) { g++; EN.shiftT = 0.18 * (1 - 0.2 * (player.gearL || 0)); if (gas) { burst(0.05, 1400, 1.5, 0.05); if (E.turbo) burst(0.25, 2800, 0.9, 0.05 * E.turbo); if (E.pops > 0.5) burst(0.07, 700, 1.2, 0.07 * E.pops, 0.03); } }
           else if (g > 1 && rpmIn(g) < red * (gas ? 0.5 : 0.36)) g--; }
         EN.gear = g;
         let target = Math.max(idle, rpmIn(g));
@@ -3949,7 +4191,8 @@ function startAudio() {
         const loadT = EN.shiftT > 0 ? 0.15 : gas ? 1 - cruise * 0.4 : 0; EN.load += (loadT - EN.load) * Math.min(1, dt * 10);
         // Gas weg bei hoher Drehzahl: Blubbern und Knallen im Auspuff, beim Turbo das Abblasen
         if (EN.thrWas && !gas && rpm > red * 0.5) {
-          const n = Math.round(E.pops * (2 + Math.random() * 4)); for (let i = 0; i < n; i++) burst(0.05 + Math.random() * 0.05, 500 + Math.random() * 900, 1, (0.04 + Math.random() * 0.06) * E.pops, 0.08 + Math.random() * 0.7);
+          const pp = E.pops + 0.2 * (player.exh || 0); // Sport-Abgasanlage knallt mehr
+          const n = Math.round(pp * (2 + Math.random() * 4)); for (let i = 0; i < n; i++) burst(0.05 + Math.random() * 0.05, 500 + Math.random() * 900, 1, (0.04 + Math.random() * 0.06) * pp, 0.08 + Math.random() * 0.7);
           if (E.turbo && EN.boost > 0.3) { burst(0.5, 2600, 0.8, 0.11 * E.turbo * EN.boost); burst(0.3, 5200, 1.5, 0.05 * E.turbo * EN.boost, 0.02); }
         }
         if (!EN.thrWas && gas && rpm < red * 0.75) { EN.load = 1.35; burst(0.12, 220, 0.9, 0.05 * E.vol); }
@@ -4570,6 +4813,13 @@ function showcaseCam(now) {
   camera.lookAt(player.x + (-dz / l) * side, 0.75, player.z + (dx / l) * side);
   if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
 }
+// Werkstatt: Kamera kreist langsam um das Auto, das rechts neben dem Menü steht
+function tuneCam(now) {
+  const a = now / 7000, r = 6.4; camera.position.set(player.x + Math.sin(a) * r, 1.7, player.z + Math.cos(a) * r);
+  const dx = player.x - camera.position.x, dz = player.z - camera.position.z, l = Math.hypot(dx, dz), side = innerWidth > innerHeight * 1.1 ? -2.2 : 0;
+  camera.lookAt(player.x + (-dz / l) * side, 0.55, player.z + (dx / l) * side);
+  if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
+}
 // Titelbild: wischbares Karussell (Karriere, Rennen, Heatlist, Garage, Freie Fahrt, Optionen)
 let T_SEL = 0; const T_ITEMS = [...document.querySelectorAll('#tTrack .tItem')];
 function layoutCar(items, sel, dots) {
@@ -4674,7 +4924,7 @@ function frame(now) {
     c.rx = c.ix + (c.x - c.ix) * al; c.rz = c.iz + (c.z - c.iz) * al; c.rh = c.ih + Math.atan2(Math.sin(c.h - c.ih), Math.cos(c.h - c.ih)) * al; }
   syncMesh(player); police.forEach(syncMesh); if (R.active) for (const c of R.rivals) { syncMesh(c); if (c.drift) carEffects(c, dt); } renderTraffic(al); updateCopLights(); updateParts(dt);
   if (rain.visible) updateRain(dt);
-  if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm')) showcaseCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
+  if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm') ) showcaseCam(now); else if ($('mTune').style.display === 'block') tuneCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
   hud(); updateGuide(now); updateSpots(now, dt);
   if (DBG_CAM) DBG_CAM();
   if (running) { const cp = camera.position, L = DECK_GRID.get(Math.floor(cp.x / CELL) * 1000 + Math.floor(cp.z / CELL)); // Kamera bleibt innerhalb der Leitwände
