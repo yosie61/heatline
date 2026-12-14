@@ -483,7 +483,7 @@ function photoMat(mat, P, rep, macro, macMean, gain, nScale) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.6);') // keine winzigen Glanzpunkte im Scheinwerferlicht
       .replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D(alphaMap, vUv / uRep).g;\n#endif')
       // Asphalt und Pflaster leuchten nie selbst: überhelle Glanzpunkte grau machen und deckeln, sonst malt der Leuchteffekt bunte Punkte daraus (iPad)
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float hlM = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); if (hlM > 0.9) { float hlL = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = vec3(min(hlL, 1.1)); } }'); };
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float hlL = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = mix(vec3(hlL), gl_FragColor.rgb, 0.3); if (hlL > 0.85) gl_FragColor.rgb = vec3(min(hlL, 1.0)); } // grauer Belag: kaum Eigenfarbe, so bleiben fehlerhafte Farbwerte vom Grafikchip unsichtbar'); };
   const L = new THREE.TextureLoader(), set = (url, k, srgb) => L.load(url, t => { if (k === 'normalMap') t = cleanNormal(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = anis; if (srgb) t.encoding = THREE.sRGBEncoding;
     mat[k] = t; if (k === 'normalMap') mat.normalScale.set(nScale, nScale); if (k === 'roughnessMap') mat.roughness = 1; mat.needsUpdate = true; });
   set(P.d, 'map', true); set(P.r, 'roughnessMap', false); set(P.n, 'normalMap', false);
@@ -2413,7 +2413,7 @@ const poolMat = new THREE.MeshBasicMaterial({ map: softTex, transparent: true, d
   m.renderOrder = 2; world.add(m);
 }
 // Asphalt: halbtransparent, darunter liegt die gespiegelte Stadt -> nasse Spiegelungen
-const groundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42, 0.41, 0.46), map: asphaltTex, normalMap: normalFrom(asphaltTex, 3, 512), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6, metalness: 0.08, transparent: true, opacity: 0.94, alphaMap: puddleTex, side: THREE.DoubleSide });
+const groundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42, 0.41, 0.46), map: asphaltTex, normalMap: normalFrom(asphaltTex, 3, 512), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6, metalness: 0.08, side: THREE.DoubleSide }); // trockene Straße: deckend, nichts scheint mehr von unten durch
 photoMat(groundMat, PHOTO.asphalt, 5, asphaltTex, 0.13, 1.3, 0.9);
 const groundM = new Merger(), GC = new THREE.Color(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 function flatQuad(M, [x0, z0, x1, z1], y, uvs, step) {
@@ -5110,8 +5110,10 @@ const DespeckleShader = {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       vec3 a = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb, b = texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb;
       vec3 e = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb, f = texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb;
-      vec3 mx = max(max(a, b), max(e, f));
-      gl_FragColor = vec4(min(c, mx + 0.04), 1.0);
+      // nach Helligkeit begrenzen und die Farbe als Ganzes skalieren: wer jeden Farbkanal einzeln kappt, macht aus einem weißen Funken einen bunten Punkt
+      vec3 W = vec3(0.299, 0.587, 0.114); float lc = dot(c, W), lm = max(max(dot(a, W), dot(b, W)), max(dot(e, W), dot(f, W))) + 0.04;
+      if (lc > lm) { c *= lm / lc; float l2 = dot(c, W); c = mix(vec3(l2), c, 0.4); } // Ausreißer: abdunkeln und entfärben
+      gl_FragColor = vec4(c, 1.0);
     }`
 };
 let despeckle = null;
