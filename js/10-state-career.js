@@ -366,7 +366,7 @@ function statsOf(e) {
 const kmh = m => Math.round(m * 3.6 * 1.35);
 function swapMesh(c, kind) {
   scene.remove(c.g); mirror.remove(c.mg);
-  const m = carMesh(0xffffff, false, c !== player, kind); Object.assign(c, m); shadowCar(c);
+  const m = carMesh(0xffffff, false, c !== player, kind); Object.assign(c, m); if (typeof shadowCar === 'function') shadowCar(c); // beim Laden noch nicht definiert (js/15 folgt später)
 }
 function useCar(id) {
   const e = entryFor(id); if (!e) return; SAVE.sel = id;
