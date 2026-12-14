@@ -7,6 +7,18 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
 renderer.localClippingEnabled = true; // für die Fahrersicht: Dach und Scheiben des eigenen Autos wegschneiden
 const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1400);
+// iPhone Duo: aufgeklappt (Innen-Display, ~890x626, Scharnier senkrecht in der Mitte) und zugeklappt quer (Außen-Display, ~678x466).
+// Erkennung über Größe/Seitenverhältnis bei jeder Größenänderung, damit Auf-/Zuklappen mitten im Spiel klappt. ?duo=in|out|0 erzwingt/verbietet.
+const DUO_Q = new URLSearchParams(location.search).get('duo');
+function duoUpdate() {
+  const w = innerWidth, h = innerHeight, r = w / h, touch = navigator.maxTouchPoints > 0 || isMobile;
+  let m = '';
+  if (DUO_Q === 'in' || DUO_Q === 'out') m = DUO_Q;
+  else if (DUO_Q !== '0' && touch && r >= 1.25 && r <= 1.62) m = w >= 760 && w <= 1000 ? 'in' : (w >= 560 && w < 760 ? 'out' : '');
+  const p = DUO_Q !== '0' && touch && r >= 0.6 && r <= 0.82 && w >= 440 && w <= 700; // hochkant (innen: Scharnier waagerecht, in der Mitte ohne Bedienelemente)
+  const c = document.documentElement.classList; c.toggle('duo-in', m === 'in'); c.toggle('duo-out', m === 'out'); c.toggle('duo-p', p);
+}
+addEventListener('resize', duoUpdate); addEventListener('orientationchange', duoUpdate); duoUpdate();
 let DPR = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(DPR);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;

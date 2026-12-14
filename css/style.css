@@ -278,3 +278,28 @@ img.face{display:block;width:100%;aspect-ratio:5/6;object-fit:cover;border-radiu
 .gTile{width:118px;border:0;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 15px "Chakra Petch",sans-serif;padding:0}
 .gTile svg{width:46px;height:46px;padding:12px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(11,6,24,.55);box-sizing:content-box;transition:all .15s}
 .gTile:hover svg,.gTile:focus-visible svg{color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 18px rgba(255,176,46,.55);background:rgba(255,176,46,.15)}.gTile:hover{color:#ffb02e}
+
+/* ===== iPhone Duo =====
+   html.duo-in  = aufgeklappt (Innen-Display quer, Scharnier senkrecht bei 50 %): nichts Wichtiges im Streifen ±28px um die Mitte.
+   html.duo-out = zugeklappt quer (Außen-Display, ~678x466): kleinere Daumenbögen, damit Drift/Nitro/Tacho/Minikarte sich nicht berühren. */
+html.duo-in{--hg:28px;--cx:calc(25% - var(--hg) / 2)}
+html.duo-in #pause,html.duo-in #race,html.duo-in #guide,html.duo-in #spotBtn{left:var(--cx)}
+html.duo-in #camBtn{left:calc(var(--cx) + 32px)}
+html.duo-in #spotBtn{width:min(400px,calc(50% - var(--hg) - 24px));min-width:0}
+html.duo-in .spd{left:calc(50% - var(--hg) - 78px)}
+html.duo-in #msg{right:calc(50% + var(--hg))}
+html.duo-in #rotHint{left:var(--cx)}
+html.duo-out{--gW:78px;--gH:128px;--bW:62px;--bH:96px;--nS:56px;--dS:50px;--px:-22px;--py:-66px;--gA:60deg;--gR:215px;--bA:36deg;--bR:235px;--nA:54deg;--nR:300px;--dA:24deg;--dR:290px}
+html.duo-out #bL,html.duo-out #bR{width:78px;height:78px}html.duo-out #bR{left:calc(var(--pL) + 90px)}
+html.duo-out #mapw,html.duo-out #map{width:130px}html.duo-out #map{height:130px}
+html.duo-out .spd{left:46%}
+html.duo-out .tCar{width:min(470px,70vw)}
+/* Duo aufgeklappt: Menüs/Texte bleiben in einer Hälfte, nichts im Scharnierstreifen */
+html.duo-in .tCar{width:calc(50% - var(--hg) - 16px)}
+html.duo-in #menu:not(.pzm):not(.wide) .box,html.duo-in #menu.side .box{width:calc(50% - var(--hg) - 30px)}
+html.duo-in #menu.wide .box{width:100%}
+html.duo-in .evWrap{gap:calc(var(--hg) * 2)}html.duo-in .evL,html.duo-in .evR{flex:1 1 0}
+html.duo-in #story{place-items:end start}html.duo-in #story .sbox{width:calc(50% - var(--hg) - 16px)}
+/* Duo hochkant (außen 466x678, innen 626x890): Drift-Knopf über den Lenkbalken, Tacho leicht nach links, damit nichts übereinanderliegt */
+html.duo-p #bD{right:auto;left:calc(var(--pL) + 8px);bottom:calc(var(--pB) + 110px)}
+html.duo-p .spd{left:calc(50% - 34px)}
