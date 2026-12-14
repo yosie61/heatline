@@ -139,9 +139,18 @@ body.title .hud,body.title .btn,body.title #pause,body.title #camBtn,body.title 
 @keyframes gBlink{50%{background:rgba(120,0,15,.75)}}
 body.paused #guide{display:none!important}
 .evBtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}.evBtns .mb{margin:0;min-width:130px}.evBtns .mb.ghost{min-height:36px;padding:4px 14px;font-size:14px}
-#spotBtn{display:none;position:fixed;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 130px);transform:translateX(-50%);z-index:7;font:700 18px "Chakra Petch",sans-serif;padding:12px 26px;border-radius:26px;border:2px solid #ffb02e;background:rgba(30,14,0,.82);color:#ffcf6e;box-shadow:0 0 18px rgba(255,176,46,.55);cursor:pointer;animation:spotP 1s ease-in-out infinite alternate}
-#spotBtn.shop{border-color:#3dff8a;color:#9dffc4;background:rgba(0,26,12,.82);box-shadow:0 0 18px rgba(61,255,138,.5)}#spotBtn.duel{border-color:#ff3b4e;color:#ff9aa4;background:rgba(30,0,6,.82);box-shadow:0 0 18px rgba(255,59,78,.5)}
-@keyframes spotP{to{transform:translateX(-50%) scale(1.06)}}body.paused #spotBtn{display:none!important}
+#spotBtn{display:none;position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);z-index:7;width:min(400px,calc(100vw - 360px));min-width:250px;padding:7px 8px 7px 10px;border-radius:14px;border:1px solid rgba(255,176,46,.55);background:linear-gradient(100deg,rgba(26,12,4,.78),rgba(11,6,24,.7));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#f4f0ff;box-shadow:0 0 14px rgba(255,176,46,.25),inset 0 0 0 1px rgba(255,255,255,.04);cursor:pointer;text-align:left;font:inherit;--sc:#ffb02e;animation:spotIn .25s ease-out}
+#spotBtn .sb{display:flex;align-items:center;gap:10px}
+#spotBtn .si{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--sc);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+#spotBtn .si svg{width:22px;height:22px}#spotBtn .si b{font-size:18px}
+#spotBtn .st{flex:1;line-height:1.2;overflow:hidden}
+#spotBtn .st b{display:block;font-size:15px;color:var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spotBtn .st small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spotBtn .go{flex:none;padding:7px 14px;border-radius:10px;background:var(--sc);color:#140a00;font-weight:700;font-size:14px;letter-spacing:.5px;box-shadow:0 0 12px color-mix(in srgb,var(--sc) 60%,transparent);animation:spotP 1.1s ease-in-out infinite alternate}
+#spotBtn.sp-shop{--sc:#3dff8a;border-color:rgba(61,255,138,.5);box-shadow:0 0 14px rgba(61,255,138,.22)}#spotBtn.sp-duel{--sc:#ff3b4e;border-color:rgba(255,59,78,.55);box-shadow:0 0 14px rgba(255,59,78,.25)}
+@keyframes spotP{to{filter:brightness(1.25)}}@keyframes spotIn{from{opacity:0;transform:translate(-50%,-8px)}}
+@media (max-width:700px){#spotBtn{width:calc(100vw - 300px);min-width:220px}#spotBtn .st small{display:none}}
+body.paused #spotBtn{display:none!important}
 .nv{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1)}.nv i{font-style:normal;width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;font-size:18px}.nv .nm{flex:1}.nv small{display:block;opacity:.7;font-size:12px}.nv.on{background:rgba(63,224,255,.12)}.nv .mb{margin:0}
 .navInfo{opacity:.75;font-size:13px;margin:0 0 6px}
 
@@ -3716,12 +3725,15 @@ function renderNav() {
 // Leuchtsäulen über den Orten (nur in der freien Fahrt)
 const SPOT_COL = { shop: [0.25, 1.8, 0.6], ev: [1.9, 1.0, 0.15], duel: [1.9, 0.2, 0.3] };
 const beacons = [];
-{ const cg = new THREE.CylinderGeometry(2.2, 2.2, 70, 20, 1, true).translate(0, 35, 0), rg = new THREE.RingGeometry(3.2, 4.2, 32).rotateX(-Math.PI / 2);
-  const grad = canvasTex(4, 64, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.75, 'rgba(255,255,255,.35)'); l.addColorStop(1, 'rgba(255,255,255,.9)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+// schmaler Lichtstrahl mit weichem Schein und ein weich auslaufender Ring am Boden
+{ const cg = new THREE.CylinderGeometry(0.55, 0.75, 42, 16, 1, true).translate(0, 21, 0), gg = new THREE.CylinderGeometry(1.4, 1.9, 30, 16, 1, true).translate(0, 15, 0), rg = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2);
+  const grad = canvasTex(4, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.55, 'rgba(255,255,255,.18)'); l.addColorStop(0.92, 'rgba(255,255,255,.6)'); l.addColorStop(1, 'rgba(255,255,255,.75)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+  const soft = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.18)'); r.addColorStop(0.5, 'rgba(255,255,255,.05)'); r.addColorStop(0.68, 'rgba(255,255,255,.55)'); r.addColorStop(0.74, 'rgba(255,255,255,.08)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
   for (let k = 0; k < 15; k++) { const g = new THREE.Group(); g.visible = false;
     const col = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: grad, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-    const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.position.y = 0.3; ring.renderOrder = 3;
-    g.add(col, ring); g.userData = { col, ring }; scene.add(g); beacons.push(g); } }
+    const glow = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ map: grad, transparent: true, opacity: 0.25, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending })); ring.position.y = 0.08; ring.renderOrder = 3;
+    g.add(col, glow, ring); g.userData = { col, glow, ring }; scene.add(g); beacons.push(g); } }
 let SPOTS_NOW = [], spotT = 0;
 function updateSpots(now, dt) {
   const free = running && !R.active && !document.body.classList.contains('title');
@@ -3729,13 +3741,18 @@ function updateSpots(now, dt) {
   if ((spotT -= dt) <= 0) { spotT = 1; try { SPOTS_NOW = spotList(); } catch (e) { SPOTS_NOW = []; } }
   let near = null;
   beacons.forEach((b, k) => { const sp = SPOTS_NOW[k]; b.visible = !!sp; if (!sp) return; const c = SPOT_COL[sp.kind], tgt = NAV.on && NAV.spot && NAV.spot.label === sp.label;
-    b.position.set(sp.pos[0], 0, sp.pos[1]); b.userData.col.material.color.setRGB(...c.map(v => v * (tgt ? 1 : 0.55))); b.userData.col.scale.set(tgt ? 1.3 : 1, 1, tgt ? 1.3 : 1);
-    b.userData.ring.material.color.setRGB(...c); b.userData.ring.material.opacity = 0.5 + 0.4 * Math.sin(now / 200); b.userData.ring.scale.setScalar(1 + 0.15 * Math.sin(now / 300));
+    b.position.set(sp.pos[0], 0, sp.pos[1]); const dP = Math.hypot(sp.pos[0] - player.x, sp.pos[1] - player.z), nearF = Math.min(1, Math.max(0.35, (dP - 8) / 60)); // nah dran: Strahl dezenter, damit er die Sicht nicht füllt
+    b.userData.col.material.color.setRGB(...c.map(v => v * (tgt ? 0.8 : 0.5) * nearF)); b.userData.glow.material.color.setRGB(...c.map(v => v * 0.5 * nearF)); b.userData.col.scale.set(tgt ? 1.25 : 1, 1, tgt ? 1.25 : 1);
+    b.userData.ring.material.color.setRGB(...c.map(v => v * 0.7)); b.userData.ring.material.opacity = 0.65 + 0.25 * Math.sin(now / 400); b.userData.ring.scale.setScalar(1 + 0.05 * Math.sin(now / 500));
     if (Math.hypot(sp.pos[0] - player.x, sp.pos[1] - player.z) < 16) near = sp; });
   const B = $('spotBtn');
-  if (near) { B.style.display = 'block'; B.className = near.kind; B.textContent = near.kind === 'shop' ? '🔧 Werkstatt betreten' : near.kind === 'duel' ? '🔥 Duell starten' : '🏁 ' + near.label + ' starten'; B.onclick = () => spotAction(near);
+  if (near) { B.style.display = 'block';
+    if (B.dataset.k !== near.label) { B.dataset.k = near.label; B.className = 'sp-' + near.kind; /* eigene Klassen: .ev ist schon die Kachel im Renn-Menü */ const e = near.e;
+      const ic = near.kind === 'shop' ? '<b>🔧</b>' : EV_ICON[near.kind === 'duel' ? 'duel' : e.type] || '', [t1, t2] = near.kind === 'shop' ? ['Tuning-Werkstatt', 'Leistung, Optik und Teile'] : near.kind === 'duel' ? ['Heatlist-Duell #' + e.n, e.name + ' „' + e.nick + '“ · ' + (qualOf().ready ? 'bereit' : 'noch nicht qualifiziert')] : [TYPE_NAME[e.type], e.spot + ' · ' + e.reward + ' $'];
+      B.innerHTML = `<div class="sb"><span class="si">${ic}</span><span class="st"><b>${t1}</b><small>${t2}</small></span><span class="go">${near.kind === 'shop' ? 'BETRETEN' : 'START'}</span></div>`; }
+    B.onclick = () => spotAction(near);
     if (NAV.on && NAV.spot && NAV.spot.label === near.label) { NAV.on = false; flash('Ziel erreicht: ' + near.label); } }
-  else B.style.display = 'none';
+  else { B.style.display = 'none'; B.dataset.k = ''; }
   // vom Weg abgekommen: neu berechnen
   if (NAV.on && (NAV.chk -= dt) <= 0) { NAV.chk = 1; const N = NAV.route, k = Math.min(NAV.ni || 1, N.length - 1), a = N[k - 1], b = N[k];
     const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((player.x - a[0]) * vx + (player.z - a[1]) * vz) / L2));
