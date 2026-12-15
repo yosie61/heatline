@@ -303,3 +303,14 @@ html.duo-in #story{place-items:end start}html.duo-in #story .sbox{width:calc(50%
 /* Duo hochkant (außen 466x678, innen 626x890): Drift-Knopf über den Lenkbalken, Tacho leicht nach links, damit nichts übereinanderliegt */
 html.duo-p #bD{right:auto;left:calc(var(--pL) + 8px);bottom:calc(var(--pB) + 110px)}
 html.duo-p .spd{left:calc(50% - 34px)}
+
+/* Bedienung per Finger: größere Tippflächen (mind. ca. 44 px), Fahr-Knöpfe mit unsichtbarem Rand */
+.btn::after{content:"";position:absolute;inset:-10px;border-radius:inherit}
+@media (max-height:440px){:root{--nS:62px;--dS:56px}}
+#pause,#camBtn{width:52px;height:48px}
+.chip{min-height:44px;padding:0 14px}.tTabs .chip{min-height:44px}
+.mb.sm{min-height:44px;padding:8px 16px}
+.tArr{min-width:52px;min-height:52px}.evArr{width:44px;min-height:64px}
+.hr .mb{touch-action:manipulation}
+.list .hr,.hr{touch-action:pan-y}
+#nitroFx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:1;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:radial-gradient(ellipse at 50% 55%,transparent 30%,#000 85%);mask-image:radial-gradient(ellipse at 50% 55%,transparent 30%,#000 85%)}

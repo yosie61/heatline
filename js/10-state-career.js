@@ -295,6 +295,7 @@ const DEALER = [ // nur noch Modell-Autos (Meshy); Preise und Werte sind Platzha
 // Leistungstuning: jedes Teil hat 3 Stufen. Wirkung je Stufe: max = Spitze, acc = Beschleunigung (Anteile),
 // pull = zieht oben besser durch, launch = besser beim Anfahren, brk = stärkere Bremse, nk = Nitro hält länger
 const PERF = [
+  { g: 'Nitro', k: 'nos', name: 'Nitro-Anlage', info: 'Nitro-Tank hält länger und lädt schneller nach. Im Rennen: Nitro-Knopf (am Rechner Shift) halten, dann zieht das Auto davon und die Umgebung verwischt.', base: 1000 },
   { g: 'Software & Elektronik', k: 'chip', name: 'Chiptuning', info: 'Mehr PS und Drehmoment aus dem Steuergerät', base: 600, max: 0.01, acc: 0.025 },
   { k: 'gear', name: 'Getriebesoftware', info: 'Schaltet schneller, zieht oben besser durch', base: 400, acc: 0.015, pull: 0.06 },
   { g: 'Luft & Abgas', k: 'intake', name: 'Sportluftfilter & Ansaugung', info: 'Mehr Luft, spontaneres Gas', base: 250, max: 0.004, acc: 0.01 },
@@ -303,7 +304,6 @@ const PERF = [
   { g: 'Mechanik', k: 'turbo', name: 'Turbo / Kompressor', info: 'Größerer Lader: der große Sprung beim Beschleunigen', base: 900, max: 0.008, acc: 0.04 },
   { k: 'eng', name: 'Nockenwellen & Motorenbau', info: 'Dreht höher, mehr Höchstgeschwindigkeit', base: 1000, max: 0.018, acc: 0.005 },
   { k: 'clutch', name: 'Kupplung & Antrieb', info: 'Bringt die Kraft sauber auf die Straße, stärker beim Anfahren', base: 350, acc: 0.01, launch: 0.1 },
-  { k: 'nos', name: 'Nitro', info: 'Nitro hält länger, lädt schneller', base: 1000 },
   { g: 'Fahrwerk & Bremsen', k: 'tires', name: 'Reifen', info: 'Grip und Lenkung', base: 1000 },
   { k: 'susp', name: 'Fahrwerk', info: 'Kurvenstabilität', base: 1000 },
   { k: 'brake', name: 'Bremsen', info: 'Sportbremsklötze und Scheiben: kürzerer Bremsweg', base: 500, brk: 0.15 },
@@ -320,7 +320,7 @@ const LOOK_OPTS = [
 ];
 // Werkstatt-Optik der Modell-Autos: fin = Lackart, two = Muster der Zweitfarbe (accent), num = Startnummer (0 = keine), numP = auch auf der Haube,
 // flag = Flagge, rimS/rimC = Felgen und Felgenfarbe, cal = Bremssättel, spo = Spoiler, kit = Anbauteile, kitM = Anbauteile in Wagenfarbe
-const LOOK_NEW = { fin: 0, two: 0, num: 0, numP: 0, flag: '', rimS: 0, rimC: 'orig', cal: 'orig', spo: 0, kit: { fs: 0, sk: 0, df: 0, hs: 0 }, kitM: 0 };
+const LOOK_NEW = { clean: 1, fin: 0, two: 0, num: 0, numP: 0, flag: '', rimS: 0, rimC: 'orig', cal: 'orig', spo: 0, kit: { fs: 0, sk: 0, df: 0, hs: 0 }, kitM: 0 };
 const fillLook = L => { for (const k in LOOK_NEW) if (L[k] === undefined) L[k] = JSON.parse(JSON.stringify(LOOK_NEW[k])); return L; };
 const defLook = (color, kind) => fillLook({ paint: color, accent: 0x18181c, livery: 1, wing: kind === 'coupe' || kind === 'super' ? 2 : kind === 'muscle' ? 1 : 0, rims: 'silber', tint: 1, height: 0 });
 const newEntry = (kind, car, color, max, acc) => ({ kind, car, max, acc, tv: 2, tune: TUNE0(), look: defLook(color, kind) });

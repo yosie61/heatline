@@ -39,7 +39,7 @@ function renderStreet() {
   const e = list[EV_SEL], done = !e.duel && won.includes(e.id);
   let rows;
   if (e.duel) rows = [['Gegner', `#${e.n} ${e.name} „${e.nick}“`], ['Auto', `${e.car} · ${kmh(e.max)} km/h`], ['Preis', `${e.reward} $ + ${e.car}`], ['Status', q.ready ? 'Bereit' : 'Noch nicht qualifiziert']];
-  else { const r = routeFor(e), laps = LAPS[e.type] || 1, km = r ? (routeLen(r) * 1.35 * laps / 1000).toFixed(e.type === 'drag' ? 2 : 1) : '', best = (SAVE.best || {})[e.id];
+  else { const r = routeFor(e), laps = r && r.loop ? LAPS[e.type] || 1 : 1, km = r ? (routeLen(r) * 1.35 * laps / 1000).toFixed(e.type === 'drag' ? 2 : 1) : '', best = (SAVE.best || {})[e.id];
     const goal = { speed: ['Ziel', `Schnitt ${e.target} km/h an allen Blitzern`], time: ['Ziel', 'Jedes Tor gibt Zeit dazu: vor Ablauf ins Ziel'],
       trial: ['Ziel', r ? `Unter ${trialTarget(e, r)} s ins Ziel` + (best ? ` · Bestzeit ${best.toFixed(1)} s` : '') : ''], pursuit: ['Ziel', 'Polizei in 2 Minuten abhängen, nicht erwischen lassen'],
       elim: ['Gegner', '3 Fahrer · nach jeder Runde fliegt der Letzte raus'], drag: ['Gegner', `${e.name} „${e.nick}“ · Gas kurz vor LOS = perfekter Start`] }[e.type] || ['Gegner', `${e.name} „${e.nick}“ · ${e.car}`];
@@ -293,6 +293,7 @@ function renderTune() {
       if (L.two) chips('Farbe der Zweitfarbe', PAINTS.map(c => [c]), L.accent, v => L.accent = v, 'color');
     } else note('Dieser Rennwagen hat eine feste Lackierung. Nummern, Flaggen, Felgen und Scheiben lassen sich trotzdem ändern.');
     chips('Scheiben', LOOK_OPTS.find(o => o.k === 'tint').opts, L.tint, v => L.tint = v);
+    chips('Gelbgrüne Flecken unten', [[1, 'Entfernen'], [0, 'Original']], L.clean, v => L.clean = v);
     head('Nummern & Flaggen');
     const row = document.createElement('div'); row.className = 'hr col'; row.innerHTML = '<span class="nm">Startnummer</span>';
     const nb = document.createElement('div'); nb.className = 'chips numBox';

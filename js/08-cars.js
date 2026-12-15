@@ -230,17 +230,19 @@ function loadGlbCar(kind) {
     m.customProgramCacheKey = () => 'glb_' + kind;
     const u = m.userData.u = { uPaint: { value: new THREE.Color(1, 1, 1) }, uPaintOn: { value: 0 }, uTint: { value: 1 }, uPL: { value: cfg.pl || 1 }, uWh: { value: wh }, uKey: { value: cfg.key ? new THREE.Vector4(cfg.key[0] / Math.max(...cfg.key), cfg.key[1] / Math.max(...cfg.key), cfg.key[2] / Math.max(...cfg.key), 1) : new THREE.Vector4(0, 0, 0, 0) }, uHW: { value: bb[3] }, uBelt: { value: bb[4] * 0.55 },
       // Werkstatt: Zweitfarbe, Lackart, Felgen, Bremssättel, Startnummer und Flagge (Aufkleber werden auf die Seiten und die Haube projiziert)
-      uAcc: { value: new THREE.Color(0x18181c) }, uTwo: { value: 0 }, uFin: { value: 0 }, uCan: { value: cfg.pl ? 1 : 0 }, uRimS: { value: 0 }, uRimR: { value: 0.8 }, uRimC: { value: new THREE.Color(0xc4c6cc) }, uRimOn: { value: 0 },
+      uAcc: { value: new THREE.Color(0x18181c) }, uTwo: { value: 0 }, uClean: { value: 0 }, uFin: { value: 0 }, uCan: { value: cfg.pl ? 1 : 0 }, uRimS: { value: 0 }, uRimR: { value: 0.8 }, uRimC: { value: new THREE.Color(0xc4c6cc) }, uRimOn: { value: 0 },
       uCal: { value: new THREE.Color(0xd01818) }, uCalOn: { value: 0 }, uWX: { value: S.wx }, uDec: { value: DEC_NONE }, uDecOn: { value: new THREE.Vector3() }, uDP: { value: new THREE.Vector4(S.door.z, S.door.y, S.door.s, S.hood.z) }, uDH: { value: S.hood.s } };
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       // Lackfarbe und Scheibentönung: graue Lackflächen der Textur umfärben (Schattierung bleibt), dunkle Scheiben oberhalb der Gürtellinie abdunkeln oder aufhellen
-      sh.fragmentShader = 'uniform vec3 uPaint, uAcc, uRimC, uCal, uDecOn; uniform float uPaintOn, uTint, uPL, uHW, uBelt, uTwo, uFin, uCan, uRimS, uRimR, uRimOn, uCalOn, uWX, uDH; uniform vec3 uWh; uniform vec4 uKey, uDP; uniform sampler2D uDec;\nvarying vec3 vLP; varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = 'uniform vec3 uPaint, uAcc, uRimC, uCal, uDecOn; uniform float uPaintOn, uTint, uPL, uHW, uBelt, uTwo, uClean, uFin, uCan, uRimS, uRimR, uRimOn, uCalOn, uWX, uDH; uniform vec3 uWh; uniform vec4 uKey, uDP; uniform sampler2D uDec;\nvarying vec3 vLP; varying vec3 vLN;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         float hlW = 0.0; vec2 hlMR = vec2(0.0);
         { vec3 sc = sqrt(max(diffuseColor.rgb, 0.0)); float mx = max(sc.r, max(sc.g, sc.b)), sat = (mx - min(sc.r, min(sc.g, sc.b))) / max(mx, 0.001), ax = abs(vLP.x);
           float wd = min(length(vec2(vLP.y - uWh.z, vLP.z - uWh.x)), length(vec2(vLP.y - uWh.z, vLP.z - uWh.y))), inW = (ax > uHW - 0.45 && wd < uWh.z + 0.07) ? 1.0 : 0.0;
           float pm0 = (uKey.w > 0.0 ? (1.0 - smoothstep(0.1, 0.22, length(sc / max(mx, 0.001) - uKey.rgb))) * smoothstep(0.03, 0.08, mx) : (1.0 - smoothstep(0.08, 0.16, sat)) * (1.0 - smoothstep(0.1, 0.2, abs(mx - uPL))) * (1.0 - inW)) * uCan;
           float pm = pm0 * uPaintOn, lum = mx / uPL;
+          // Dekor-Flecken: gelbe und gelbgrüne Farbtupfer der Modell-Textur im unteren Bereich (Schweller, Bremssättel) abdunkeln
+          if (uClean > 0.5) { float yg = step(0.3, mx) * step(0.4, sat) * step(sc.r * 0.75, sc.g) * step(sc.b * 1.7, sc.r) * (1.0 - smoothstep(uBelt, uBelt + 0.08, vLP.y)); sc = mix(sc, vec3(mx * 0.3), yg); }
           sc = mix(sc, uPaint * lum, pm);
           float tw = 0.0; // Zweitfarbe: 1 Dach, 2 Rennstreifen, 3 Seitenstreifen, 4 unten
           if (uTwo > 0.5) { if (uTwo < 1.5) tw = step(uBelt + 0.22, vLP.y);
@@ -362,7 +364,7 @@ function applyLook(c, L) {
   const u = c.paint.userData.u; if (u) { u.uMode.value = L.livery; u.uAcc.value.copy(lin(L.accent)); }
   const junk = L.livery === 3; c.paint.roughness = junk ? 0.72 : 0.26; c.paint.clearcoat = junk ? 0 : 1; c.paint.metalness = junk ? 0.25 : 0.6;
   if (c.glbU) { const u = c.glbU; fillLook(L); u.uPaintOn.value = L.paint === GLB_ORIG || !GLB_CARS[c.kind].pl ? 0 : 1; u.uPaint.value.setHex(L.paint); u.uTint.value = [1.7, 1, 0.3][L.tint ?? 1];
-    u.uAcc.value.setHex(L.accent ?? 0x18181c); u.uTwo.value = L.two || 0; u.uFin.value = L.fin || 0; u.uRimS.value = L.rimS || 0;
+    u.uAcc.value.setHex(L.accent ?? 0x18181c); u.uTwo.value = L.two || 0; u.uClean.value = L.clean && c.kind !== 'proto_bg' ? 1 : 0; u.uFin.value = L.fin || 0; u.uRimS.value = L.rimS || 0;
     const rc = RIM_COLS[L.rimC], cc = CAL_COLS[L.cal]; u.uRimOn.value = rc !== undefined ? 1 : 0; u.uRimC.value.setHex(rc ?? RIM_COLS.silber); u.uCalOn.value = cc !== undefined ? 1 : 0; u.uCal.value.setHex(cc ?? CAL_COLS.rot);
     u.uDecOn.value.set(L.num ? 1 : 0, L.flag ? 1 : 0, L.num && L.numP ? 1 : 0); u.uDec.value = L.num || L.flag ? decalTex(c, L) : DEC_NONE;
     if (c.glbM) c.glbM.clearcoat = L.fin === 2 ? 0.05 : 0.5;

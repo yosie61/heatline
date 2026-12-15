@@ -37,15 +37,15 @@ function placeGate() {
 // Rundkurs: Schleife um einen Block-Verbund, zurück zum Start
 function loopRoute() {
   const [i0, j0] = nearestNode(player.x, player.z);
-  for (let t = 0; t < 40; t++) {
-    const a = (Math.random() < 0.5 ? 1 : -1) * (2 + Math.floor(Math.random() * 2)), b = (Math.random() < 0.5 ? 1 : -1) * (2 + Math.floor(Math.random() * 2));
+  for (let t = 0; t < 300; t++) {
+    const w = t < 100 ? 2 : 1, a = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4))), b = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4)));
     const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
     for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
       while ((ci !== ti || cj !== tj) && ok) { const ni = ci + Math.sign(ti - ci), nj = ci === ti ? cj + Math.sign(tj - cj) : cj;
         if (!edgesOf(ci, cj).some(([x, y]) => x === ni && y === nj)) ok = false; else { ci = ni; cj = nj; nodes.push([ci, cj]); } } }
     if (!ok) continue;
     const cps = []; for (let k = 1; k < nodes.length; k++) { const turn = corners.some(([x, y]) => x === nodes[k][0] && y === nodes[k][1]); if (turn || k % 2 === 0) cps.push(inter(...nodes[k])); }
-    return { nodes: nodes.map(n => inter(...n)), cps };
+    return { nodes: nodes.map(n => inter(...n)), cps, loop: true };
   }
   return makeRoute(14);
 }
@@ -78,7 +78,7 @@ function startRace(rv) {
   }
   const route = routeFor(rv); rv.route = null;
   if (route.cps.length < (type === 'drag' ? 1 : 3)) { flash('Keine Strecke gefunden, fahr ein Stück weiter'); G.spawnT = 2; return; }
-  const laps = LAPS[type] || 1; let cps = route.cps; for (let k = 1; k < laps; k++) cps = cps.concat(route.cps);
+  const laps = route.loop ? LAPS[type] || 1 : 1; let cps = route.cps; for (let k = 1; k < laps; k++) cps = cps.concat(route.cps);
   const [sx, sz] = route.nodes[0], [nx, nz] = route.nodes[1], h = Math.atan2(-(nx - sx), -(nz - sz)), side = [Math.cos(h), -Math.sin(h)], back = [Math.sin(h), Math.cos(h)];
   // Gegner: einer bei Sprint, Rundkurs, Drag und Duell, drei beim Ausscheidungsrennen
   const n = type === 'elim' ? 3 : type === 'sprint' || type === 'circuit' || type === 'drag' || rv.duel || !rv.street ? 1 : 0;
@@ -86,7 +86,7 @@ function startRace(rv) {
   for (let k = 0; k < n; k++) {
     const kind = k ? SKINDS[(SKINDS.indexOf(rv.kind) + k * 3 + 8) % SKINDS.length] : rv.kind, color = k ? PAINTS[(PAINTS.indexOf(rv.color) + k * 4 + 12) % PAINTS.length] : rv.color;
     const c = makeCar(color, false, true, kind); applyLook(c, Object.assign(defLook(color, kind), { accent: rv.accent, livery: k ? (rv.livery + k) % 3 : rv.livery, wing: k === 1 ? 2 : rv.wing, rims: rv.rims || (rv.n < 4 ? 'schwarz' : 'silber') }));
-    c.max = rv.max * [1, 0.975, 1.015][k]; c.base = c.max; c.acc = rv.acc; c.state = 'race'; c.ci = 0; c.col = color;
+    c.max = rv.max * 1.03 * [1, 0.975, 1.015][k]; c.base = c.max; c.acc = rv.acc * 1.05; c.state = 'race'; c.ci = 0; c.col = color;
     c.nick = k ? DRIVERS[(DRIVERS.findIndex(d => d[0] === rv.name) + k * 5 + DRIVERS.length) % DRIVERS.length][1] : rv.nick;
     shadowCar(c); const [o, b] = slots[k]; c.x = sx + side[0] * o + back[0] * b; c.z = sz + side[1] * o + back[1] * b; c.h = h; rivals.push(c);
   }
@@ -362,7 +362,7 @@ function raceStep(dt) {
         const prev = c.ci ? R.cps[c.ci - 1] : [c.x, c.z]; c.x = prev[0]; c.z = prev[1]; c.h = Math.atan2(-(rx - c.x), -(rz - c.z)); c.speed = c.lx = c.lz = 0; c.rev = 0; c.noProg = 0; c.bestD = 1e9; } }
     if (c.ci >= R.cps.length && !R.done) { R.done = true; return endRace(false); }
     const gap = raceProg(c, c.ci) - raceProg(player, R.pi);
-    c.max = c.base * (R.type === 'drag' ? 1 : gap < -120 ? 1.07 : gap > 220 ? 0.94 : 1);
+    c.max = c.base * (R.type === 'drag' ? 1 : gap < -90 ? 1.09 : gap > 300 ? 0.97 : 1);
   }
 }
 
