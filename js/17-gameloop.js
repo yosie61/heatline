@@ -32,7 +32,9 @@ function frame(now) {
     grade.uniforms.speed.value = Math.min(1, Math.abs(player.speed) / 60); grade.uniforms.time.value = now / 1000 % 100;
     { const u = grade.uniforms.boost, tgt = player.boost ? Math.min(1, 0.55 + Math.abs(player.speed) / 80) : 0; u.value += (tgt - u.value) * Math.min(1, dt * (tgt > u.value ? 4 : 2.5)); if (u.value < 0.01 && !tgt) u.value = 0; } // weich ein- und ausblenden, bei hohem Tempo etwas stärker
     composer.render();
-  } else renderer.render(scene, camera);
+  } else { renderer.render(scene, camera);
+    // niedrige Grafikstufe ohne Nachbearbeitung: Nitro-Verwischung als weicher Rand über dem Bild
+    const fx = $('nitroFx'); if (fx) { const tgt = player.boost ? 1 : 0, v = (+fx.dataset.v || 0) + (tgt - (+fx.dataset.v || 0)) * Math.min(1, dt * (tgt ? 4 : 2.5)); fx.dataset.v = v; fx.style.opacity = v < 0.01 ? 0 : v.toFixed(2); } }
   unwarpCamera();
   brightnessCheck();
 }

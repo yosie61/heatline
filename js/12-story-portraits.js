@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- Story-Modus: aus der Haft zurück an die Spitze der Heatlist
-const QUAL_N = 2;
+const QUAL_N = 6;
 // Porträts im Comic-Neon-Stil, komplett als Vektorgrafik erzeugt (keine fremden Bilder)
 const SKIN = { a: ['#f6d2b8', '#d9a98a'], b: ['#e8b48f', '#c48b67'], c: ['#c98d62', '#a46c45'], d: ['#9a6440', '#7a4a2c'], e: ['#6e4428', '#52301a'] };
 function fshade(hex, f) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, m = v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)));
@@ -117,16 +117,16 @@ function streetRaces(t) {
   const out = [];
   for (let i = 0; i < EV_TYPES.length; i++) { const [name, nick] = DRIVERS[(t * 8 + i) % DRIVERS.length], k = (t * 3 + i) % 8, type = EV_TYPES[i], risk = (t + i) % 3;
     const e = { street: true, t, id: 's' + t + '_' + i, type, risk, spot: SPOTS[(t + i * 3) % SPOTS.length], name, nick, kind: SKINDS[k], color: PAINTS[(t * 5 + i * 7) % PAINTS.length],
-      accent: 0x18181c, livery: i % 3, wing: i % 3 === 2 ? 2 : 0, rims: 'silber', max: 40.5 + t * 1.45 + (i % 3) * 1.3, acc: 0.8 + t * 0.025 + (i % 3) * 0.025,
+      accent: 0x18181c, livery: i % 3, wing: i % 3 === 2 ? 2 : 0, rims: 'silber', max: 42.5 + t * 1.5 + (i % 3) * 1.4, acc: 0.85 + t * 0.026 + (i % 3) * 0.028,
       reward: Math.round((500 + t * 260 + (i % 4) * 150) * ({ circuit: 1.3, elim: 1.6, drag: 0.8, pursuit: 1.2 }[type] || 1) * (1 + (type === 'pursuit' ? 0 : risk) * 0.15) / 50) * 50, car: CAR_KINDS[SKINDS[k]].name,
-      len: type === 'sprint' ? 22 + (i % 3) * 4 : type === 'time' || type === 'trial' ? 20 : 16, target: 0, pace: 24 + t * 1.1 };
-    if (type === 'speed') e.target = kmh(25 + t * 1.3); // Durchschnitt an allen Blitzern
+      len: type === 'sprint' ? 22 + (i % 3) * 4 : type === 'time' || type === 'trial' ? 20 : 16, target: 0, pace: 26 + t * 1.2 };
+    if (type === 'speed') e.target = kmh(27 + t * 1.4); // Durchschnitt an allen Blitzern
     out.push(e); }
   return EV_CACHE[t] = out;
 }
 const curRival = () => RIVALS[Math.min(SAVE.beaten, HL - 1)];
 function qualOf() {
-  const rv = curRival(), wins = (SAVE.sw[SAVE.beaten] || []).length, have = player.max, need = rv.max - 2;
+  const rv = curRival(), wins = (SAVE.sw[SAVE.beaten] || []).length, have = player.max, need = rv.max;
   return { rv, wins, have, need, fast: have >= need - 0.01, ready: wins >= QUAL_N && have >= need - 0.01 };
 }
 function goalText() {
