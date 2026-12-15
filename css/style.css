@@ -314,3 +314,7 @@ html.duo-p .spd{left:calc(50% - 34px)}
 .hr .mb{touch-action:manipulation}
 .list .hr,.hr{touch-action:pan-y}
 #nitroFx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:1;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:radial-gradient(ellipse at 50% 55%,transparent 30%,#000 85%);mask-image:radial-gradient(ellipse at 50% 55%,transparent 30%,#000 85%)}
+/* Sprach- und Untertitel-Knöpfe (Optionen) */
+.lg2{min-width:78px;min-height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(11,6,24,.55);color:#fff;font:700 14px 'Chakra Petch',sans-serif;cursor:pointer}
+.lg2.sel{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 12px rgba(255,176,46,.5)}
+body.nosubs #story.cine.clip #stTxt{visibility:hidden}
