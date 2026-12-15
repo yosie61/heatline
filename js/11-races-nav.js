@@ -257,7 +257,7 @@ function updateGuide(now) {
   const turnTxt = kind === 'left' ? 'links' : 'rechts';
   if (state === 'now') { $('gDist').textContent = 'JETZT ' + turnTxt.toUpperCase(); $('gText').textContent = 'Einlenken!'; }
   else if (state === 'brake') { $('gDist').textContent = 'BREMSEN'; $('gText').textContent = 'auf ' + Math.round(vs * 3.6 / 5) * 5 + ' km/h · ' + turnTxt + ' in ' + m + ' m'; }
-  else { $('gDist').textContent = m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m'; $('gText').textContent = { straight: 'Geradeaus', left: 'Links abbiegen', right: 'Rechts abbiegen', finish: R.active ? 'Ziel' : NAV.spot.label }[kind]; }
+  else { $('gDist').textContent = m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m'; $('gText').textContent = { straight: 'Geradeaus', left: 'Links abbiegen', right: 'Rechts abbiegen', finish: R.active ? 'Ziellinie' : NAV.spot.label }[kind]; }
   G2.classList.toggle('near', state === 'near'); G2.classList.toggle('brake', state === 'brake'); G2.classList.toggle('now', state === 'now');
   // Balken zählt die letzten 150 m bis zum Abbiegepunkt herunter
   $('gFill').style.width = (tb ? (state === 'now' ? 100 : Math.max(0, Math.min(100, 100 - dist / 1.5))) : 0) + '%';

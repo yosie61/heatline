@@ -303,3 +303,7 @@ html.duo-in #story{place-items:end start}html.duo-in #story .sbox{width:calc(50%
 /* Duo hochkant (außen 466x678, innen 626x890): Drift-Knopf über den Lenkbalken, Tacho leicht nach links, damit nichts übereinanderliegt */
 html.duo-p #bD{right:auto;left:calc(var(--pL) + 8px);bottom:calc(var(--pB) + 110px)}
 html.duo-p .spd{left:calc(50% - 34px)}
+/* Sprach- und Untertitel-Knöpfe (Optionen) */
+.lg2{min-width:78px;min-height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(11,6,24,.55);color:#fff;font:700 14px 'Chakra Petch',sans-serif;cursor:pointer}
+.lg2.sel{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 12px rgba(255,176,46,.5)}
+body.nosubs #story.cine.clip #stTxt{visibility:hidden}

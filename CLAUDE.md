@@ -8,6 +8,8 @@ Statisches Browser-Spiel (Three.js), Deploy über Netlify ohne Build-Schritt (`n
 |---|---|
 | `index.html` | HUD, Menüs, Titel (HTML-Gerüst), Script-Reihenfolge |
 | `css/style.css` | Alle Styles |
+| `js/00-i18n.js` | Mehrsprachigkeit: Sprachwahl (Browsersprache, gespeichert), automatische DOM-Übersetzung, `storyText`, Untertitel-Schalter |
+| `js/i18n/<code>.js` | Sprachpaket (`I18N.<code> = {name, speech, ui, words, story}`), z. B. `en.js`. Quelltexte im Code bleiben Deutsch; neue Sprache = neue Datei + `<script>` in `index.html` |
 | `js/01-core.js` | Renderer, Szene, Kamera, Hilfsfunktionen (`$`, `lin`, `canvasTex`) |
 | `js/02-materials-sky.js` | Foto-Material (`photoMat`), Himmel, Berge, Sonne |
 | `js/03-textures.js` | Prozedurale Texturen, Normal-Maps, Umgebungs-HDRI |
@@ -30,5 +32,7 @@ Statisches Browser-Spiel (Three.js), Deploy über Netlify ohne Build-Schritt (`n
 | `js/data/faces.js` | Eingebettete Porträtbilder (`FACE_IMG`), nicht lesen |
 | `cars/` | Meshy-Modelle als JSON plus Texturen (`*_c/_m/_n.jpg`) |
 | `clips/`, `lib/` | Videoclips, Three.js und Post-Processing-Bibliotheken |
+
+Neue Texte: deutscher Text im Code/HTML, Übersetzung als Eintrag in `js/i18n/*.js` (`ui`, `{0}` = Platzhalter). Story-Zeilen: ID = Szene_Zeile (`ready8_2`), gleich den Clip-Dateinamen. Untertitel zu Clips: ohne Zusatz zeigt das Spiel die Story-Zeile in der gewählten Sprache; optional `clips/<clip>.<sprache>.vtt` für Zeitmarken.
 
 Testen lokal: `python3 -m http.server`, dann `index.html` öffnen (`?test` schaltet alle Autos frei).
