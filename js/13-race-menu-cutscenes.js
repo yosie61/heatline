@@ -89,7 +89,7 @@ function drawEvMap(r) {
   g.drawImage(mapBase(), MB.x0, MB.z0);
   const NAMES = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', island: 'Insel' }; // Viertelnamen nur auf der großen Karte
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 46px system-ui, sans-serif';
-  for (const d in MB.labels) { const [a, b, n] = MB.labels[d], x = (a / n + 0.5) * CELL, z = (b / n + 0.5) * CELL, t = NAMES[d].toUpperCase();
+  for (const d in MB.labels) { const [a, b, n] = MB.labels[d], x = (a / n + 0.5) * CELL, z = (b / n + 0.5) * CELL, t = trStr(NAMES[d]).toUpperCase();
     g.lineWidth = 7; g.strokeStyle = 'rgba(8,4,20,0.9)'; g.strokeText(t, x, z); g.fillStyle = '#e8f6ff'; g.fillText(t, x, z); }
   g.lineCap = 'round'; g.lineJoin = 'round';
   if (r) { g.strokeStyle = '#3fe0ff'; g.lineWidth = 9; g.shadowColor = '#3fe0ff'; g.shadowBlur = 12; g.beginPath(); r.nodes.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); g.shadowBlur = 0;
@@ -166,20 +166,27 @@ const VOICE = { Rosa: [1.1, 1], Du: [0.75, 0.95], Tarik: [1.15, 1.12], Bea: [1.2
   Mira: [1.1, 0.98], Bruno: [0.55, 0.88], Emre: [0.85, 1.05], Selin: [1.05, 1], Kaja: [1.0, 0.9], Malik: [0.8, 0.95], Viktor: [0.7, 0.88], Hanna: [0.95, 1], 'Der Graf': [0.6, 0.85] };
 const FEM = new Set(['Rosa', 'Bea', 'Lea', 'Fenja', 'Mira', 'Selin', 'Kaja', 'Hanna']);
 let deVoices = [];
-function loadVoices() { try { deVoices = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)); } catch (e) {} }
+function loadVoices() { try { deVoices = speechSynthesis.getVoices().filter(v => v.lang && v.lang.slice(0, 2).toLowerCase() === speechLang().slice(0, 2)); } catch (e) {} }
 try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
-function voiceFor(who) { if (!deVoices.length) return null; const f = deVoices.filter(v => /anna|petra|helena|katja|marlene|vicki|female|frau|google deutsch/i.test(v.name)), m = deVoices.filter(v => /markus|yannick|hans|stefan|conrad|male|mann/i.test(v.name));
+function voiceFor(who) { if (!deVoices.length) return null; const f = deVoices.filter(v => /anna|petra|helena|katja|marlene|vicki|female|frau|google deutsch|samantha|zira|susan|karen|moira|fiona|victoria|hazel|aria|jenny/i.test(v.name)), m = deVoices.filter(v => /markus|yannick|hans|stefan|conrad|male|mann|daniel|david|alex|mark|guy|james|george|ryan/i.test(v.name));
   return (FEM.has(who) ? f[0] : m[0]) || deVoices[0]; }
 function sayLine(who, txt, done) {
   try { speechSynthesis.cancel(); } catch (e) {}
   if (SAVE.mute || !window.speechSynthesis || !who) { done && setTimeout(done, 300); return; }
-  const u = new SpeechSynthesisUtterance(txt), [pi, ra] = VOICE[who] || [1, 1]; u.lang = 'de-DE'; u.pitch = pi; u.rate = ra; const v = voiceFor(who); if (v) u.voice = v;
+  const u = new SpeechSynthesisUtterance(txt), [pi, ra] = VOICE[who] || [1, 1]; u.lang = speechLang(); u.pitch = pi; u.rate = ra; const v = voiceFor(who); if (v) u.voice = v;
   u.onstart = () => { $('stFace').classList.add('talk'); $('stWave').classList.add('on'); };
   u.onend = u.onerror = () => { $('stFace').classList.remove('talk'); $('stWave').classList.remove('on'); done && done(); };
   try { speechSynthesis.speak(u); } catch (e) { done && done(); }
 }
 function typeText(txt) { const el = $('stTxt'); clearInterval(typeText.t); let i = 0; el.textContent = ''; typeText.full = txt;
   typeText.t = setInterval(() => { i += 2; el.textContent = txt.slice(0, i); if (i >= txt.length) { clearInterval(typeText.t); typeText.t = 0; } }, 28); }
+// Untertitel zu einem Clip: Der Ton der Clips ist Englisch. Standard ist die ganze Zeile in der gewählten Sprache (aus den Story-Texten).
+// Liegt zusätzlich eine WebVTT-Datei <clip>.<sprache>.vtt neben dem Clip (z. B. clips/ready8_1.de.vtt), werden stattdessen deren Zeitmarken genutzt.
+function clipSubs(v, src) {
+  const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.srclang = LANG; tr.src = src.replace(/\.mp4$/, '.' + LANG + '.vtt'); v.appendChild(tr); tr.track.mode = 'hidden';
+  tr.addEventListener('load', () => { const cs = tr.track.cues; if (!cs || !cs.length) return; const el = $('stTxt'), full = el.textContent; el.textContent = '';
+    tr.track.addEventListener('cuechange', () => { const a = tr.track.activeCues; el.textContent = a && a.length ? [...a].map(c => c.text).join('\n') : ''; }); });
+}
 function storyStop() { try { speechSynthesis.cancel(); } catch (e) {} clearInterval(typeText.t); const v = $('stFace').querySelector('video'); if (v) v.pause(); $('stFace').classList.remove('talk'); $('stWave').classList.remove('on'); }
 function story(key, force) {
   if ((!SAVE.story && !force) || !STORY[key] || (SAVE.seen[key] && !force)) return false;
@@ -191,9 +198,9 @@ function storyNext() {
   if (!storyQ || !storyQ.length) { $('story').style.display = 'none'; storyQ = null;
     if ($('menu').style.display !== 'grid') { document.body.classList.remove('paused'); running = true; last = performance.now(); }
     setTimeout(storyCheck, 300); return; }
-  const [who, txt] = storyQ.shift(); $('stWho').textContent = who; $('stWho').style.display = who ? '' : 'none'; const fk = who && (FACES[who] ? who : FACES[who.split(' ')[0]] ? who.split(' ')[0] : null); storyLine++; const clip = CLIPS[storyKey + '_' + storyLine];
-  $('stFace').innerHTML = clip ? `<video src="${clip}" playsinline autoplay></video>` : fk ? faceSvg(fk, 'st') : ''; $('stFace').style.display = clip || fk ? '' : 'none';
-  if ($('story').classList.contains('cine')) { typeText(txt); if (clip) { const v = $('stFace').querySelector('video'); v.muted = !!SAVE.mute; v.play().catch(() => {}); } else sayLine(who === 'Du' ? 'Du' : fk, txt); } else $('stTxt').textContent = txt;
+  const [who, txt0] = storyQ.shift(), txt = storyText(storyKey, STORY[storyKey].length - storyQ.length, txt0); $('stWho').textContent = who; $('stWho').style.display = who ? '' : 'none'; const fk = who && (FACES[who] ? who : FACES[who.split(' ')[0]] ? who.split(' ')[0] : null); storyLine++; const clip = CLIPS[storyKey + '_' + storyLine];
+  $('story').classList.toggle('clip', !!clip); $('stFace').innerHTML = clip ? `<video src="${clip}" playsinline autoplay></video>` : fk ? faceSvg(fk, 'st') : ''; $('stFace').style.display = clip || fk ? '' : 'none';
+  if ($('story').classList.contains('cine')) { if (clip) { $('stTxt').textContent = txt; const v = $('stFace').querySelector('video'); v.muted = !!SAVE.mute; clipSubs(v, clip); v.play().catch(() => {}); } else { typeText(txt); sayLine(who === 'Du' ? 'Du' : fk, txt); } } else $('stTxt').textContent = txt;
   $('stTxt').classList.toggle('narr', !who);
 }
 // prüft nach Rennen, Tuning oder Kauf, ob ein Story-Ereignis fällig ist
