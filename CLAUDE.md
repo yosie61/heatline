@@ -32,3 +32,5 @@ Statisches Browser-Spiel (Three.js), Deploy über Netlify ohne Build-Schritt (`n
 | `clips/`, `lib/` | Videoclips, Three.js und Post-Processing-Bibliotheken |
 
 Testen lokal: `python3 -m http.server`, dann `index.html` öffnen (`?test` schaltet alle Autos frei).
+
+Hinweise zu Karriere und Optik: `QUAL_N` (js/12) = Zahl der Quali-Siege vor einem Duell; Rundkurse (`loopRoute`, js/11) liefern `loop: true`, sonst läuft das Rennen mit einer Runde; die Option `clean` (Optik → „Gelbgrüne Flecken unten“) dunkelt gelbgrüne Dekor-Flecken der Meshy-Texturen im Shader ab (`uClean`, js/08).
