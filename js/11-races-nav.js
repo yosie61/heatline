@@ -116,17 +116,19 @@ function makeTurnSet() {
   const g = new THREE.Group(); g.visible = false; scene.add(g); const mat = new THREE.MeshBasicMaterial({ map: TM_TEX, toneMapped: false, side: THREE.DoubleSide }), panels = [];
   for (let k = 0; k < 7; k++) { const q = new THREE.Group(), pn = new THREE.Mesh(TM_PANEL, mat); pn.position.y = 1.75; q.add(pn);
     for (const s of [-0.55, 0.55]) { const l = new THREE.Mesh(TM_LEG, TM_LEGM); l.position.set(s, 0.35, 0); q.add(l); } g.add(q); panels.push({ q, pn }); }
-  g.userData = { mat, panels }; return g; }
+  const ground = []; for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(TM_PANEL, mat); m.renderOrder = 3; g.add(m); ground.push(m); }
+  g.userData = { mat, panels, ground }; return g; }
 const turnSets = [makeTurnSet(), makeTurnSet()];
 function placeTurnSet(T, a, b, c, kind, col, now, fade) {
   const L1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d1x = (b[0] - a[0]) / L1, d1z = (b[1] - a[1]) / L1, rx = -d1z, rz = d1x, sd = kind === 'left' ? -1 : 1;
   const yaw = Math.atan2(-d1x, -d1z), P = T.userData.panels; T.visible = true;
-  // Reihe quer über der Geradeaus-Ausfahrt, knapp hinter der Kreuzung
-  const fx = b[0] + d1x * (ROAD / 2 + 2.2), fz = b[1] + d1z * (ROAD / 2 + 2.2);
-  for (let k = 0; k < 5; k++) { const o = (k - 2) * 2.55, q = P[k].q; q.position.set(fx + rx * o, 0, fz + rz * o); q.rotation.y = yaw; P[k].pn.scale.x = sd; }
-  // zwei Tafeln an der Außenecke, schräg zur Kurve
-  for (let k = 5; k < 7; k++) { const q = P[k].q, back = ROAD / 2 + 3 + (k - 5) * 5, o = -sd * (ROAD / 2 + 1.4);
-    q.position.set(b[0] - d1x * back + rx * o, 0, b[1] - d1z * back + rz * o); q.rotation.y = yaw - sd * 0.3; P[k].pn.scale.x = sd; }
+  // Tafeln stehen nur noch am Straßenrand (Außenseite der Kurve), nie auf der Fahrbahn: drei hinter der Kreuzung, zwei davor
+  const ro = -sd * (ROAD / 2 + 1.6);
+  for (let k = 0; k < 5; k++) { const q = P[k].q, back = k < 3 ? -(ROAD / 2 + 3 + k * 4.5) : ROAD / 2 + 4 + (k - 3) * 7;
+    q.visible = true; q.position.set(b[0] - d1x * back + rx * ro, 0, b[1] - d1z * back + rz * ro); q.rotation.y = yaw - sd * 0.25; P[k].pn.scale.x = sd; }
+  for (let k = 5; k < 7; k++) P[k].q.visible = false;
+  // flache Pfeile auf der Fahrbahn vor der Kreuzung zeigen schräg in die Kurvenrichtung
+  const GR = T.userData.ground; GR.forEach((m, k) => { m.visible = fade >= 1; const back = 22 + k * 15; m.position.set(b[0] - d1x * back + rx * sd * 3.2, 0.13, b[1] - d1z * back + rz * sd * 3.2); m.rotation.set(-Math.PI / 2, sd * Math.PI / 4, 0, 'YXZ'); m.scale.set(sd * 1.5, 1.5, 1); });
   const wave = 0.75 + 0.25 * Math.sin(now / 140); T.userData.mat.color.setRGB(...col.map(v => v * wave * fade));
 }
 function placeTurnMark(a, b, c, kind, col, now) { placeTurnSet(turnSets[0], a, b, c, kind, col, now, 1); }
