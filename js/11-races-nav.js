@@ -111,24 +111,24 @@ const TM_TEX = (() => { const cv = document.createElement('canvas'); cv.width = 
   g.fillStyle = 'rgba(12,12,16,.92)'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 7; g.strokeRect(4, 4, 120, 120);
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(30, 18); g.lineTo(62, 18); g.lineTo(104, 64); g.lineTo(62, 110); g.lineTo(30, 110); g.lineTo(72, 64); g.closePath(); g.fill();
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
+const TM_ARROW = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const g = cv.getContext('2d');
+  g.beginPath(); g.moveTo(22, 14); g.lineTo(60, 14); g.lineTo(108, 64); g.lineTo(60, 114); g.lineTo(22, 114); g.lineTo(70, 64); g.closePath();
+  g.lineWidth = 9; g.strokeStyle = 'rgba(10,10,14,.85)'; g.stroke(); g.fillStyle = '#fff'; g.fill();
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
 const TM_PANEL = new THREE.PlaneGeometry(2.1, 2.1), TM_LEG = new THREE.BoxGeometry(0.12, 0.7, 0.12), TM_LEGM = new THREE.MeshBasicMaterial({ color: 0x1c1c22 });
 function makeTurnSet() {
   const g = new THREE.Group(); g.visible = false; scene.add(g); const mat = new THREE.MeshBasicMaterial({ map: TM_TEX, toneMapped: false, side: THREE.DoubleSide }), panels = [];
   for (let k = 0; k < 7; k++) { const q = new THREE.Group(), pn = new THREE.Mesh(TM_PANEL, mat); pn.position.y = 1.75; q.add(pn);
     for (const s of [-0.55, 0.55]) { const l = new THREE.Mesh(TM_LEG, TM_LEGM); l.position.set(s, 0.35, 0); q.add(l); } g.add(q); panels.push({ q, pn }); }
-  const ground = []; for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(TM_PANEL, mat); m.renderOrder = 3; g.add(m); ground.push(m); }
-  g.userData = { mat, panels, ground }; return g; }
+  const gmat = new THREE.MeshBasicMaterial({ map: TM_ARROW, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), ground = []; for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(TM_PANEL, gmat); m.renderOrder = 3; g.add(m); ground.push(m); }
+  g.userData = { mat: gmat, panels, ground }; return g; }
 const turnSets = [makeTurnSet(), makeTurnSet()];
 function placeTurnSet(T, a, b, c, kind, col, now, fade) {
   const L1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d1x = (b[0] - a[0]) / L1, d1z = (b[1] - a[1]) / L1, rx = -d1z, rz = d1x, sd = kind === 'left' ? -1 : 1;
   const yaw = Math.atan2(-d1x, -d1z), P = T.userData.panels; T.visible = true;
-  // Tafeln stehen nur noch am Straßenrand (Außenseite der Kurve), nie auf der Fahrbahn: drei hinter der Kreuzung, zwei davor
-  const ro = -sd * (ROAD / 2 + 1.6);
-  for (let k = 0; k < 5; k++) { const q = P[k].q, back = k < 3 ? -(ROAD / 2 + 3 + k * 4.5) : ROAD / 2 + 4 + (k - 3) * 7;
-    q.visible = true; q.position.set(b[0] - d1x * back + rx * ro, 0, b[1] - d1z * back + rz * ro); q.rotation.y = yaw - sd * 0.25; P[k].pn.scale.x = sd; }
-  for (let k = 5; k < 7; k++) P[k].q.visible = false;
-  // flache Pfeile auf der Fahrbahn vor der Kreuzung zeigen schräg in die Kurvenrichtung
-  const GR = T.userData.ground; GR.forEach((m, k) => { m.visible = fade >= 1; const back = 22 + k * 15; m.position.set(b[0] - d1x * back + rx * sd * 3.2, 0.13, b[1] - d1z * back + rz * sd * 3.2); m.rotation.set(-Math.PI / 2, sd * Math.PI / 4, 0, 'YXZ'); m.scale.set(sd * 1.5, 1.5, 1); });
+  // Keine stehenden Tafeln mehr (wirkten wie Hindernisse): nur flache, leuchtende Pfeile auf der Fahrspur vor der Kreuzung, schräg in Kurvenrichtung
+  for (const pl of P) pl.q.visible = false;
+  const GR = T.userData.ground; GR.forEach((m, k) => { m.visible = fade >= 1; const back = 14 + k * 11; m.position.set(b[0] - d1x * back + rx * sd * 3.4, 0.14, b[1] - d1z * back + rz * sd * 3.4); m.rotation.set(-Math.PI / 2, sd * Math.PI / 4, 0, 'YXZ'); m.scale.set(-sd * 2.0, 2.0, 1); });
   const wave = 0.75 + 0.25 * Math.sin(now / 140); T.userData.mat.color.setRGB(...col.map(v => v * wave * fade));
 }
 function placeTurnMark(a, b, c, kind, col, now) { placeTurnSet(turnSets[0], a, b, c, kind, col, now, 1); }
