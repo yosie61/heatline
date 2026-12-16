@@ -34,12 +34,25 @@ function placeGate() {
   gate.position.set(x, 0, z); gate.rotation.y = Math.abs(x - px) > Math.abs(z - pz) ? Math.PI / 2 : 0; gate.visible = true;
   gate.userData.ban.material = k === R.cps.length - 1 ? gate.userData.fm : gate.userData.bm;
 }
+// Eckpunkte einer geschlossenen Schleife ab (i0, j0) mit den Seitenlängen |a| x |b| Blöcken: Rechteck, L-Form, U-Form (Einbuchtung) oder Rechteck mit Schikane.
+// Alle Formen laufen nur an Straßen entlang; L- und Schikane-Formen sind so lang wie das Rechteck, die U-Form etwas länger.
+function loopShape(i0, j0, a, b, varied) {
+  const A = Math.abs(a), B = Math.abs(b), sa = Math.sign(a), sb = Math.sign(b), r = Math.random(), ri = n => 1 + Math.floor(Math.random() * Math.max(1, n));
+  let P; const kind = !varied ? 0 : r < 0.2 ? 0 : r < 0.5 ? 1 : r < 0.72 ? 2 : 3;
+  if (kind === 1 && A >= 3 && B >= 3) { const c = ri(B - 2), d = ri(A - 2); P = [[0, 0], [A, 0], [A, c], [d, c], [d, B], [0, B]]; } // L-Form: eine Ecke fehlt
+  else if (kind === 2 && A >= 4 && B >= 3) { const m1 = ri(A - 3), m2 = m1 + 2, n = ri(Math.min(2, B - 2)); P = [[0, 0], [A, 0], [A, B], [m2, B], [m2, B - n], [m1, B - n], [m1, B], [0, B]]; } // U-Form: Einbuchtung oben
+  else if (kind === 3 && A >= 4) { const p = ri(A - 3), q = p + 2; P = [[0, 0], [p, 0], [p, -1], [q, -1], [q, 0], [A, 0], [A, B], [0, B]]; } // Schikane: kurzer Ausschlag nach außen
+  else P = [[0, 0], [A, 0], [A, B], [0, B]];
+  const sw = varied && Math.random() < 0.5, out = P.map(([x, z]) => sw ? [i0 + z * sb, j0 + x * sa] : [i0 + x * sa, j0 + z * sb]); out.push([i0, j0]); return out;
+}
 // Rundkurs: Schleife um einen Block-Verbund, zurück zum Start
-function loopRoute() {
+function loopRoute(maxSide) {
   const [i0, j0] = nearestNode(player.x, player.z);
-  for (let t = 0; t < 300; t++) {
-    const w = t < 100 ? 2 : 1, a = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4))), b = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4)));
-    const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
+  for (let t = 0; t < 400; t++) {
+    // zuerst große Schleifen (4 bis maxSide Blöcke je Seite, ca. 900 bis 1600 m pro Runde), erst danach kleinere
+    const lo = t < 150 ? 4 : t < 280 ? 2 : 1, span = t < 150 ? (maxSide || 7) - 3 : t < 280 ? 2 : 3, sg = () => Math.random() < 0.5 ? 1 : -1;
+    const a = sg() * (lo + Math.floor(Math.random() * span)), b = sg() * (lo + Math.floor(Math.random() * span));
+    const corners = loopShape(i0, j0, a, b, t < 280), nodes = [[i0, j0]]; let ok = true;
     for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
       while ((ci !== ti || cj !== tj) && ok) { const ni = ci + Math.sign(ti - ci), nj = ci === ti ? cj + Math.sign(tj - cj) : cj;
         if (!edgesOf(ci, cj).some(([x, y]) => x === ni && y === nj)) ok = false; else { ci = ni; cj = nj; nodes.push([ci, cj]); } } }
@@ -54,17 +67,19 @@ const routeLen = r => { let L = 0; for (let k = 1; k < r.nodes.length; k++) L +=
 function dragRoute() {
   const [i0, j0] = nearestNode(player.x, player.z); let best = null;
   for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let i = i0, j = j0; const nodes = [[i, j]];
-    while (nodes.length < 9 && edgesOf(i, j).some(([a, b]) => a === i + di && b === j + dj)) { i += di; j += dj; nodes.push([i, j]); }
+    while (nodes.length < 17 && edgesOf(i, j).some(([a, b]) => a === i + di && b === j + dj)) { i += di; j += dj; nodes.push([i, j]); }
     if (!best || nodes.length > best.length) best = nodes; }
   if (best.length < 4) return makeRoute(6);
   const nodes = best.map(n => inter(...n)); return { nodes, cps: nodes.slice(1).filter((n, k, a) => k % 2 === 1 || k === a.length - 1) };
 }
-const LAPS = { circuit: 2, elim: 3 };
+const LAPS = { circuit: 3, elim: 3 };
 const trialTarget = (e, r) => Math.round(8 + routeLen(r) / (e.pace * 1.12));
+// Zufallsstrecke, die in Sackgassen oft zu früh endet: mehrere Versuche, die erste mit mindestens 90 % der Wunschlänge gewinnt
+function longRoute(len) { let best = null; for (let t = 0; t < 14; t++) { const r = makeRoute(len); if (!best || r.nodes.length > best.nodes.length) best = r; if (r.nodes.length > len * 0.9) break; } return best; }
 function routeFor(rv) {
   if (rv.type === 'pursuit') return null;
   if (rv.route && rv.routeAt && Math.hypot(rv.routeAt[0] - player.x, rv.routeAt[1] - player.z) < 5) return rv.route;
-  const r = rv.type === 'circuit' || rv.type === 'elim' ? loopRoute() : rv.type === 'drag' ? dragRoute() : makeRoute(rv.len || 14 + Math.floor(Math.random() * 6));
+  const r = rv.type === 'circuit' ? loopRoute(7) : rv.type === 'elim' ? loopRoute(6) : rv.type === 'drag' ? dragRoute() : longRoute(rv.len || 14 + Math.floor(Math.random() * 6));
   rv.route = r; rv.routeAt = [player.x, player.z]; return r;
 }
 function startRace(rv) {
@@ -111,22 +126,24 @@ const TM_TEX = (() => { const cv = document.createElement('canvas'); cv.width = 
   g.fillStyle = 'rgba(12,12,16,.92)'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 7; g.strokeRect(4, 4, 120, 120);
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(30, 18); g.lineTo(62, 18); g.lineTo(104, 64); g.lineTo(62, 110); g.lineTo(30, 110); g.lineTo(72, 64); g.closePath(); g.fill();
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
+const TM_ARROW = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const g = cv.getContext('2d');
+  g.beginPath(); g.moveTo(22, 14); g.lineTo(60, 14); g.lineTo(108, 64); g.lineTo(60, 114); g.lineTo(22, 114); g.lineTo(70, 64); g.closePath();
+  g.lineWidth = 9; g.strokeStyle = 'rgba(10,10,14,.85)'; g.stroke(); g.fillStyle = '#fff'; g.fill();
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
 const TM_PANEL = new THREE.PlaneGeometry(2.1, 2.1), TM_LEG = new THREE.BoxGeometry(0.12, 0.7, 0.12), TM_LEGM = new THREE.MeshBasicMaterial({ color: 0x1c1c22 });
 function makeTurnSet() {
   const g = new THREE.Group(); g.visible = false; scene.add(g); const mat = new THREE.MeshBasicMaterial({ map: TM_TEX, toneMapped: false, side: THREE.DoubleSide }), panels = [];
   for (let k = 0; k < 7; k++) { const q = new THREE.Group(), pn = new THREE.Mesh(TM_PANEL, mat); pn.position.y = 1.75; q.add(pn);
     for (const s of [-0.55, 0.55]) { const l = new THREE.Mesh(TM_LEG, TM_LEGM); l.position.set(s, 0.35, 0); q.add(l); } g.add(q); panels.push({ q, pn }); }
-  g.userData = { mat, panels }; return g; }
+  const gmat = new THREE.MeshBasicMaterial({ map: TM_ARROW, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), ground = []; for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(TM_PANEL, gmat); m.renderOrder = 3; g.add(m); ground.push(m); }
+  g.userData = { mat: gmat, panels, ground }; return g; }
 const turnSets = [makeTurnSet(), makeTurnSet()];
 function placeTurnSet(T, a, b, c, kind, col, now, fade) {
   const L1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d1x = (b[0] - a[0]) / L1, d1z = (b[1] - a[1]) / L1, rx = -d1z, rz = d1x, sd = kind === 'left' ? -1 : 1;
   const yaw = Math.atan2(-d1x, -d1z), P = T.userData.panels; T.visible = true;
-  // Reihe quer über der Geradeaus-Ausfahrt, knapp hinter der Kreuzung
-  const fx = b[0] + d1x * (ROAD / 2 + 2.2), fz = b[1] + d1z * (ROAD / 2 + 2.2);
-  for (let k = 0; k < 5; k++) { const o = (k - 2) * 2.55, q = P[k].q; q.position.set(fx + rx * o, 0, fz + rz * o); q.rotation.y = yaw; P[k].pn.scale.x = sd; }
-  // zwei Tafeln an der Außenecke, schräg zur Kurve
-  for (let k = 5; k < 7; k++) { const q = P[k].q, back = ROAD / 2 + 3 + (k - 5) * 5, o = -sd * (ROAD / 2 + 1.4);
-    q.position.set(b[0] - d1x * back + rx * o, 0, b[1] - d1z * back + rz * o); q.rotation.y = yaw - sd * 0.3; P[k].pn.scale.x = sd; }
+  // Keine stehenden Tafeln mehr (wirkten wie Hindernisse): nur flache, leuchtende Pfeile auf der Fahrspur vor der Kreuzung, schräg in Kurvenrichtung
+  for (const pl of P) pl.q.visible = false;
+  const GR = T.userData.ground; GR.forEach((m, k) => { m.visible = fade >= 1; const back = 14 + k * 11; m.position.set(b[0] - d1x * back + rx * sd * 3.4, 0.14, b[1] - d1z * back + rz * sd * 3.4); m.rotation.set(-Math.PI / 2, sd * Math.PI / 4, 0, 'YXZ'); m.scale.set(-sd * 2.0, 2.0, 1); });
   const wave = 0.75 + 0.25 * Math.sin(now / 140); T.userData.mat.color.setRGB(...col.map(v => v * wave * fade));
 }
 function placeTurnMark(a, b, c, kind, col, now) { placeTurnSet(turnSets[0], a, b, c, kind, col, now, 1); }
@@ -159,7 +176,7 @@ function spotList() {
     let k = hashStr(key) % C.length; while (used.has(k)) k = (k + 7) % C.length; used.add(k); return inter(...C[k]); };
   const shopN = nearestNode(inter(6, 6)[0] + CELL * 2, inter(6, 6)[1] - CELL); used.add(C.findIndex(n => n[0] === shopN[0] && n[1] === shopN[1]));
   const out = [{ kind: 'shop', label: 'Tuning-Werkstatt', pos: inter(...shopN) }];
-  const LOCN = { time: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], trial: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], drag: ['Küstengerade', 'Strandautobahn'] };
+  const LOCN = { time: SPOT_NAMES.time, trial: SPOT_NAMES.trial, drag: SPOT_NAMES.drag };
   for (const e of eventList()) { const id = e.duel ? 'duel' : e.id; if (!e.duel && LOCN[e.type]) e.spot = LOCN[e.type][hashStr(id) % LOCN[e.type].length]; out.push({ kind: e.duel ? 'duel' : 'ev', e: Object.assign(e, { id }), label: e.duel ? 'Heatlist-Duell #' + e.n : TYPE_NAME[e.type] + ' · ' + e.spot, pos: pick(id, e.duel ? null : e.type) }); }
   return out;
 }
