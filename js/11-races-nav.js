@@ -107,7 +107,7 @@ function startRace(rv) {
   }
   // Startaufstellung in Fahrtrichtung zum ersten Checkpoint
   player.x = n ? sx - side[0] * 2.6 : sx; player.z = n ? sz - side[1] * 2.6 : sz; player.h = h; player.speed = player.lx = player.lz = 0; player.nitro = 1;
-  Object.assign(R, { active: true, ni: null, rv, type, laps, lapN: route.cps.length, rival: rivals[0] || null, rivals, out: [], cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false, speeds: [],
+  Object.assign(R, { active: true, ni: null, rv, type, rt: route, laps, lapN: route.cps.length, rival: rivals[0] || null, rivals, out: [], cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false, speeds: [],
     tl: type === 'time' ? 14 : 0, target: type === 'trial' ? trialTarget(rv, route) : 0, launch: 0 });
   camera.position.set(player.x - Math.sin(h) * -6, 2, player.z - Math.cos(h) * -6);
   placeGate(); running = true; last = performance.now();
@@ -141,8 +141,8 @@ const turnSets = [makeTurnSet(), makeTurnSet()];
 function placeTurnSet(T, a, b, c, kind, col, now, fade) {
   const L1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d1x = (b[0] - a[0]) / L1, d1z = (b[1] - a[1]) / L1, rx = -d1z, rz = d1x, sd = kind === 'left' ? -1 : 1;
   const yaw = Math.atan2(-d1x, -d1z), P = T.userData.panels; T.visible = true;
-  // Keine stehenden Tafeln mehr (wirkten wie Hindernisse): nur flache, leuchtende Pfeile auf der Fahrspur vor der Kreuzung, schräg in Kurvenrichtung
-  for (const pl of P) pl.q.visible = false;
+  // Stehende Pfeiltafeln sauber am äußeren Straßenrand (hinter der Bordsteinkante, nie auf der Fahrbahn), dazu flache Pfeile auf der Fahrspur
+  P.forEach((pl, k) => { pl.q.visible = k < 5; if (k >= 5) return; const back = 13 + k * 9; pl.q.position.set(b[0] - d1x * back - rx * sd * 10.9, 0, b[1] - d1z * back - rz * sd * 10.9); pl.q.rotation.y = yaw; pl.pn.scale.x = sd; });
   const GR = T.userData.ground; GR.forEach((m, k) => { m.visible = fade >= 1; const back = 14 + k * 11; m.position.set(b[0] - d1x * back + rx * sd * 3.4, 0.14, b[1] - d1z * back + rz * sd * 3.4); m.rotation.set(-Math.PI / 2, sd * Math.PI / 4, 0, 'YXZ'); m.scale.set(-sd * 2.0, 2.0, 1); });
   const wave = 0.75 + 0.25 * Math.sin(now / 140); T.userData.mat.color.setRGB(...col.map(v => v * wave * fade));
 }
