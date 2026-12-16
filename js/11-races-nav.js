@@ -38,8 +38,8 @@ function placeGate() {
 function loopRoute(maxSide) {
   const [i0, j0] = nearestNode(player.x, player.z);
   for (let t = 0; t < 400; t++) {
-    // zuerst große Schleifen (3 bis maxSide Blöcke je Seite, ca. 700 bis 1100 m pro Runde), erst danach kleinere
-    const lo = t < 150 ? 3 : t < 280 ? 2 : 1, span = t < 150 ? (maxSide || 5) - 2 : t < 280 ? 2 : 3, sg = () => Math.random() < 0.5 ? 1 : -1;
+    // zuerst große Schleifen (4 bis maxSide Blöcke je Seite, ca. 900 bis 1600 m pro Runde), erst danach kleinere
+    const lo = t < 150 ? 4 : t < 280 ? 2 : 1, span = t < 150 ? (maxSide || 7) - 3 : t < 280 ? 2 : 3, sg = () => Math.random() < 0.5 ? 1 : -1;
     const a = sg() * (lo + Math.floor(Math.random() * span)), b = sg() * (lo + Math.floor(Math.random() * span));
     const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
     for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
@@ -56,17 +56,19 @@ const routeLen = r => { let L = 0; for (let k = 1; k < r.nodes.length; k++) L +=
 function dragRoute() {
   const [i0, j0] = nearestNode(player.x, player.z); let best = null;
   for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let i = i0, j = j0; const nodes = [[i, j]];
-    while (nodes.length < 9 && edgesOf(i, j).some(([a, b]) => a === i + di && b === j + dj)) { i += di; j += dj; nodes.push([i, j]); }
+    while (nodes.length < 17 && edgesOf(i, j).some(([a, b]) => a === i + di && b === j + dj)) { i += di; j += dj; nodes.push([i, j]); }
     if (!best || nodes.length > best.length) best = nodes; }
   if (best.length < 4) return makeRoute(6);
   const nodes = best.map(n => inter(...n)); return { nodes, cps: nodes.slice(1).filter((n, k, a) => k % 2 === 1 || k === a.length - 1) };
 }
-const LAPS = { circuit: 2, elim: 3 };
+const LAPS = { circuit: 3, elim: 3 };
 const trialTarget = (e, r) => Math.round(8 + routeLen(r) / (e.pace * 1.12));
+// Zufallsstrecke, die in Sackgassen oft zu früh endet: mehrere Versuche, die erste mit mindestens 90 % der Wunschlänge gewinnt
+function longRoute(len) { let best = null; for (let t = 0; t < 14; t++) { const r = makeRoute(len); if (!best || r.nodes.length > best.nodes.length) best = r; if (r.nodes.length > len * 0.9) break; } return best; }
 function routeFor(rv) {
   if (rv.type === 'pursuit') return null;
   if (rv.route && rv.routeAt && Math.hypot(rv.routeAt[0] - player.x, rv.routeAt[1] - player.z) < 5) return rv.route;
-  const r = rv.type === 'circuit' ? loopRoute(5) : rv.type === 'elim' ? loopRoute(4) : rv.type === 'drag' ? dragRoute() : makeRoute(rv.len || 14 + Math.floor(Math.random() * 6));
+  const r = rv.type === 'circuit' ? loopRoute(7) : rv.type === 'elim' ? loopRoute(6) : rv.type === 'drag' ? dragRoute() : longRoute(rv.len || 14 + Math.floor(Math.random() * 6));
   rv.route = r; rv.routeAt = [player.x, player.z]; return r;
 }
 function startRace(rv) {
