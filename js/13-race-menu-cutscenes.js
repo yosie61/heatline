@@ -57,13 +57,10 @@ function renderStreet() {
 function startEvent(e) { if (e.duel) { if (qualOf().ready) startRace(curRival()); return; } startRace(e); }
 // Stadtkarte im Luftbild-Stil: einmal vorgezeichnet (1 Pixel = 1 Meter), für Rennkarte und Minikarte
 let MAP_BASE = null; const MB = { x0: WX0 - 260, z0: WZ0 - 260, x1: ISL.x1 + 200, z1: WZ1 + 260 };
-function mapBase() {
-  if (MAP_BASE) return MAP_BASE;
-  const cv = document.createElement('canvas'), w = Math.ceil(MB.x1 - MB.x0), h = Math.ceil(MB.z1 - MB.z0); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'); g.translate(-MB.x0, -MB.z0);
-  g.fillStyle = '#1a2a1c'; g.fillRect(MB.x0, MB.z0, w, h);
+// Straßennetz, Gelände und Häuser von oben auf g (Weltkoordinaten, Ausschnitt x0..x1 / z0..z1). Gibt die Viertel-Summen für die Namen zurück.
+function paintMap(g, x0, z0, x1, z1) {
   const COL = { sea: '#0c2b45', water: '#12416a', beach: '#8a7d55', ibeach: '#8a7d55', island: '#24381f', land: '#22341f', down: '#2b2933', east: '#292b33', harbor: '#272c30', neu: '#2b2d38', sued: '#2e2a2b' };
-  const ci0 = Math.floor(MB.x0 / CELL), ci1 = Math.ceil(MB.x1 / CELL), cj0 = Math.floor(MB.z0 / CELL), cj1 = Math.ceil(MB.z1 / CELL), cnt = {};
+  const ci0 = Math.floor(x0 / CELL), ci1 = Math.ceil(x1 / CELL), cj0 = Math.floor(z0 / CELL), cj1 = Math.ceil(z1 / CELL), cnt = {};
   for (let i = ci0; i < ci1; i++) for (let j = cj0; j < cj1; j++) { const d = district(i, j); if (d === 'out') continue;
     g.fillStyle = COL[d] || COL.land; g.fillRect(i * CELL - 0.5, j * CELL - 0.5, CELL + 1, CELL + 1);
     if (d === 'land' && ((i * 7 + j * 3) % 5 < 2)) { g.fillStyle = (i + j) % 2 ? 'rgba(120,140,60,0.22)' : 'rgba(90,120,50,0.18)'; g.fillRect(i * CELL + 6, j * CELL + 6, CELL - 12, CELL - 12); } // Felder
@@ -81,20 +78,50 @@ function mapBase() {
     g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(x - fx / 2 + 1.5 + l * 3, z - fz / 2 + 1.5 + l * 3, fx, fz);
     const v = 58 + l * 70 | 0; g.fillStyle = `rgb(${v},${v - 4},${v + 12})`; g.fillRect(x - fx / 2, z - fz / 2, fx, fz);
     g.fillStyle = `rgba(255,255,255,${0.06 + l * 0.1})`; g.fillRect(x - fx / 2 + fx * 0.2, z - fz / 2 + fz * 0.2, fx * 0.6, fz * 0.6); }
-  MB.labels = cnt; MAP_BASE = cv; return cv;
+  return cnt;
 }
+function mapBase() {
+  if (MAP_BASE) return MAP_BASE;
+  const cv = document.createElement('canvas'), w = Math.ceil(MB.x1 - MB.x0), h = Math.ceil(MB.z1 - MB.z0); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.translate(-MB.x0, -MB.z0);
+  g.fillStyle = '#1a2a1c'; g.fillRect(MB.x0, MB.z0, w, h);
+  MB.labels = paintMap(g, MB.x0, MB.z0, MB.x1, MB.z1); MAP_BASE = cv; return cv;
+}
+// Karte im Rennmenü: mit Strecke auf die Strecke gezoomt (scharf gezeichnet), Start/Ziel und Fahrtrichtung markiert; ohne Strecke die ganze Karte
 function drawEvMap(r) {
-  const cv = $('evMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height, EW = ISL.x1 + 60 - WX0, EH = WZ1 - WZ0, sc = Math.min(W / EW, H / EH) * 0.95;
-  g.clearRect(0, 0, W, H); g.save(); g.translate((W - EW * sc) / 2 - WX0 * sc, (H - EH * sc) / 2 - WZ0 * sc); g.scale(sc, sc);
-  g.drawImage(mapBase(), MB.x0, MB.z0);
-  const NAMES = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', island: 'Insel' }; // Viertelnamen nur auf der großen Karte
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 46px system-ui, sans-serif';
-  for (const d in MB.labels) { const [a, b, n] = MB.labels[d], x = (a / n + 0.5) * CELL, z = (b / n + 0.5) * CELL, t = trStr(NAMES[d]).toUpperCase();
-    g.lineWidth = 7; g.strokeStyle = 'rgba(8,4,20,0.9)'; g.strokeText(t, x, z); g.fillStyle = '#e8f6ff'; g.fillText(t, x, z); }
+  const cv = $('evMap'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  const NAMES = { down: 'Innenstadt', east: 'Ostviertel', harbor: 'Hafen', neu: 'Neustadt', sued: 'Südstadt', island: 'Insel' };
+  const label = (t, x, z, px, col) => { g.font = `800 ${px}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = px * 0.16; g.strokeStyle = 'rgba(8,4,20,0.92)'; g.strokeText(t, x, z); g.fillStyle = col || '#e8f6ff'; g.fillText(t, x, z); };
+  if (!r) { // ganze Karte
+    const EW = ISL.x1 + 60 - WX0, EH = WZ1 - WZ0, sc = Math.min(W / EW, H / EH) * 0.95;
+    g.save(); g.translate((W - EW * sc) / 2 - WX0 * sc, (H - EH * sc) / 2 - WZ0 * sc); g.scale(sc, sc);
+    g.drawImage(mapBase(), MB.x0, MB.z0); mapBase();
+    for (const d in MB.labels) { const [a, b, n] = MB.labels[d]; label(trStr(NAMES[d]).toUpperCase(), (a / n + 0.5) * CELL, (b / n + 0.5) * CELL, 46); }
+    g.fillStyle = '#ffb02e'; g.beginPath(); g.arc(player.x, player.z, 16, 0, 7); g.fill(); g.restore(); return; }
+  // Ausschnitt um die Strecke, mindestens 520 Einheiten, im Seitenverhältnis der Karte
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of r.nodes) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const pad = 90, asp = W / H; let w = Math.max(520, x1 - x0 + pad * 2), h = Math.max(520, z1 - z0 + pad * 2); if (w / h < asp) w = h * asp; else h = w / asp;
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sc = W / w, vx0 = cx - w / 2, vz0 = cz - h / 2, vx1 = cx + w / 2, vz1 = cz + h / 2;
+  g.save(); g.translate(-vx0 * sc, -vz0 * sc); g.scale(sc, sc);
+  g.fillStyle = '#1a2a1c'; g.fillRect(vx0, vz0, w, h); const cnt = paintMap(g, vx0, vz0, vx1, vz1);
+  g.fillStyle = 'rgba(6,3,16,0.42)'; g.fillRect(vx0, vz0, w, h); // Karte abdunkeln, damit die Strecke leuchtet
   g.lineCap = 'round'; g.lineJoin = 'round';
-  if (r) { g.strokeStyle = '#3fe0ff'; g.lineWidth = 9; g.shadowColor = '#3fe0ff'; g.shadowBlur = 12; g.beginPath(); r.nodes.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); g.shadowBlur = 0;
-    const [ex, ez] = r.nodes[r.nodes.length - 1]; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ez, 14, 0, 7); g.fill(); g.fillStyle = '#ff3fa4'; g.beginPath(); g.arc(ex, ez, 8, 0, 7); g.fill(); }
-  g.fillStyle = '#ffb02e'; g.beginPath(); g.arc(player.x, player.z, 16, 0, 7); g.fill();
+  const path = () => { g.beginPath(); r.nodes.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); };
+  path(); g.strokeStyle = 'rgba(6,3,16,0.9)'; g.lineWidth = 17; g.stroke();
+  path(); g.strokeStyle = '#3fe0ff'; g.lineWidth = 10; g.shadowColor = '#3fe0ff'; g.shadowBlur = 14; g.stroke(); g.shadowBlur = 0;
+  // Fahrtrichtung: kleine Pfeile alle ca. 85 Einheiten entlang der Strecke
+  let acc = 40; for (let k = 1; k < r.nodes.length; k++) { const [ax, az] = r.nodes[k - 1], [bx, bz] = r.nodes[k], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
+    for (; acc < L; acc += 85) { const px = ax + dx * acc, pz = az + dz * acc; g.save(); g.translate(px, pz); g.rotate(Math.atan2(dz, dx)); g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -8); g.lineTo(-6, 8); g.closePath();
+      g.fillStyle = '#fff'; g.strokeStyle = 'rgba(6,3,16,0.9)'; g.lineWidth = 3; g.stroke(); g.fill(); g.restore(); } acc -= L; }
+  // Viertelnamen nur, wenn sie im Ausschnitt liegen
+  for (const d in cnt) { const [a, b, n] = cnt[d], x = (a / n + 0.5) * CELL, z = (b / n + 0.5) * CELL; if (NAMES[d] && x > vx0 + 80 && x < vx1 - 80 && z > vz0 + 40 && z < vz1 - 40) label(trStr(NAMES[d]).toUpperCase(), x, z, 24 / sc, 'rgba(232,246,255,0.8)'); }
+  // Start und Ziel
+  const [sx, sz] = r.nodes[0], [ex, ez] = r.nodes[r.nodes.length - 1], marker = (x, z, col, t, dz2) => { g.fillStyle = 'rgba(6,3,16,0.9)'; g.beginPath(); g.arc(x, z, 20, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, z, 14, 0, 7); g.fill(); label(t, x, z + dz2, 27 / sc, col); };
+  if (r.loop) marker(sx, sz, '#7dffa8', trStr('START / ZIEL'), -38);
+  else { marker(sx, sz, '#7dffa8', trStr('START'), -38); g.fillStyle = 'rgba(6,3,16,0.9)'; g.beginPath(); g.arc(ex, ez, 20, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ez, 14, 0, 7); g.fill(); g.fillStyle = '#111';
+    for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(ex, ez, 14, a * 1.5708, a * 1.5708 + 0.7854); g.lineTo(ex, ez); g.fill(); } label(trStr('ZIEL'), ex, ez - 38, 27 / sc, '#fff'); }
+  if (player.x > vx0 && player.x < vx1 && player.z > vz0 && player.z < vz1 && Math.hypot(player.x - sx, player.z - sz) > 45) { g.fillStyle = '#ffb02e'; g.beginPath(); g.arc(player.x, player.z, 11, 0, 7); g.fill(); }
   g.restore();
 }
 function evStep(d) { const n = eventList().length; EV_SEL = (EV_SEL + d + n) % n; renderStreet(); }

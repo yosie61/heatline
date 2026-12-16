@@ -34,6 +34,17 @@ function placeGate() {
   gate.position.set(x, 0, z); gate.rotation.y = Math.abs(x - px) > Math.abs(z - pz) ? Math.PI / 2 : 0; gate.visible = true;
   gate.userData.ban.material = k === R.cps.length - 1 ? gate.userData.fm : gate.userData.bm;
 }
+// Eckpunkte einer geschlossenen Schleife ab (i0, j0) mit den Seitenlängen |a| x |b| Blöcken: Rechteck, L-Form, U-Form (Einbuchtung) oder Rechteck mit Schikane.
+// Alle Formen laufen nur an Straßen entlang; L- und Schikane-Formen sind so lang wie das Rechteck, die U-Form etwas länger.
+function loopShape(i0, j0, a, b, varied) {
+  const A = Math.abs(a), B = Math.abs(b), sa = Math.sign(a), sb = Math.sign(b), r = Math.random(), ri = n => 1 + Math.floor(Math.random() * Math.max(1, n));
+  let P; const kind = !varied ? 0 : r < 0.2 ? 0 : r < 0.5 ? 1 : r < 0.72 ? 2 : 3;
+  if (kind === 1 && A >= 3 && B >= 3) { const c = ri(B - 2), d = ri(A - 2); P = [[0, 0], [A, 0], [A, c], [d, c], [d, B], [0, B]]; } // L-Form: eine Ecke fehlt
+  else if (kind === 2 && A >= 4 && B >= 3) { const m1 = ri(A - 3), m2 = m1 + 2, n = ri(Math.min(2, B - 2)); P = [[0, 0], [A, 0], [A, B], [m2, B], [m2, B - n], [m1, B - n], [m1, B], [0, B]]; } // U-Form: Einbuchtung oben
+  else if (kind === 3 && A >= 4) { const p = ri(A - 3), q = p + 2; P = [[0, 0], [p, 0], [p, -1], [q, -1], [q, 0], [A, 0], [A, B], [0, B]]; } // Schikane: kurzer Ausschlag nach außen
+  else P = [[0, 0], [A, 0], [A, B], [0, B]];
+  const sw = varied && Math.random() < 0.5, out = P.map(([x, z]) => sw ? [i0 + z * sb, j0 + x * sa] : [i0 + x * sa, j0 + z * sb]); out.push([i0, j0]); return out;
+}
 // Rundkurs: Schleife um einen Block-Verbund, zurück zum Start
 function loopRoute(maxSide) {
   const [i0, j0] = nearestNode(player.x, player.z);
@@ -41,7 +52,7 @@ function loopRoute(maxSide) {
     // zuerst große Schleifen (4 bis maxSide Blöcke je Seite, ca. 900 bis 1600 m pro Runde), erst danach kleinere
     const lo = t < 150 ? 4 : t < 280 ? 2 : 1, span = t < 150 ? (maxSide || 7) - 3 : t < 280 ? 2 : 3, sg = () => Math.random() < 0.5 ? 1 : -1;
     const a = sg() * (lo + Math.floor(Math.random() * span)), b = sg() * (lo + Math.floor(Math.random() * span));
-    const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
+    const corners = loopShape(i0, j0, a, b, t < 280), nodes = [[i0, j0]]; let ok = true;
     for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
       while ((ci !== ti || cj !== tj) && ok) { const ni = ci + Math.sign(ti - ci), nj = ci === ti ? cj + Math.sign(tj - cj) : cj;
         if (!edgesOf(ci, cj).some(([x, y]) => x === ni && y === nj)) ok = false; else { ci = ni; cj = nj; nodes.push([ci, cj]); } } }
