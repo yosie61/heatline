@@ -35,10 +35,12 @@ function placeGate() {
   gate.userData.ban.material = k === R.cps.length - 1 ? gate.userData.fm : gate.userData.bm;
 }
 // Rundkurs: Schleife um einen Block-Verbund, zurück zum Start
-function loopRoute() {
+function loopRoute(maxSide) {
   const [i0, j0] = nearestNode(player.x, player.z);
-  for (let t = 0; t < 300; t++) {
-    const w = t < 100 ? 2 : 1, a = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4))), b = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4)));
+  for (let t = 0; t < 400; t++) {
+    // zuerst große Schleifen (3 bis maxSide Blöcke je Seite, ca. 700 bis 1100 m pro Runde), erst danach kleinere
+    const lo = t < 150 ? 3 : t < 280 ? 2 : 1, span = t < 150 ? (maxSide || 5) - 2 : t < 280 ? 2 : 3, sg = () => Math.random() < 0.5 ? 1 : -1;
+    const a = sg() * (lo + Math.floor(Math.random() * span)), b = sg() * (lo + Math.floor(Math.random() * span));
     const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
     for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
       while ((ci !== ti || cj !== tj) && ok) { const ni = ci + Math.sign(ti - ci), nj = ci === ti ? cj + Math.sign(tj - cj) : cj;
@@ -64,7 +66,7 @@ const trialTarget = (e, r) => Math.round(8 + routeLen(r) / (e.pace * 1.12));
 function routeFor(rv) {
   if (rv.type === 'pursuit') return null;
   if (rv.route && rv.routeAt && Math.hypot(rv.routeAt[0] - player.x, rv.routeAt[1] - player.z) < 5) return rv.route;
-  const r = rv.type === 'circuit' || rv.type === 'elim' ? loopRoute() : rv.type === 'drag' ? dragRoute() : makeRoute(rv.len || 14 + Math.floor(Math.random() * 6));
+  const r = rv.type === 'circuit' ? loopRoute(5) : rv.type === 'elim' ? loopRoute(4) : rv.type === 'drag' ? dragRoute() : makeRoute(rv.len || 14 + Math.floor(Math.random() * 6));
   rv.route = r; rv.routeAt = [player.x, player.z]; return r;
 }
 function startRace(rv) {
@@ -161,7 +163,7 @@ function spotList() {
     let k = hashStr(key) % C.length; while (used.has(k)) k = (k + 7) % C.length; used.add(k); return inter(...C[k]); };
   const shopN = nearestNode(inter(6, 6)[0] + CELL * 2, inter(6, 6)[1] - CELL); used.add(C.findIndex(n => n[0] === shopN[0] && n[1] === shopN[1]));
   const out = [{ kind: 'shop', label: 'Tuning-Werkstatt', pos: inter(...shopN) }];
-  const LOCN = { time: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], trial: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], drag: ['Küstengerade', 'Strandautobahn'] };
+  const LOCN = { time: SPOT_NAMES.time, trial: SPOT_NAMES.trial, drag: SPOT_NAMES.drag };
   for (const e of eventList()) { const id = e.duel ? 'duel' : e.id; if (!e.duel && LOCN[e.type]) e.spot = LOCN[e.type][hashStr(id) % LOCN[e.type].length]; out.push({ kind: e.duel ? 'duel' : 'ev', e: Object.assign(e, { id }), label: e.duel ? 'Heatlist-Duell #' + e.n : TYPE_NAME[e.type] + ' · ' + e.spot, pos: pick(id, e.duel ? null : e.type) }); }
   return out;
 }

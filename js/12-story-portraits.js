@@ -108,6 +108,11 @@ const DRIVERS = [['Benno', 'Kurbel'], ['Sina', 'Funkel'], ['Darius', 'Blech'], [
   ['Kemal', 'Drehzahl'], ['Paula', 'Asphalt'], ['Rico', 'Querstand'], ['Dana', 'Leitplanke'], ['Ferhat', 'Kickdown'], ['Juna', 'Laterne'], ['Sven', 'Ölspur'], ['Merve', 'Blitzer'],
   ['Lukas', 'Abgas'], ['Ayla', 'Kreisel'], ['Tim', 'Kolben'], ['Rabia', 'Spurwechsel'], ['Noah', 'Zündung'], ['Lina', 'Nachtschicht'], ['Can', 'Gully'], ['Greta', 'Brücke']];
 const SPOTS = ['Hafenrunde', 'Lagerhallen-Sprint', 'Tunnelstrecke', 'Brückenduell', 'Industriering', 'Nachtmarkt-Runde', 'Kanal-Sprint', 'Bahnhofsschleife'];
+// Ortsnamen passend zum Renntyp: Runden heißen Runde/Ring/Schleife, Sprints Sprint/Strecke, Blitzer-Jagden nach Radar, Verfolgungen nach Flucht
+const SPOT_NAMES = { sprint: ['Lagerhallen-Sprint', 'Kanal-Sprint', 'Tunnelstrecke', 'Brückensprint'], circuit: ['Hafenrunde', 'Industriering', 'Nachtmarkt-Runde', 'Bahnhofsschleife'],
+  elim: ['Industriering', 'Hafenrunde', 'Bahnhofsschleife', 'Nachtmarkt-Runde'], speed: ['Blitzer-Allee', 'Radarkorridor', 'Stadtautobahn', 'Ringstraße'],
+  time: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], trial: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], drag: ['Küstengerade', 'Strandautobahn'],
+  pursuit: ['Fluchtroute', 'Hinterhof-Jagd', 'Stadtflucht', 'Nachtjagd'] };
 const SKINDS = ['proto_hb', 'proto_sd', 'proto_cp', 'proto_rm', 'proto_su', 'proto_pk', 'proto_rd', 'proto_rs'];
 // die ersten acht wie bisher (gespeicherte Siege bleiben gültig), danach die neuen Renntypen
 const EV_TYPES = ['sprint', 'circuit', 'speed', 'time', 'sprint', 'circuit', 'speed', 'sprint', 'elim', 'trial', 'drag', 'pursuit'];
@@ -116,7 +121,7 @@ function streetRaces(t) {
   if (EV_CACHE[t]) return EV_CACHE[t];
   const out = [];
   for (let i = 0; i < EV_TYPES.length; i++) { const [name, nick] = DRIVERS[(t * 8 + i) % DRIVERS.length], k = (t * 3 + i) % 8, type = EV_TYPES[i], risk = (t + i) % 3;
-    const e = { street: true, t, id: 's' + t + '_' + i, type, risk, spot: SPOTS[(t + i * 3) % SPOTS.length], name, nick, kind: SKINDS[k], color: PAINTS[(t * 5 + i * 7) % PAINTS.length],
+    const e = { street: true, t, id: 's' + t + '_' + i, type, risk, spot: SPOT_NAMES[type][(t + i * 3) % SPOT_NAMES[type].length], name, nick, kind: SKINDS[k], color: PAINTS[(t * 5 + i * 7) % PAINTS.length],
       accent: 0x18181c, livery: i % 3, wing: i % 3 === 2 ? 2 : 0, rims: 'silber', max: 42.5 + t * 1.5 + (i % 3) * 1.4, acc: 0.85 + t * 0.026 + (i % 3) * 0.028,
       reward: Math.round((500 + t * 260 + (i % 4) * 150) * ({ circuit: 1.3, elim: 1.6, drag: 0.8, pursuit: 1.2 }[type] || 1) * (1 + (type === 'pursuit' ? 0 : risk) * 0.15) / 50) * 50, car: CAR_KINDS[SKINDS[k]].name,
       len: type === 'sprint' ? 22 + (i % 3) * 4 : type === 'time' || type === 'trial' ? 20 : 16, target: 0, pace: 26 + t * 1.2 };
