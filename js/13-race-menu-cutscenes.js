@@ -57,6 +57,7 @@ function renderStreet() {
 function startEvent(e) { if (e.duel) { if (qualOf().ready) startRace(curRival()); return; } startRace(e); }
 // Stadtkarte im Luftbild-Stil: einmal vorgezeichnet (1 Pixel = 1 Meter), für Rennkarte und Minikarte
 let MAP_BASE = null; const MB = { x0: WX0 - 260, z0: WZ0 - 260, x1: ISL.x1 + 200, z1: WZ1 + 260 };
+function rrPath(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function mapBase() {
   if (MAP_BASE) return MAP_BASE;
   const cv = document.createElement('canvas'), w = Math.ceil(MB.x1 - MB.x0), h = Math.ceil(MB.z1 - MB.z0); cv.width = w; cv.height = h;
@@ -64,23 +65,29 @@ function mapBase() {
   g.fillStyle = '#1a2a1c'; g.fillRect(MB.x0, MB.z0, w, h);
   const COL = { sea: '#0c2b45', water: '#12416a', beach: '#8a7d55', ibeach: '#8a7d55', island: '#24381f', land: '#22341f', down: '#2b2933', east: '#292b33', harbor: '#272c30', neu: '#2b2d38', sued: '#2e2a2b' };
   const ci0 = Math.floor(MB.x0 / CELL), ci1 = Math.ceil(MB.x1 / CELL), cj0 = Math.floor(MB.z0 / CELL), cj1 = Math.ceil(MB.z1 / CELL), cnt = {};
-  for (let i = ci0; i < ci1; i++) for (let j = cj0; j < cj1; j++) { const d = district(i, j); if (d === 'out') continue;
-    g.fillStyle = COL[d] || COL.land; g.fillRect(i * CELL - 0.5, j * CELL - 0.5, CELL + 1, CELL + 1);
-    if (d === 'land' && ((i * 7 + j * 3) % 5 < 2)) { g.fillStyle = (i + j) % 2 ? 'rgba(120,140,60,0.22)' : 'rgba(90,120,50,0.18)'; g.fillRect(i * CELL + 6, j * CELL + 6, CELL - 12, CELL - 12); } // Felder
+  const seaX = (I1 + BEACH) * CELL, coast = z => seaX + 22 * Math.sin(z * 0.011) + 11 * Math.sin(z * 0.029 + 1.3); // geschwungene Küste
+  for (let i = ci0; i < ci1; i++) for (let j = cj0; j < cj1; j++) { const d = district(i, j); if (d === 'out' || d === 'sea' || d === 'island' || d === 'ibeach') continue;
+    const city = d === 'down' || d === 'east' || d === 'harbor' || d === 'neu' || d === 'sued';
+    g.fillStyle = COL[d] || COL.land;
+    if (city) { rrPath(g, i * CELL + 2, j * CELL + 2, CELL - 4, CELL - 4, 9); g.fill(); } else g.fillRect(i * CELL - 0.5, j * CELL - 0.5, CELL + 1, CELL + 1);
+    if (d === 'land' && ((i * 7 + j * 3) % 5 < 2)) { g.fillStyle = (i + j) % 2 ? 'rgba(120,140,60,0.22)' : 'rgba(90,120,50,0.18)'; rrPath(g, i * CELL + 6, j * CELL + 6, CELL - 12, CELL - 12, 16); g.fill(); } // Felder
     if (COL[d] && d !== 'land' && d !== 'water' && d !== 'sea' && d !== 'beach' && d !== 'ibeach') { const c = cnt[d] || (cnt[d] = [0, 0, 0]); c[0] += i; c[1] += j; c[2]++; } }
-  g.fillStyle = '#12416a'; for (const q of waterQuads) g.fillRect(q[0], q[1], q[2] - q[0], q[3] - q[1]);
-  g.fillStyle = COL.ibeach; g.fillRect(ISL.x0 + ROAD / 2 - 6, ISL.z0 + ROAD / 2 - 6, ISL.x1 - ISL.x0 - ROAD + 12, ISL.z1 - ISL.z0 - ROAD + 12); // Insel über dem Meer
-  g.fillStyle = COL.island; g.fillRect((ISL.i0 + 1) * CELL, (ISL.j0 + 1) * CELL, (ISL.i1 - ISL.i0 - 1) * CELL, (ISL.j1 - ISL.j0 - 1) * CELL);
+  g.fillStyle = COL.sea; g.beginPath(); g.moveTo(seaX - 40, MB.z0); for (let z = MB.z0; z <= MB.z1 + 12; z += 12) g.lineTo(coast(z) - 40, z); g.lineTo(MB.x1, MB.z1); g.lineTo(MB.x1, MB.z0); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(180,220,255,0.18)'; g.lineWidth = 5; g.beginPath(); for (let z = MB.z0; z <= MB.z1 + 12; z += 12) g.lineTo(coast(z) - 40, z); g.stroke();
+  g.fillStyle = '#12416a'; for (const q of waterQuads) { rrPath(g, q[0], q[1], q[2] - q[0], q[3] - q[1], 5); g.fill(); }
+  g.fillStyle = COL.ibeach; rrPath(g, ISL.x0 + ROAD / 2 - 6, ISL.z0 + ROAD / 2 - 6, ISL.x1 - ISL.x0 - ROAD + 12, ISL.z1 - ISL.z0 - ROAD + 12, 90); g.fill(); // Insel über dem Meer (rund)
+  g.fillStyle = COL.island; rrPath(g, (ISL.i0 + 1) * CELL, (ISL.j0 + 1) * CELL, (ISL.i1 - ISL.i0 - 1) * CELL, (ISL.j1 - ISL.j0 - 1) * CELL, 70); g.fill();
   g.fillStyle = '#2d5a2b'; for (const t of solids) if (t.kind === 'tree') { g.beginPath(); g.arc((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, 2.6, 0, 7); g.fill(); } // Bäume und Parks
   const road = (cond, width, col) => { g.lineWidth = width; g.strokeStyle = col; g.beginPath(); for (const r of roadSegs) if (cond(r)) { g.moveTo(r[0], r[1]); g.lineTo(r[2], r[3]); } g.stroke(); };
-  g.lineCap = 'square';
+  g.lineCap = 'round'; g.lineJoin = 'round';
   road(r => r[5] !== 'hw', ROAD + 2.5, '#2a2a30'); road(r => r[5] === 'land', ROAD - 1, '#8f897c'); road(r => r[5] === 'city', ROAD - 1, '#a9a5b8'); // Straßen mit Rand
   road(r => r[5] === 'hw', ROAD + 6, '#3a2a10'); road(r => r[5] === 'hw', ROAD + 1, '#c99a3c'); // Autobahn
   g.lineCap = 'round'; g.lineJoin = 'round'; for (const [lw, col] of [[DECK_W + 5, '#3a2a10'], [DECK_W, '#e2a640']]) { g.lineWidth = lw; g.strokeStyle = col; for (const P of DECKS) { g.beginPath(); P.forEach(([x, z], k) => k ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); } }
-  for (const [x, z, fx, fz, hh] of MAP_BLD) { const l = Math.min(1, hh / 70); // Dächer von oben, hohe Häuser heller mit längerem Schatten
-    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(x - fx / 2 + 1.5 + l * 3, z - fz / 2 + 1.5 + l * 3, fx, fz);
-    const v = 58 + l * 70 | 0; g.fillStyle = `rgb(${v},${v - 4},${v + 12})`; g.fillRect(x - fx / 2, z - fz / 2, fx, fz);
-    g.fillStyle = `rgba(255,255,255,${0.06 + l * 0.1})`; g.fillRect(x - fx / 2 + fx * 0.2, z - fz / 2 + fz * 0.2, fx * 0.6, fz * 0.6); }
+  for (const [x, z, fx, fz, hh, rr2] of MAP_BLD) { const l = Math.min(1, hh / 70); // Dächer von oben, hohe Häuser heller mit längerem Schatten
+    const rad = rr2 === undefined ? 1.5 : rr2;
+    g.fillStyle = 'rgba(0,0,0,0.45)'; rrPath(g, x - fx / 2 + 1.5 + l * 3, z - fz / 2 + 1.5 + l * 3, fx, fz, rad); g.fill();
+    const v = 58 + l * 70 | 0; g.fillStyle = `rgb(${v},${v - 4},${v + 12})`; rrPath(g, x - fx / 2, z - fz / 2, fx, fz, rad); g.fill();
+    g.fillStyle = `rgba(255,255,255,${0.06 + l * 0.1})`; rrPath(g, x - fx / 2 + fx * 0.2, z - fz / 2 + fz * 0.2, fx * 0.6, fz * 0.6, rad * 0.6); g.fill(); }
   MB.labels = cnt; MAP_BASE = cv; return cv;
 }
 function drawEvMap(r) {
