@@ -216,16 +216,22 @@ function sign(x, z, fx, fz, h, side, n) {
 }
 const MAP_BLD = []; // Gebäude-Grundrisse für die Stadtkarte
 function building(x, z, fx, fz, h, onSkyline, signChance = 0.45) {
-  MAP_BLD.push([x, z, fx, fz, h]);
+  // Grundriss mit runden Ecken; hohe Türme teils als Kapsel/Walze und mit Stufenkrone (eigener Zufallsstrom, Layout bleibt gleich)
+  const mn = Math.min(fx, fz), tall = h >= 36 && mn >= 9, rd = rndD(), rd2 = rndD();
+  const rad = tall && rd < 0.4 ? mn / 2 : Math.max(0.9, Math.min(2.4, mn * (0.1 + 0.08 * rd2))), cc = rad * (1 - Math.SQRT1_2);
+  MAP_BLD.push([x, z, fx, fz, h, rad]);
   const k = Math.floor(rnd() * 4), ou = Math.floor(rnd() * 8) / 8, ov = Math.floor(rnd() * 8) / 8;
-  facades[k].box(fx, h, fz, x, h / 2, z, tint(), facadeUV(fx, h, fz, ou, ov));
+  const fuv = (w, hh, u0, v0) => (kind, a, bb) => kind === 'side' ? [a / (3 * WIN_COLS) + u0, bb * (hh - 1) / (3.5 * WIN_ROWS) + v0] : [0.005, 0.005];
+  facades[k].prism(fx, fz, h, x, h / 2, z, tint(), rad, fuv(0, h, ou, ov));
+  if (tall && rd2 > 0.45) { const ch = Math.min(26, h * 0.2), cw = fx * 0.72, cd = fz * 0.72, k2 = Math.floor(rnd() * 4); // Stufenkrone
+    facades[k2].prism(cw, cd, ch, x, h + ch / 2, z, tint(), Math.min(rad, Math.min(cw, cd) / 2), fuv(0, ch + 1, ou, ov)); plain.prism(cw + 0.4, cd + 0.4, 0.4, x, h + 0.2, z, lin(0x55534f), Math.min(rad + 0.2, Math.min(cw, cd) / 2)); }
   if (!onSkyline) {
-    const so = Math.floor(rnd() * 3) / 3; shops.box(fx + 0.3, 4.4, fz + 0.3, x, 2.2, z, W1, (face, u, v) => face === 2 || face === 3 ? [0.01, 0.98] : [u * (face < 2 ? fz : fx) / 12 + so, v]);
-    plain.box(fx + 0.7, 0.35, fz + 0.7, x, 4.55, z, lin(0x6c6a66)); // Gesims über den Läden
-    if (h > 12) plain.box(fx + 0.5, 0.25, fz + 0.5, x, h - 3.4, z, lin(0x55534f));
+    const so = Math.floor(rnd() * 3) / 3; shops.prism(fx + 0.3, fz + 0.3, 4.4, x, 2.2, z, W1, rad + 0.15, (kind, a, bb) => kind === 'side' ? [a / 12 + so, bb] : [0.01, 0.98]);
+    plain.prism(fx + 0.7, fz + 0.7, 0.35, x, 4.55, z, lin(0x6c6a66), rad + 0.35); // Gesims über den Läden
+    if (h > 12) plain.prism(fx + 0.5, fz + 0.5, 0.25, x, h - 3.4, z, lin(0x55534f), rad + 0.25);
   }
   if (rnd() < 0.6) plain.box(fx * rr(0.3, 0.6), rr(1.5, 4), fz * rr(0.3, 0.6), x + rr(-2, 2), h + 1.2, z + rr(-2, 2), lin(0x1c1b22));
-  plain.box(fx + 0.4, 0.5, fz + 0.4, x, h + 0.25, z, lin(0x121118));
+  plain.prism(fx + 0.4, fz + 0.4, 0.5, x, h + 0.25, z, lin(0x121118), rad + 0.2);
   if (onSkyline) { if (rnd() < 0.5) addGlow(0.5, 0.5, 0.5, x, h + 5, z, 1, 0.1, 0.1, 3); return; }
   solid(fx, fz, x, z);
   for (let k = 0, n = Math.floor(rnd() * 4); k < n; k++) addProp('ac', x + rr(-fx / 2 + 1.2, fx / 2 - 1.2), h + 0.5, z + rr(-fz / 2 + 1.2, fz / 2 - 1.2), rnd() < 0.5 ? 0 : Math.PI / 2);
@@ -234,7 +240,7 @@ function building(x, z, fx, fz, h, onSkyline, signChance = 0.45) {
   const ds = rnd() < 0.5 ? 1 : -1; plain.box(1.8, 2.5, 0.12, x + rr(-fx / 4, fx / 4), 1.25, z + ds * (fz / 2 + 0.05), lin(0x3a2a20));
   const n = pick(NEON), hx = fx / 2, hz = fz / 2;
   if (h > 14 && rnd() < 0.12) for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    addGlow(0.16, h, 0.16, x + sx * (hx + 0.06), h / 2, z + sz * (hz + 0.06), ...n, 2.2);
+    addGlow(0.16, h, 0.16, x + sx * (hx - cc + 0.06), h / 2, z + sz * (hz - cc + 0.06), ...n, 2.2);
     addPool(3.5, 3.5, x + sx * (hx + 1.2), z + sz * (hz + 1.2), ...n);
   }
   if (rnd() < 0.3) { addGlow(fx + 0.5, 0.18, 0.18, x, h + 0.5, z + hz + 0.2, ...n, 2.2); addGlow(fx + 0.5, 0.18, 0.18, x, h + 0.5, z - hz - 0.2, ...n, 2.2); }
@@ -245,7 +251,7 @@ function trees(cx, cz, count, spread) {
     treeList.push([px, pz, rnd() < 0.5 ? 1 : 0, s / 2.8, rnd()]); solid(0.8, 0.8, px, pz, true, 'tree'); }
 }
 function park(cx, cz) {
-  grass.box(BLOCK - 3, 0.25, BLOCK - 3, cx, 0.12, cz, W1, (f, u, v) => [(cx + (u - 0.5) * BLOCK) / 5, (cz + (v - 0.5) * BLOCK) / 5]); trees(cx, cz, 6, BLOCK / 2 - 3);
+  grass.prism(BLOCK - 3, BLOCK - 3, 0.25, cx, 0.12, cz, W1, 6, (kind, a, b) => kind === 'top' ? [a / 5, b / 5] : [0.005, 0.005]); trees(cx, cz, 6, BLOCK / 2 - 3);
   for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) { if (k === 0) continue; brush(3.4, 0.9, cx + k * 3.6, cz + s * (BLOCK / 2 - 2.2)); brush(0.9, 4, cx + s * (BLOCK / 2 - 2.2), cz + k * 4.2); addProp('hedge', cx + k * 4.2, 0.2, cz + s * (BLOCK / 2 - 2.2), 0); addProp('hedge', cx + s * (BLOCK / 2 - 2.2), 0.2, cz + k * 4.2, Math.PI / 2); }
   const n = pick(NEON); addGlow(0.3, 4, 0.3, cx, 2, cz, ...n, 2.5); addPool(10, 10, cx, cz, ...n);
 }
@@ -565,13 +571,13 @@ function cityBlock(bi, bj) {
     if (rnd() < 0.3) addProp('hydrant', cx + sx * (BLOCK / 2 - 0.6) + sz * rr(-10, 10), 0.18, cz + sz * (BLOCK / 2 - 0.6) + sx * rr(-10, 10));
   }
   const walk = d === 'harbor' ? new THREE.Color(0.55, 0.53, 0.5) : new THREE.Color(0.78, 0.77, 0.76), curb = lin(0x9c9a98);
-  walks.box(BLOCK, 0.18, BLOCK, cx, 0.09, cz, walk, (face, u, v) => [(cx - BLOCK / 2 + u * BLOCK) / 2, (cz - BLOCK / 2 + v * BLOCK) / 2]);
-  plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz + BLOCK / 2, curb); plain.box(BLOCK + 0.3, 0.2, 0.3, cx, 0.1, cz - BLOCK / 2, curb);
-  plain.box(0.3, 0.2, BLOCK + 0.3, cx + BLOCK / 2, 0.1, cz, curb); plain.box(0.3, 0.2, BLOCK + 0.3, cx - BLOCK / 2, 0.1, cz, curb);
+  const CR = 3.6; // abgerundete Blockecken: an Kreuzungen biegt der Bordstein sanft ab
+  walks.prism(BLOCK, BLOCK, 0.2, cx, 0.1, cz, walk, CR, (kind, a, b) => kind === 'top' ? [a / 2, b / 2] : [0.005, 0.005]);
+  plain.prism(BLOCK + 0.5, BLOCK + 0.5, 0.17, cx, 0.085, cz, curb, CR + 0.25);
   if ((d === 'down' || d === 'east' || d === 'neu' || d === 'sued') && rndB() < 0.035) { site(cx, cz); return; } // Baustelle
   if (BIGPARK(bi, bj)) { // Stadtpark: Wiese, Bäume, Wege; Mitte mit Platz und Brunnenlicht
-    grass.box(BLOCK - 1, 0.25, BLOCK - 1, cx, 0.12, cz, W1, (f, u, v) => [(cx + (u - 0.5) * BLOCK) / 5, (cz + (v - 0.5) * BLOCK) / 5]); trees(cx, cz, bi === 2 && bj === 8 ? 0 : 14, BLOCK / 2 - 1.5);
-    if (bi === 2 && bj === 8) { walks.box(16, 0.32, 16, cx, 0.16, cz, W1); const n = pick(NEON); addGlow(0.6, 3, 0.6, cx, 1.8, cz, ...n, 3); addPool(14, 14, cx, cz, ...n); solid(2, 2, cx, cz); }
+    grass.prism(BLOCK - 1, BLOCK - 1, 0.25, cx, 0.12, cz, W1, 6, (kind, a, b) => kind === 'top' ? [a / 5, b / 5] : [0.005, 0.005]); trees(cx, cz, bi === 2 && bj === 8 ? 0 : 14, BLOCK / 2 - 1.5);
+    if (bi === 2 && bj === 8) { walks.prism(16, 16, 0.32, cx, 0.16, cz, W1, 8); const n = pick(NEON); addGlow(0.6, 3, 0.6, cx, 1.8, cz, ...n, 3); addPool(14, 14, cx, cz, ...n); solid(2, 2, cx, cz); }
     return;
   }
   if (d === 'down') {

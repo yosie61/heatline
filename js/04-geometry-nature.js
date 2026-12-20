@@ -56,6 +56,22 @@ Merger.prototype.box = function (sx, sy, sz, x, y, z, col, uvFn) {
     b.u.push(uv[0], uv[1]); b.c.push(col.r, col.g, col.b);
   }
 };
+// Abgerundeter Quader (Grundriss mit runden Ecken, glatte Normalen in den Rundungen). r = Eckenradius, bis w/2 = Walze/Kapsel.
+// uvFn('side', Länge am Umfang, Höhe 0..1) bzw. uvFn('top', x, z). Nur für flache Stadtgebiete (keine Hügelverbiegung).
+Merger.prototype.prism = function (w, d, h, x, y, z, col, r, uvFn, seg = 3) {
+  r = Math.max(0.05, Math.min(r, Math.min(w, d) / 2 - 0.001)); const hx = w / 2 - r, hz = d / 2 - r, P = [], Nn = [];
+  const cs = [[hx, hz], [-hx, hz], [-hx, -hz], [hx, -hz]];
+  for (let k = 0; k < 4; k++) for (let t = 0; t <= seg; t++) { const a = (k + t / seg) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); P.push([cs[k][0] + c * r, cs[k][1] + s * r]); Nn.push([c, s]); }
+  const b = this.buf(x, z), y0 = y - h / 2, y1 = y + h / 2, m = P.length, uv = uvFn || (() => [0.005, 0.005]), out = (px, py, pz, nx, ny, nz, u) => { b.p.push(px, py, pz); b.n.push(nx, ny, nz); b.u.push(u[0], u[1]); b.c.push(col.r, col.g, col.b); };
+  let len = 0;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, A = P[i], B = P[j], l = Math.hypot(B[0] - A[0], B[1] - A[1]), u0 = uv('side', len, 0), u1 = uv('side', len + l, 0), t0 = uv('side', len, 1), t1 = uv('side', len + l, 1);
+    const V = (Q, N, yy, u) => [x + Q[0], yy, z + Q[1], N[0], 0, N[1], u];
+    if (this.top) { len += l; continue; }
+    for (const q of [[V(B, Nn[j], y0, u1), V(A, Nn[i], y0, u0), V(A, Nn[i], y1, t0)], [V(B, Nn[j], y0, u1), V(A, Nn[i], y1, t0), V(B, Nn[j], y1, t1)]]) for (const v of q) out(v[0], v[1], v[2], v[3], v[4], v[5], v[6]);
+    len += l; }
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m;
+    for (const [px, pz] of [[0, 0], P[j], P[i]]) out(x + px, y1, z + pz, 0, 1, 0, uv('top', x + px, z + pz)); }
+};
 Merger.prototype.quad = function (corners, normal, uvs, col) { // corners: 4 Vector3 (gegen Uhrzeiger)
   const b = this.buf((corners[0].x + corners[2].x) / 2, (corners[0].z + corners[2].z) / 2);
   { const xs = corners.map(v => v.x), zs = corners.map(v => v.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
