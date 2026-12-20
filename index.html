@@ -38,19 +38,20 @@ html,body{margin:0;height:100%;-webkit-text-size-adjust:100%;background:var(--ni
 #kmh{font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1;text-shadow:0 0 18px rgba(63,224,255,.6)}
 .spd .bar{width:150px;margin:4px auto 0}
 #msg{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:clamp(26px,5vw,44px);font-weight:700;pointer-events:none;text-shadow:0 0 20px var(--pink),0 3px 6px #000;opacity:0;transition:opacity .4s}
-.btn{position:fixed;pointer-events:auto;touch-action:none;display:grid;place-items:center;color:var(--c,#fff);border:2.5px solid var(--c,#fff);background:rgba(11,6,24,.42);border-radius:50%;--sz:1;transition:transform .08s,box-shadow .12s,background .12s;box-shadow:0 0 8px color-mix(in srgb,var(--c,#fff) 45%,transparent),inset 0 0 10px color-mix(in srgb,var(--c,#fff) 18%,transparent)}
+.btn{position:fixed;pointer-events:auto;touch-action:none;display:grid;place-items:center;color:var(--c,#fff);border:2.5px solid var(--c,#fff);background:rgba(11,6,24,.42);border-radius:50%;--sz:1;transform:rotate(var(--rot,0deg));transition:transform .08s,box-shadow .12s,background .12s;box-shadow:0 0 8px color-mix(in srgb,var(--c,#fff) 45%,transparent),inset 0 0 10px color-mix(in srgb,var(--c,#fff) 18%,transparent)}
 .btn svg{width:46%;height:46%;overflow:visible;pointer-events:none}
 .btn small{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font:700 9px system-ui,sans-serif;letter-spacing:.08em;color:rgba(255,255,255,.8);text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}
-.btn.on{transform:scale(.93);background:color-mix(in srgb,var(--c,#fff) 32%,rgba(11,6,24,.4));box-shadow:0 0 22px var(--c,#fff),inset 0 0 16px color-mix(in srgb,var(--c,#fff) 45%,transparent)}
+.btn.on{transform:rotate(var(--rot,0deg)) scale(.93);background:color-mix(in srgb,var(--c,#fff) 32%,rgba(11,6,24,.4));box-shadow:0 0 22px var(--c,#fff),inset 0 0 16px color-mix(in srgb,var(--c,#fff) 45%,transparent)}
 .btn.ped{border-radius:26px}
-:root{--pR:max(16px,env(safe-area-inset-right));--pB:max(18px,env(safe-area-inset-bottom));--pL:max(16px,env(safe-area-inset-left));--gW:84px;--gH:140px;--bW:66px;--bH:104px;--nS:64px;--dS:56px;--gap:12px}
-@media (min-height:700px) and (min-width:900px){:root{--gW:100px;--gH:166px;--bW:80px;--bH:124px;--nS:76px;--dS:64px;--gap:14px;--pR:max(24px,env(safe-area-inset-right));--pB:max(24px,env(safe-area-inset-bottom))}#bL,#bR{width:96px;height:96px}#bR{left:calc(var(--pL) + 110px)}}
-@media (max-height:440px){:root{--gW:74px;--gH:118px;--bW:60px;--bH:88px;--nS:54px;--dS:48px;--gap:10px;--pB:max(16px,env(safe-area-inset-bottom))}}
-#bG{--c:#4dff9a;right:var(--pR);bottom:var(--pB);width:var(--gW);height:var(--gH)}
+:root{--pR:max(16px,env(safe-area-inset-right));--pB:max(18px,env(safe-area-inset-bottom));--pL:max(16px,env(safe-area-inset-left));--gW:84px;--gH:140px;--bW:66px;--bH:104px;--nS:64px;--dS:56px;--gap:12px;--px:-25px;--py:-70px;--gA:63deg;--gR:240px;--bA:37deg;--bR:255px;--nA:50deg;--nR:350px;--dA:25deg;--dR:355px}
+@media (min-height:700px) and (min-width:900px){:root{--gW:100px;--gH:166px;--bW:80px;--bH:124px;--nS:76px;--dS:64px;--px:-30px;--py:-90px;--gA:64deg;--gR:300px;--bA:39deg;--bR:310px;--nA:72deg;--nR:425px;--dA:46deg;--dR:430px}#bL,#bR{width:96px;height:96px}#bR{left:calc(var(--pL) + 110px)}}
+@media (max-height:440px){:root{--gW:74px;--gH:118px;--bW:60px;--bH:88px;--nS:54px;--dS:48px;--px:-20px;--py:-70px;--gA:58deg;--gR:190px;--bA:36deg;--bR:225px;--nA:50deg;--nR:300px;--dA:22deg;--dR:300px}}
+#bG{--c:#4dff9a;--a:var(--gA);--r:var(--gR);width:var(--gW);height:var(--gH)}
 #bG svg{width:52%;height:auto}
-#bB{--c:#ff4f6a;right:calc(var(--pR) + var(--gW) + var(--gap));bottom:var(--pB);width:var(--bW);height:var(--bH)}
+.btn.ped svg,.btn.ped small{rotate:calc(var(--rot) * -1)}
+#bB{--c:#ff4f6a;--a:var(--bA);--r:var(--bR);width:var(--bW);height:var(--bH)}
 #bB svg{width:52%;height:auto}
-#bN{--c:#3fe0ff;right:calc(var(--pR) + var(--gW) + var(--gap) + (var(--bW) - var(--nS)) / 2);bottom:calc(var(--pB) + var(--bH) + var(--gap) + 6px);width:var(--nS);height:var(--nS);border-color:transparent;background:rgba(11,6,24,.5)}
+#bN{--c:#3fe0ff;--a:var(--nA);--r:var(--nR);width:var(--nS);height:var(--nS);border-color:transparent;background:rgba(11,6,24,.5)}
 #bN .ring{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);transform:rotate(-90deg)}
 #bN .ring circle{fill:none;stroke-width:5}
 #bN .ring .bg{stroke:rgba(63,224,255,.22)}
@@ -58,7 +59,9 @@ html,body{margin:0;height:100%;-webkit-text-size-adjust:100%;background:var(--ni
 #bN.full{animation:nPulse 1s ease-in-out infinite alternate}
 @keyframes nPulse{to{box-shadow:0 0 22px #3fe0ff,inset 0 0 14px rgba(63,224,255,.45)}}
 #bN.empty svg.ic{opacity:.4}
-#bD{--c:#ff3fa4;right:calc(var(--pR) + var(--gW) + var(--bW) + var(--gap) * 2);bottom:calc(var(--pB) + 8px);width:var(--dS);height:var(--dS)}
+#bD{--c:#ff3fa4;--a:var(--dA);--r:var(--dR);width:var(--dS);height:var(--dS)}
+#bG,#bB,#bN,#bD{--rot:0deg;right:calc(var(--px) + var(--r) * cos(var(--a)) - var(--w2));bottom:calc(var(--py) + var(--r) * sin(var(--a)) - var(--h2))}
+#bG{--w2:calc(var(--gW) / 2);--h2:calc(var(--gH) / 2);--rot:calc((var(--gA) - 90deg) * .3)}#bB{--w2:calc(var(--bW) / 2);--h2:calc(var(--bH) / 2);--rot:calc((var(--bA) - 90deg) * .3)}#bN{--w2:calc(var(--nS) / 2);--h2:calc(var(--nS) / 2)}#bD{--w2:calc(var(--dS) / 2);--h2:calc(var(--dS) / 2)}
 #bL,#bR{--c:#3fe0ff;bottom:calc(var(--pB) + 4px);width:84px;height:84px;display:none}
 #bL{left:var(--pL)}#bR{left:calc(var(--pL) + 96px)}
 @media (max-height:440px){#bL,#bR{width:74px;height:74px}#bR{left:calc(var(--pL) + 86px)}}
@@ -79,7 +82,7 @@ body.st-wisch #steerUI,body.st-stick #steerUI{display:block}
 body.title #steerUI,body.paused #steerUI{display:none!important}
 .st2{min-width:78px;min-height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(11,6,24,.55);color:#fff;font:700 14px 'Chakra Petch',sans-serif;cursor:pointer}
 .st2.sel{background:rgba(255,176,46,.15);color:#ffb02e;border-color:#ffb02e;box-shadow:0 0 12px rgba(255,176,46,.5)}
-@media (max-height:440px){#map,#mapw{width:104px!important}#map{height:104px!important}#bN{bottom:calc(var(--pB) + var(--bH) + 4px);right:calc(var(--pR) + var(--gW) + var(--gap) + (var(--bW) - var(--nS)) / 2 + 8px)}}
+@media (max-height:440px){#map,#mapw{width:104px!important}#map{height:104px!important}}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(255,63,164,.25),rgba(11,6,24,.92) 60%);z-index:5;padding:20px}
 #start .box{max-width:520px;text-align:center}
 #start h1{font-size:clamp(40px,9vw,64px);line-height:1.05;margin:0 0 6px;color:#fff;text-shadow:0 0 24px var(--pink),0 0 4px var(--pink)}
@@ -492,7 +495,7 @@ function photoMat(mat, P, rep, macro, macMean, gain, nScale) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.6);') // keine winzigen Glanzpunkte im Scheinwerferlicht
       .replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D(alphaMap, vUv / uRep).g;\n#endif')
       // Asphalt und Pflaster leuchten nie selbst: überhelle Glanzpunkte grau machen und deckeln, sonst malt der Leuchteffekt bunte Punkte daraus (iPad)
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float hlM = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); if (hlM > 0.9) { float hlL = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = vec3(min(hlL, 1.1)); } }'); };
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float hlL = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = mix(vec3(hlL), gl_FragColor.rgb, 0.3); if (hlL > 0.85) gl_FragColor.rgb = vec3(min(hlL, 1.0)); } // grauer Belag: kaum Eigenfarbe, so bleiben fehlerhafte Farbwerte vom Grafikchip unsichtbar'); };
   const L = new THREE.TextureLoader(), set = (url, k, srgb) => L.load(url, t => { if (k === 'normalMap') t = cleanNormal(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = anis; if (srgb) t.encoding = THREE.sRGBEncoding;
     mat[k] = t; if (k === 'normalMap') mat.normalScale.set(nScale, nScale); if (k === 'roughnessMap') mat.roughness = 1; mat.needsUpdate = true; });
   set(P.d, 'map', true); set(P.r, 'roughnessMap', false); set(P.n, 'normalMap', false);
@@ -2422,7 +2425,7 @@ const poolMat = new THREE.MeshBasicMaterial({ map: softTex, transparent: true, d
   m.renderOrder = 2; world.add(m);
 }
 // Asphalt: halbtransparent, darunter liegt die gespiegelte Stadt -> nasse Spiegelungen
-const groundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42, 0.41, 0.46), map: asphaltTex, normalMap: normalFrom(asphaltTex, 3, 512), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6, metalness: 0.08, transparent: true, opacity: 0.94, alphaMap: puddleTex, side: THREE.DoubleSide });
+const groundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42, 0.41, 0.46), map: asphaltTex, normalMap: normalFrom(asphaltTex, 3, 512), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6, metalness: 0.08, side: THREE.DoubleSide }); // trockene Straße: deckend, nichts scheint mehr von unten durch
 photoMat(groundMat, PHOTO.asphalt, 5, asphaltTex, 0.13, 1.3, 0.9);
 const groundM = new Merger(), GC = new THREE.Color(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 function flatQuad(M, [x0, z0, x1, z1], y, uvs, step) {
@@ -5127,8 +5130,10 @@ const DespeckleShader = {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       vec3 a = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb, b = texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb;
       vec3 e = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb, f = texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb;
-      vec3 mx = max(max(a, b), max(e, f));
-      gl_FragColor = vec4(min(c, mx + 0.04), 1.0);
+      // nach Helligkeit begrenzen und die Farbe als Ganzes skalieren: wer jeden Farbkanal einzeln kappt, macht aus einem weißen Funken einen bunten Punkt
+      vec3 W = vec3(0.299, 0.587, 0.114); float lc = dot(c, W), lm = max(max(dot(a, W), dot(b, W)), max(dot(e, W), dot(f, W))) + 0.04;
+      if (lc > lm) { c *= lm / lc; float l2 = dot(c, W); c = mix(vec3(l2), c, 0.4); } // Ausreißer: abdunkeln und entfärben
+      gl_FragColor = vec4(c, 1.0);
     }`
 };
 let despeckle = null;
