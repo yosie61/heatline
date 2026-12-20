@@ -1,4 +1,4 @@
-// Titelbild: wischbares Karussell (Karriere, Rennen, Heatlist, Garage, Freie Fahrt, Optionen)
+// Titelbild: wischbares Karussell (Heatstory, Rennen, Heatlist, Garage, Freie Fahrt, Optionen)
 let T_SEL = 0; const T_ITEMS = [...document.querySelectorAll('#tTrack .tItem')];
 function layoutCar(items, sel, dots) {
   const n = items.length;
@@ -33,14 +33,14 @@ function renderTitle() {
   layoutCar(T_ITEMS, T_SEL, $('tDots'));
   const e = SAVE.story ? entryFor(SAVE.sel) : null;
   $('tCareer').textContent = !SAVE.story ? 'Neu: frisch aus der Haft, mit einer Schrottkarre' : SAVE.beaten >= HL ? 'Du bist die Nummer 1' : `Weiter: Platz ${HL - SAVE.beaten} jagen`;
-  $('tStat').innerHTML = SAVE.story ? `<b>${G.money} $</b> · ${e ? e.car : ''}<br>Heatlist: ${SAVE.beaten}/${HL} besiegt` : 'Neue Karriere: Tippe auf <b>Karriere</b>';
+  $('tStat').innerHTML = SAVE.story ? `<b>${G.money} $</b> · ${e ? e.car : ''}<br>Heatlist: ${SAVE.beaten}/${HL} besiegt` : 'Neue Heatstory: Tippe auf <b>Heatstory</b>';
 }
 function titleStep(d) { T_SEL = (T_SEL + d + T_ITEMS.length) % T_ITEMS.length; renderTitle(); }
 function titleAction(a) {
   if (a === 'opts') { $('tOpts').classList.add('open'); return; }
   const fresh = !SAVE.story;
   goPlay(false);
-  if (fresh) return; // neue Karriere beginnt immer mit der Geschichte
+  if (fresh) return; // neue Heatstory beginnt immer mit der Geschichte
   const panel = { races: 'mStreet', heat: 'mHeat', garage: 'mGar' }[a];
   if (panel) { openMenu(); showPanel(panel); }
 }
@@ -62,7 +62,7 @@ function renderScenes() {
     for (const [k, lab] of keys) { if (!STORY[k]) continue; const n = STORY[k].length, has = STORY[k].some((_, i) => CLIPS[k + '_' + (i + 1)]);
       const b = document.createElement('button'); b.className = 'mb sm'; b.style.marginLeft = '6px'; b.textContent = (has ? '🎬 ' : '▶ ') + lab; b.addEventListener('click', () => story(k, true)); r.appendChild(b); }
     L.appendChild(r); };
-  row('Rosa', 'Karriere-Start<small>Rosa erklärt, wie alles läuft</small>', [['intro', 'Abspielen']]);
+  row('Rosa', 'Heatstory-Start<small>Rosa erklärt, wie alles läuft</small>', [['intro', 'Abspielen']]);
   for (const rv of RIVALS) row(rv.name, `#${rv.n} ${rv.name} „${rv.nick}“<small>Drohung, Herausforderung, Sieg</small>`, [['near' + rv.id, 'Drohung'], ['ready' + rv.id, 'Duell'], ['beat' + rv.id, 'Sieg']]);
 }
 $('stSkip').addEventListener('click', () => { storyQ = []; storyNext(); });

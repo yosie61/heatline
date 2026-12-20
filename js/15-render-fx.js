@@ -9,10 +9,10 @@ function hud() {
   heatEls.forEach((e, i) => e.style.background = i < G.heat ? (blink ? '#ff1a2a' : '#2a4dff') : i === G.heat && G.heat ? `rgba(255,255,255,${0.14 + G.prog * 0.5})` : '');
   $('escW').style.visibility = G.heat ? 'visible' : 'hidden';
   $('esc').style.width = (G.heat ? G.cool / escapeTime() * 100 : 0) + '%';
-  $('bounty').textContent = G.heat ? 'Kopfgeld: ' + Math.floor(G.bounty) + ' $' : '';
+  $('bounty').textContent = G.heat ? 'Beute: ' + Math.floor(G.bounty) + ' $' : '';
   const st = $('status');
   if (G.heat) {
-    if (G.bust > 0.05) { st.textContent = 'Festnahme droht! Fahr weiter!'; st.style.color = '#ff5060'; }
+    if (G.bust > 0.05) { st.textContent = 'Sie haben dich im Visier! Fahr weiter!'; st.style.color = '#ff5060'; }
     else if (G.cool > 0.05) { st.textContent = 'Versteckt … bleib außer Sicht'; st.style.color = '#3fe0ff'; }
     else { st.textContent = 'VERFOLGUNG'; st.style.color = '#ff3fa4'; }
   } else { st.textContent = G.driftS > 1 ? 'Drift ' + Math.floor(G.driftS) : ''; st.style.color = '#ff3fa4'; }
