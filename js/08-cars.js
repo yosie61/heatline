@@ -302,7 +302,7 @@ function loadGlbCar(kind) {
     D.plateMat = modelPlateMat(kind);
     D.geo = geo; D.mat = D.mk(); D.ready = true;
     // Autos, die noch mit dem Platzhalter fahren, jetzt umbauen
-    for (const c of [player, ...police]) if (c && c.kind === kind && c.glbWait) { swapMesh(c, kind); if (c === player) { const e = entryFor(SAVE.sel); if (e) applyLook(c, e.look); } }
+    for (const c of [player, ...police, ...(typeof R !== 'undefined' && R.rivals || [])]) if (c && c.kind === kind && c.glbWait) { const L = c.lookL; swapMesh(c, kind); if (c === player) { const e = entryFor(SAVE.sel); if (e) applyLook(c, e.look); } else if (L) applyLook(c, L); }
   }).catch(e => { D.err = e; });
   return D.p;
 }
@@ -355,6 +355,7 @@ function carMesh(color, police, rival = false, kind = 'coupe') {
 // Optik-Tuning auf ein Auto anwenden (Spoiler, Felgen, Scheiben, Höhe, Folierung)
 const RIM_COL = { silber: 0xb4b6bf, schwarz: 0x1b1c20, gold: 0xc9a043, bronze: 0x8a5a32, weiss: 0xe8e8ec };
 function applyLook(c, L) {
+  c.lookL = L; // merken, damit ein nachgeladenes Modell (Gegner) dieselbe Optik bekommt
   c.paint.color.copy(lin(L.paint));
   const show = (n, v) => { c.g.traverse(o => { if (o.name === n) o.visible = v; }); c.mg.traverse(o => { if (o.name === n) o.visible = v; }); };
   show('wing', L.wing === 2); show('lip', L.wing === 1);
