@@ -66,8 +66,9 @@ function paintMap(g, x0, z0, x1, z1) {
     g.fillStyle = COL[d] || COL.land; g.fillRect(i * CELL - 0.5, j * CELL - 0.5, CELL + 1, CELL + 1);
     if (d === 'land' && ((i * 7 + j * 3) % 5 < 2)) { g.fillStyle = (i + j) % 2 ? 'rgba(120,140,60,0.22)' : 'rgba(90,120,50,0.18)'; g.fillRect(i * CELL + 6, j * CELL + 6, CELL - 12, CELL - 12); } // Felder
     if (COL[d] && d !== 'land' && d !== 'water' && d !== 'sea' && d !== 'beach' && d !== 'ibeach') { const c = cnt[d] || (cnt[d] = [0, 0, 0]); c[0] += i; c[1] += j; c[2]++; } }
-  g.fillStyle = COL.sea; g.beginPath(); g.moveTo(seaX - 40, MB.z0); for (let z = MB.z0; z <= MB.z1 + 12; z += 12) g.lineTo(coast(z) - 40, z); g.lineTo(MB.x1, MB.z1); g.lineTo(MB.x1, MB.z0); g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(180,220,255,0.18)'; g.lineWidth = 5; g.beginPath(); for (let z = MB.z0; z <= MB.z1 + 12; z += 12) g.lineTo(coast(z) - 40, z); g.stroke();
+  const seaX = (I1 + BEACH) * CELL, coast = z => seaX + 22 * Math.sin(z * 0.011) + 11 * Math.sin(z * 0.029 + 1.3); // geschwungene Küste
+  g.fillStyle = COL.sea; g.beginPath(); g.moveTo(seaX - 40, z0); for (let z = z0; z <= z1 + 12; z += 12) g.lineTo(coast(z) - 40, z); g.lineTo(x1, z1); g.lineTo(x1, z0); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(180,220,255,0.18)'; g.lineWidth = 5; g.beginPath(); for (let z = z0; z <= z1 + 12; z += 12) g.lineTo(coast(z) - 40, z); g.stroke();
   g.fillStyle = '#12416a'; for (const q of waterQuads) { rrPath(g, q[0], q[1], q[2] - q[0], q[3] - q[1], 5); g.fill(); }
   g.fillStyle = COL.ibeach; rrPath(g, ISL.x0 + ROAD / 2 - 6, ISL.z0 + ROAD / 2 - 6, ISL.x1 - ISL.x0 - ROAD + 12, ISL.z1 - ISL.z0 - ROAD + 12, 90); g.fill(); // Insel über dem Meer (rund)
   g.fillStyle = COL.island; rrPath(g, (ISL.i0 + 1) * CELL, (ISL.j0 + 1) * CELL, (ISL.i1 - ISL.i0 - 1) * CELL, (ISL.j1 - ISL.j0 - 1) * CELL, 70); g.fill();
