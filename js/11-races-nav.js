@@ -47,6 +47,23 @@ function loopRoute() {
     const cps = []; for (let k = 1; k < nodes.length; k++) { const turn = corners.some(([x, y]) => x === nodes[k][0] && y === nodes[k][1]); if (turn || k % 2 === 0) cps.push(inter(...nodes[k])); }
     return { nodes: nodes.map(n => inter(...n)), cps, loop: true };
   }
+  // Rechteck passt nicht ins Straßennetz: zufällige Schleife ohne doppelte Knoten, die zum Start zurückführt
+  for (let t = 0; t < 800; t++) {
+    const want = 8 + Math.floor(Math.random() * 14), seen = new Set([i0 * 100 + j0]), nodes = [[i0, j0]]; let [i, j] = [i0, j0], di = 0, dj = 0, closed = false;
+    for (let k = 0; k < 40; k++) {
+      const es = edgesOf(i, j);
+      if (nodes.length > want && es.some(([a, b]) => a === i0 && b === j0)) { nodes.push([i0, j0]); closed = true; break; }
+      const opts = es.filter(([a, b]) => !seen.has(a * 100 + b) && edgesOf(a, b).length > 1);
+      if (!opts.length) break;
+      const st = opts.find(([a, b]) => a - i === di && b - j === dj), [a, b] = st && Math.random() < 0.6 ? st : opts[Math.floor(Math.random() * opts.length)];
+      di = a - i; dj = b - j; i = a; j = b; seen.add(i * 100 + j); nodes.push([i, j]);
+    }
+    if (!closed || nodes.length < 9) continue;
+    const cps = []; let lastK = 0;
+    for (let k = 1; k < nodes.length; k++) { const last = k === nodes.length - 1, turn = !last && (nodes[k + 1][0] - nodes[k][0] !== nodes[k][0] - nodes[k - 1][0] || nodes[k + 1][1] - nodes[k][1] !== nodes[k][1] - nodes[k - 1][1]);
+      if (last || turn && k - lastK >= 2 || k - lastK >= 3) { cps.push(inter(...nodes[k])); lastK = k; } }
+    return { nodes: nodes.map(n => inter(...n)), cps, loop: true };
+  }
   return makeRoute(14);
 }
 const routeLen = r => { let L = 0; for (let k = 1; k < r.nodes.length; k++) L += Math.hypot(r.nodes[k][0] - r.nodes[k - 1][0], r.nodes[k][1] - r.nodes[k - 1][1]); return L; };
