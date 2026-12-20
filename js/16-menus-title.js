@@ -13,7 +13,7 @@ function swipeable(track, step) { let sx = null, swiped = false;
 // Pausenmenü: gleiches Karussell wie das Titelbild
 const P_ALL = [...document.querySelectorAll('#pTrack .tItem')]; let P_SEL = 0, P_ITEMS = P_ALL;
 function renderPause() {
-  P_ALL.forEach(el => el.style.display = (el.dataset.a === 'quit' && !R.active) || (el.dataset.a === 'nav' && R.active) ? 'none' : '');
+  P_ALL.forEach(el => el.style.display = ((el.dataset.a === 'quit' || el.dataset.a === 'restart') && !R.active) || (el.dataset.a === 'nav' && R.active) ? 'none' : '');
   P_ITEMS = P_ALL.filter(el => el.style.display !== 'none'); P_SEL = Math.min(P_SEL, P_ITEMS.length - 1);
   layoutCar(P_ITEMS, P_SEL, $('pDots'));
 }
@@ -21,6 +21,7 @@ function pauseStep(d) { P_SEL = (P_SEL + d + P_ITEMS.length) % P_ITEMS.length; r
 function pauseAction(a) {
   if (a === 'resume') return resume(); if (a === 'opts') return showPanel('mOpt');
   if (a === 'nav') return showPanel('mNav'); if (a === 'races') return showPanel('mStreet'); if (a === 'heat') return showPanel('mHeat'); if (a === 'garage') return showPanel('mGar');
+  if (a === 'restart') { const rv = R.rv, rt = R.rt; endRace(null); if (rt && rv) { rv.route = rt; rv.routeAt = [player.x, player.z]; } closeMenus(); return startRace(rv); }
   if (a === 'quit') { endRace(null); return resume(); }
   if (a === 'title') { if (R.active) endRace(null); closeMenus(); $('start').style.display = ''; document.body.classList.add('title'); T_SEL = 0; renderTitle(); }
 }
