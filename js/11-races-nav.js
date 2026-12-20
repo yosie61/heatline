@@ -34,12 +34,25 @@ function placeGate() {
   gate.position.set(x, 0, z); gate.rotation.y = Math.abs(x - px) > Math.abs(z - pz) ? Math.PI / 2 : 0; gate.visible = true;
   gate.userData.ban.material = k === R.cps.length - 1 ? gate.userData.fm : gate.userData.bm;
 }
+// Eckpunkte einer geschlossenen Schleife ab (i0, j0) mit den Seitenlängen |a| x |b| Blöcken: Rechteck, L-Form, U-Form (Einbuchtung) oder Rechteck mit Schikane.
+// Alle Formen laufen nur an Straßen entlang; L- und Schikane-Formen sind so lang wie das Rechteck, die U-Form etwas länger.
+function loopShape(i0, j0, a, b, varied) {
+  const A = Math.abs(a), B = Math.abs(b), sa = Math.sign(a), sb = Math.sign(b), r = Math.random(), ri = n => 1 + Math.floor(Math.random() * Math.max(1, n));
+  let P; const kind = !varied ? 0 : r < 0.2 ? 0 : r < 0.5 ? 1 : r < 0.72 ? 2 : 3;
+  if (kind === 1 && A >= 3 && B >= 3) { const c = ri(B - 2), d = ri(A - 2); P = [[0, 0], [A, 0], [A, c], [d, c], [d, B], [0, B]]; } // L-Form: eine Ecke fehlt
+  else if (kind === 2 && A >= 4 && B >= 3) { const m1 = ri(A - 3), m2 = m1 + 2, n = ri(Math.min(2, B - 2)); P = [[0, 0], [A, 0], [A, B], [m2, B], [m2, B - n], [m1, B - n], [m1, B], [0, B]]; } // U-Form: Einbuchtung oben
+  else if (kind === 3 && A >= 4) { const p = ri(A - 3), q = p + 2; P = [[0, 0], [p, 0], [p, -1], [q, -1], [q, 0], [A, 0], [A, B], [0, B]]; } // Schikane: kurzer Ausschlag nach außen
+  else P = [[0, 0], [A, 0], [A, B], [0, B]];
+  const sw = varied && Math.random() < 0.5, out = P.map(([x, z]) => sw ? [i0 + z * sb, j0 + x * sa] : [i0 + x * sa, j0 + z * sb]); out.push([i0, j0]); return out;
+}
 // Rundkurs: Schleife um einen Block-Verbund, zurück zum Start
-function loopRoute() {
+function loopRoute(maxSide) {
   const [i0, j0] = nearestNode(player.x, player.z);
-  for (let t = 0; t < 300; t++) {
-    const w = t < 100 ? 4 : t < 200 ? 3 : 1, a = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * 3)), b = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * 3));
-    const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
+  for (let t = 0; t < 400; t++) {
+    // zuerst große Schleifen (4 bis maxSide Blöcke je Seite, ca. 900 bis 1600 m pro Runde), erst danach kleinere
+    const lo = t < 150 ? 4 : t < 280 ? 2 : 1, span = t < 150 ? (maxSide || 7) - 3 : t < 280 ? 2 : 3, sg = () => Math.random() < 0.5 ? 1 : -1;
+    const a = sg() * (lo + Math.floor(Math.random() * span)), b = sg() * (lo + Math.floor(Math.random() * span));
+    const corners = loopShape(i0, j0, a, b, t < 280), nodes = [[i0, j0]]; let ok = true;
     for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
       while ((ci !== ti || cj !== tj) && ok) { const ni = ci + Math.sign(ti - ci), nj = ci === ti ? cj + Math.sign(tj - cj) : cj;
         if (!edgesOf(ci, cj).some(([x, y]) => x === ni && y === nj)) ok = false; else { ci = ni; cj = nj; nodes.push([ci, cj]); } } }
@@ -71,17 +84,19 @@ const routeLen = r => { let L = 0; for (let k = 1; k < r.nodes.length; k++) L +=
 function dragRoute() {
   const [i0, j0] = nearestNode(player.x, player.z); let best = null;
   for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let i = i0, j = j0; const nodes = [[i, j]];
-    while (nodes.length < 9 && edgesOf(i, j).some(([a, b]) => a === i + di && b === j + dj)) { i += di; j += dj; nodes.push([i, j]); }
+    while (nodes.length < 17 && edgesOf(i, j).some(([a, b]) => a === i + di && b === j + dj)) { i += di; j += dj; nodes.push([i, j]); }
     if (!best || nodes.length > best.length) best = nodes; }
   if (best.length < 4) return makeRoute(6);
   const nodes = best.map(n => inter(...n)); return { nodes, cps: nodes.slice(1).filter((n, k, a) => k % 2 === 1 || k === a.length - 1) };
 }
-const LAPS = { circuit: 2, elim: 3 };
+const LAPS = { circuit: 3, elim: 3 };
 const trialTarget = (e, r) => Math.round(8 + routeLen(r) / (e.pace * 1.12));
+// Zufallsstrecke, die in Sackgassen oft zu früh endet: mehrere Versuche, die erste mit mindestens 90 % der Wunschlänge gewinnt
+function longRoute(len) { let best = null; for (let t = 0; t < 14; t++) { const r = makeRoute(len); if (!best || r.nodes.length > best.nodes.length) best = r; if (r.nodes.length > len * 0.9) break; } return best; }
 function routeFor(rv) {
   if (rv.type === 'pursuit') return null;
   if (rv.route && rv.routeAt && Math.hypot(rv.routeAt[0] - player.x, rv.routeAt[1] - player.z) < 5) return rv.route;
-  const r = rv.type === 'circuit' || rv.type === 'elim' ? loopRoute() : rv.type === 'drag' ? dragRoute() : makeRoute(rv.len || 14 + Math.floor(Math.random() * 6));
+  const r = rv.type === 'circuit' ? loopRoute(7) : rv.type === 'elim' ? loopRoute(6) : rv.type === 'drag' ? dragRoute() : longRoute(rv.len || 14 + Math.floor(Math.random() * 6));
   rv.route = r; rv.routeAt = [player.x, player.z]; return r;
 }
 function startRace(rv) {
@@ -109,7 +124,7 @@ function startRace(rv) {
   }
   // Startaufstellung in Fahrtrichtung zum ersten Checkpoint
   player.x = n ? sx - side[0] * 2.6 : sx; player.z = n ? sz - side[1] * 2.6 : sz; player.h = h; player.speed = player.lx = player.lz = 0; player.nitro = 1;
-  Object.assign(R, { active: true, ni: null, rv, type, laps, lapN: route.cps.length, rival: rivals[0] || null, rivals, out: [], cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false, speeds: [],
+  Object.assign(R, { active: true, ni: null, rv, type, rt: route, laps, lapN: route.cps.length, rival: rivals[0] || null, rivals, out: [], cps, route: route.nodes, pi: 0, count: 3.5, t: 0, done: false, speeds: [],
     tl: type === 'time' ? 14 : 0, target: type === 'trial' ? trialTarget(rv, route) : 0, launch: 0 });
   camera.position.set(player.x - Math.sin(h) * -6, 2, player.z - Math.cos(h) * -6);
   placeGate(); running = true; last = performance.now();
@@ -174,7 +189,7 @@ function spotList() {
     let k = hashStr(key) % C.length; while (used.has(k)) k = (k + 7) % C.length; used.add(k); return inter(...C[k]); };
   const shopN = nearestNode(inter(6, 6)[0] + CELL * 2, inter(6, 6)[1] - CELL); used.add(C.findIndex(n => n[0] === shopN[0] && n[1] === shopN[1]));
   const out = [{ kind: 'shop', label: 'Tuning-Werkstatt', pos: inter(...shopN) }];
-  const LOCN = { time: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], trial: ['Passstraße', 'Bergsee', 'Almweg', 'Gipfelkurven'], drag: ['Küstengerade', 'Strandautobahn'] };
+  const LOCN = { time: SPOT_NAMES.time, trial: SPOT_NAMES.trial, drag: SPOT_NAMES.drag };
   for (const e of eventList()) { const id = e.duel ? 'duel' : e.id; if (!e.duel && LOCN[e.type]) e.spot = LOCN[e.type][hashStr(id) % LOCN[e.type].length]; out.push({ kind: e.duel ? 'duel' : 'ev', e: Object.assign(e, { id }), label: e.duel ? 'Heatlist-Duell #' + e.n : TYPE_NAME[e.type] + ' · ' + e.spot, pos: pick(id, e.duel ? null : e.type) }); }
   return out;
 }

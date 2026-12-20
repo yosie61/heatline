@@ -68,7 +68,8 @@ if (window.self === window.top && 'DeviceOrientationEvent' in window && isMobile
 // Kein Zoomen (iPad-Safari ignoriert user-scalable=no): Pinch-Gesten, Doppeltippen und Zwei-Finger-Bewegungen abfangen
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
-document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !e.target.closest('.btn')) e.preventDefault(); }, { passive: false });
+// (nicht bei Knöpfen und Menüs: ein aufliegender Daumen, z. B. beim Halten des aufgeklappten Geräts, würde sonst jedes Tippen verschlucken)
+document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !e.target.closest('.btn,button,a,input,select,label,#menu,#story,.tOpts,.list')) e.preventDefault(); }, { passive: false });
 { let lastT = 0; document.addEventListener('touchend', e => { const t = e.timeStamp; if (t - lastT < 320 && e.changedTouches.length === 1 && !e.target.closest('button,.btn,input,textarea,a,canvas')) e.preventDefault(); lastT = t; }, { passive: false }); }
 // Falls Safari doch vergrößert hat (oder die Zoomstufe vom letzten Besuch behalten hat): Ansicht auf 100 % zurücksetzen
 const unzoom = () => { const vv = window.visualViewport; if (!vv || vv.scale <= 1.01) return; const m = document.querySelector('meta[name=viewport]'), c = m.content;
