@@ -115,39 +115,35 @@ function startRace(rv) {
 }
 // Zielführung wie ein Head-up-Display: Abbiegepfeil mit Entfernung und ein leuchtender Pfeil vor dem Auto
 const GUIDE_PATH = { straight: 'M24 42V8M12 20L24 8l12 12', left: 'M32 42V24a8 8 0 0 0-8-8H10M18 8l-8 8 8 8', right: 'M16 42V24a8 8 0 0 1 8-8h14M30 8l8 8-8 8', finish: 'M12 42V6M12 8h24l-5 7 5 7H12' };
-const guideArrow = new THREE.Group(); guideArrow.visible = false; scene.add(guideArrow);
-{ const sh = new THREE.Shape(); sh.moveTo(0, -1.3); sh.lineTo(0.9, 0.2); sh.lineTo(0.35, 0.2); sh.lineTo(0.35, 1.1); sh.lineTo(-0.35, 1.1); sh.lineTo(-0.35, 0.2); sh.lineTo(-0.9, 0.2); sh.closePath();
-  const geo = new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2).scale(1.5, 1, 1.5), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.4, 1.8), transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
-  for (let k = 0; k < 3; k++) { const a = new THREE.Mesh(geo, k ? m.clone() : m); a.position.z = -k * 3.6; a.position.y = 0.4 + k * 0.5; a.rotation.x = 0.75; a.scale.setScalar(1 - k * 0.15); a.renderOrder = 3; guideArrow.add(a); } guideArrow.userData.m = guideArrow.children.map(c => c.material); }
-// Abbiege-Marker wie Absperrtafeln am Rennstreckenrand: eine Reihe leuchtender Winkelpfeil-Tafeln quer über der
-// falschen Ausfahrt hinter der Kreuzung (zeigt in die neue Richtung) und zwei Tafeln an der Außenecke.
-// Sie stehen neben bzw. hinter der Fahrlinie, verdecken also nichts. Zwei Sätze: nächste und übernächste Kurve.
-const TM_TEX = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(12,12,16,.92)'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 7; g.strokeRect(4, 4, 120, 120);
-  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(30, 18); g.lineTo(62, 18); g.lineTo(104, 64); g.lineTo(62, 110); g.lineTo(30, 110); g.lineTo(72, 64); g.closePath(); g.fill();
-  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
-const TM_ARROW = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const g = cv.getContext('2d');
-  g.beginPath(); g.moveTo(22, 14); g.lineTo(60, 14); g.lineTo(108, 64); g.lineTo(60, 114); g.lineTo(22, 114); g.lineTo(70, 64); g.closePath();
-  g.lineWidth = 9; g.strokeStyle = 'rgba(10,10,14,.85)'; g.stroke(); g.fillStyle = '#fff'; g.fill();
-  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
-const TM_PANEL = new THREE.PlaneGeometry(2.1, 2.1), TM_LEG = new THREE.BoxGeometry(0.12, 0.7, 0.12), TM_LEGM = new THREE.MeshBasicMaterial({ color: 0x1c1c22 });
-function makeTurnSet() {
-  const g = new THREE.Group(); g.visible = false; scene.add(g); const mat = new THREE.MeshBasicMaterial({ map: TM_TEX, toneMapped: false, side: THREE.DoubleSide }), panels = [];
-  for (let k = 0; k < 7; k++) { const q = new THREE.Group(), pn = new THREE.Mesh(TM_PANEL, mat); pn.position.y = 1.75; q.add(pn);
-    for (const s of [-0.55, 0.55]) { const l = new THREE.Mesh(TM_LEG, TM_LEGM); l.position.set(s, 0.35, 0); q.add(l); } g.add(q); panels.push({ q, pn }); }
-  const gmat = new THREE.MeshBasicMaterial({ map: TM_ARROW, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), ground = []; for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(TM_PANEL, gmat); m.renderOrder = 3; g.add(m); ground.push(m); }
-  g.userData = { mat: gmat, panels, ground }; return g; }
-const turnSets = [makeTurnSet(), makeTurnSet()];
-function placeTurnSet(T, a, b, c, kind, col, now, fade) {
-  const L1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d1x = (b[0] - a[0]) / L1, d1z = (b[1] - a[1]) / L1, rx = -d1z, rz = d1x, sd = kind === 'left' ? -1 : 1;
-  const yaw = Math.atan2(-d1x, -d1z), P = T.userData.panels; T.visible = true;
-  // Stehende Pfeiltafeln sauber am äußeren Straßenrand (hinter der Bordsteinkante, nie auf der Fahrbahn), dazu flache Pfeile auf der Fahrspur
-  P.forEach((pl, k) => { pl.q.visible = k < 5; if (k >= 5) return; const back = 13 + k * 9; pl.q.position.set(b[0] - d1x * back - rx * sd * 10.9, 0, b[1] - d1z * back - rz * sd * 10.9); pl.q.rotation.y = yaw; pl.pn.scale.x = sd; });
-  const GR = T.userData.ground; GR.forEach((m, k) => { m.visible = fade >= 1; const back = 14 + k * 11; m.position.set(b[0] - d1x * back + rx * sd * 3.4, 0.14, b[1] - d1z * back + rz * sd * 3.4); m.rotation.set(-Math.PI / 2, sd * Math.PI / 4, 0, 'YXZ'); m.scale.set(-sd * 2.0, 2.0, 1); });
-  const wave = 0.75 + 0.25 * Math.sin(now / 140); T.userData.mat.color.setRGB(...col.map(v => v * wave * fade));
+// Zielführung: leuchtende Winkelpfeile liegen flach auf der Fahrlinie vor dem Auto und folgen der Route
+// (Kurven werden abgerundet), zeigen also immer in Fahrtrichtung. Keine Schilder auf der Straße.
+function hideTurnMark() { trailGroup.visible = false; }
+const TRAIL_N = 16, TRAIL_STEP = 8, trailGroup = new THREE.Group(); trailGroup.visible = false; scene.add(trailGroup);
+const trailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+{ const sh = new THREE.Shape(); sh.moveTo(0, -1.5); sh.lineTo(2.1, 0.7); sh.lineTo(1.2, 1.2); sh.lineTo(0, -0.35); sh.lineTo(-1.2, 1.2); sh.lineTo(-2.1, 0.7); sh.closePath();
+  const geo = new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2).scale(1.5, 1, 1.7); // Spitze zeigt nach -z
+  for (let k = 0; k < TRAIL_N; k++) { const m = new THREE.Mesh(geo, trailMat.clone()); m.renderOrder = 4; m.frustumCulled = false; trailGroup.add(m); } }
+// Punkte der Route ab dem Auto mit abgerundeten Ecken
+function trailPoints(pts, r) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cr) < 1 || l1 < 1 || l2 < 1) { out.push(b); continue; }
+    const rr = Math.min(r, l1 * 0.5, l2 * 0.5), p0 = [b[0] - (b[0] - a[0]) / l1 * rr, b[1] - (b[1] - a[1]) / l1 * rr], p2 = [b[0] + (c[0] - b[0]) / l2 * rr, b[1] + (c[1] - b[1]) / l2 * rr];
+    for (let t = 0; t <= 1.001; t += 0.125) { const u = 1 - t; out.push([u * u * p0[0] + 2 * u * t * b[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * b[1] + t * t * p2[1]]); } }
+  out.push(pts[pts.length - 1]); return out;
 }
-function placeTurnMark(a, b, c, kind, col, now) { placeTurnSet(turnSets[0], a, b, c, kind, col, now, 1); }
-function hideTurnMark() { turnSets.forEach(t => t.visible = false); }
+function placeTrail(pts, col, now) {
+  const P = trailPoints(pts, 15), ch = trailGroup.children; let k = 0, carry = 9;
+  for (let i = 1; i < P.length && k < TRAIL_N; i++) { const a = P[i - 1], b = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue;
+    const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L; let d = carry;
+    while (d <= L && k < TRAIL_N) { const m = ch[k], f = k / TRAIL_N; m.visible = true; m.position.set(a[0] + tx * d, 0.1, a[1] + tz * d); m.rotation.y = Math.atan2(-tx, -tz);
+      const wave = 0.6 + 0.4 * Math.sin(now / 140 - k * 0.7); m.material.color.setRGB(...col.map(v => v * (0.5 + 0.5 * wave))); m.material.opacity = 0.85 * (1 - f * 0.8); k++; d += TRAIL_STEP; }
+    carry = d - L; }
+  for (; k < TRAIL_N; k++) ch[k].visible = false; trailGroup.visible = true;
+}
+
+
 // Navi in der freien Fahrt: feste Orte für Werkstatt und Rennen, Leuchtsäulen in der Stadt, Zielführung dorthin
 const NAV = { on: false, laps: 1, route: null, ni: null, hold: null, beep: null, spot: null, chk: 0 };
 let SPOT_NODES = null;
@@ -241,7 +237,7 @@ function spotAction(sp) { $('spotBtn').style.display = 'none'; NAV.on = false;
   startEvent(sp.e); }
 addEventListener('keydown', e => { if (e.code === 'KeyE' && $('spotBtn').style.display === 'block') $('spotBtn').click(); });
 function updateGuide(now) {
-  const S = R.active ? R : NAV, show = running && (R.active ? R.count <= 0 && !!R.route : NAV.on && !!NAV.route); $('guide').style.display = show ? 'flex' : 'none'; guideArrow.visible = false; /* keine Pfeile in der Bildmitte: Entfernung bleibt, Richtung zeigen die Pfeiltafeln */ if (!show) { hideTurnMark(); R.hold = NAV.hold = null; return; }
+  const S = R.active ? R : NAV, show = running && (R.active ? R.count <= 0 && !!R.route : NAV.on && !!NAV.route); $('guide').style.display = show ? 'flex' : 'none'; if (!show) { hideTurnMark(); R.hold = NAV.hold = null; return; }
   const N = S.route, loop = S.laps > 1, n = N.length;
   if (S.ni == null) S.ni = 1;
   for (let t = 0; t < 3; t++) { const [x, z] = N[S.ni % n]; if (Math.hypot(player.x - x, player.z - z) < 15 && (loop || S.ni < n - 1)) S.ni++; else break; }
@@ -279,21 +275,10 @@ function updateGuide(now) {
   // Balken zählt die letzten 150 m bis zum Abbiegepunkt herunter
   $('gFill').style.width = (tb ? (state === 'now' ? 100 : Math.max(0, Math.min(100, 100 - dist / 1.5))) : 0) + '%';
   const col = state === 'now' ? [0.3, 1.8, 0.6] : state === 'brake' ? [1.9, 0.25, 0.3] : [1.8, 1.0, 0.2];
-  if (tb && dist < 220) placeTurnMark(ta, tb, tc, kind, col, now); else hideTurnMark();
-  // übernächste Kurve schon vorab markieren (gedimmt), damit Kombinationen lesbar sind
-  turnSets[1].visible = false;
-  if (tb && dist < 220) { const k0 = N.findIndex(q => q === tb); let acc = 0;
-    for (let k = Math.max(k0 + 1, 1); k0 >= 0 && k < k0 + 8; k++) { if (!loop && k >= n - 1) break; const a2 = at(k - 1), b2 = at(k), c2 = at(k + 1);
-      acc += Math.hypot(b2[0] - a2[0], b2[1] - a2[1]); if (acc > 180) break;
-      const cr = (b2[0] - a2[0]) * (c2[1] - b2[1]) - (b2[1] - a2[1]) * (c2[0] - b2[0]);
-      if (Math.abs(cr) > 1) { placeTurnSet(turnSets[1], a2, b2, c2, cr > 0 ? 'right' : 'left', [1.8, 1.0, 0.2], now, 0.6); break; } } }
-  if (state === 'brake' && !S.beep || state === 'now' && S.beep !== 'now') { S.beep = state; try { sfx.tick && sfx.tick(state === 'now'); } catch (e) {} } else if (state !== 'brake' && state !== 'now') S.beep = null;
-  // 3D-Pfeil vor dem Auto: zeigt kurz vor der Kurve schon in die neue Richtung
-  const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, gx = -Math.sin(ph), gz = -Math.cos(ph);
-  const ax = px + gx * 17, az = pz + gz * 17, [tx, tz] = tb && dist < 45 ? tc : at(S.ni);
-  guideArrow.visible = false;
-  guideArrow.position.set(ax, 0.35 + Math.sin(now / 250) * 0.06, az); guideArrow.rotation.y = Math.atan2(-(tx - ax), -(tz - az));
-  const pulse = 0.55 + 0.3 * (0.5 + 0.5 * Math.sin(now / 160)), ac = state ? col : [0.25, 1.4, 1.8]; guideArrow.userData.m.forEach((mm, k) => { mm.opacity = pulse * (1 - k * 0.25); mm.color.setRGB(...ac); });
+  // Pfeile auf der Fahrlinie: ab dem Auto entlang der Route, Farbe je nach Zustand (gelb/rot/grün, sonst Cyan)
+  const px = player.rx ?? player.x, pz = player.rz ?? player.z, tp = [[px, pz]]; let acc = 0;
+  for (let k = S.ni; k < S.ni + 10; k++) { if (!loop && k > n - 1) break; const q = at(k), pq = tp[tp.length - 1]; acc += Math.hypot(q[0] - pq[0], q[1] - pq[1]); tp.push(q); if (acc > TRAIL_N * TRAIL_STEP + 20) break; }
+  if (tp.length > 1) placeTrail(tp, state ? col : [0.25, 1.4, 1.8], now); else hideTurnMark();
 }
 const TYPE_NAME = { sprint: 'Sprint', circuit: 'Rundkurs', speed: 'Blitzer-Jagd', time: 'Kontrollpunkt', elim: 'Ausscheidung', trial: 'Zeitfahren', drag: 'Drag-Rennen', pursuit: 'Verfolgungsjagd' };
 const raceProg = (c, idx) => { const k = Math.min(idx, R.cps.length - 1), [x, z] = R.cps[k]; return idx * 1000 - Math.hypot(c.x - x, c.z - z); };
