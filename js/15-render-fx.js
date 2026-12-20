@@ -371,10 +371,14 @@ function brightnessCheck() {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  // Tatsächliche Größe der Zeichenfläche (nicht innerWidth/innerHeight): in App-Fenstern mit Seitenleiste/Split View weichen sie ab und das Bild wirkt verzerrt
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   if (composer) { composer.setPixelRatio ? composer.setPixelRatio(DPR) : 0; composer.setSize(w, h); bloom.resolution.set(w * DPR / 2, h * DPR / 2); if (despeckle) despeckle.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); }
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
+if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+resize();
 
 // Automatische Qualität: wird es zu langsam, schalten wir schrittweise Effekte ab
 function adaptQuality(dt) {
