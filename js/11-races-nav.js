@@ -38,7 +38,7 @@ function placeGate() {
 function loopRoute() {
   const [i0, j0] = nearestNode(player.x, player.z);
   for (let t = 0; t < 300; t++) {
-    const w = t < 100 ? 2 : 1, a = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4))), b = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * (t < 100 ? 2 : 4)));
+    const w = t < 100 ? 4 : t < 200 ? 3 : 1, a = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * 3)), b = (Math.random() < 0.5 ? 1 : -1) * (w + Math.floor(Math.random() * 3));
     const corners = [[i0, j0], [i0 + a, j0], [i0 + a, j0 + b], [i0, j0 + b], [i0, j0]], nodes = [[i0, j0]]; let ok = true;
     for (let k = 1; k < corners.length && ok; k++) { let [ci, cj] = nodes[nodes.length - 1]; const [ti, tj] = corners[k];
       while ((ci !== ti || cj !== tj) && ok) { const ni = ci + Math.sign(ti - ci), nj = ci === ti ? cj + Math.sign(tj - cj) : cj;
@@ -49,8 +49,8 @@ function loopRoute() {
   }
   // Rechteck passt nicht ins Straßennetz: zufällige Schleife ohne doppelte Knoten, die zum Start zurückführt
   for (let t = 0; t < 800; t++) {
-    const want = 8 + Math.floor(Math.random() * 14), seen = new Set([i0 * 100 + j0]), nodes = [[i0, j0]]; let [i, j] = [i0, j0], di = 0, dj = 0, closed = false;
-    for (let k = 0; k < 40; k++) {
+    const want = (t < 500 ? 22 : 8) + Math.floor(Math.random() * 14), seen = new Set([i0 * 100 + j0]), nodes = [[i0, j0]]; let [i, j] = [i0, j0], di = 0, dj = 0, closed = false;
+    for (let k = 0; k < 60; k++) {
       const es = edgesOf(i, j);
       if (nodes.length > want && es.some(([a, b]) => a === i0 && b === j0)) { nodes.push([i0, j0]); closed = true; break; }
       const opts = es.filter(([a, b]) => !seen.has(a * 100 + b) && edgesOf(a, b).length > 1);
