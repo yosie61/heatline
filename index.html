@@ -18,7 +18,7 @@
 <div class="hud">
   <div class="tl">
     <div id="rpos"></div>
-    <div class="lbl">Fahndung</div>
+    <div class="lbl">Heatlevel</div>
     <div class="heat" id="heat"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="bar" id="escW"><b id="esc"></b></div>
     <div id="status"></div>
@@ -43,7 +43,7 @@
     <div class="tCar pCar"><button class="tArr" id="pPrev" aria-label="Vorheriger Punkt">‹</button>
       <div class="tTrack" id="pTrack">
         <button class="tItem" data-a="resume"><svg viewBox="0 0 48 48"><path d="M16 9l24 15-24 15z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Weiterfahren</b><small>Zurück auf die Straße</small></button>
-        <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Rundkurs, Blitzer, Zeitjagd</small></button>
+        <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Runde, Radar-Run, Gegen die Uhr</small></button>
         <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die 15 Gefürchtetsten der Stadt</small></button>
         <button class="tItem" data-a="nav"><svg viewBox="0 0 48 48"><path d="M24 44s-14-14-14-25a14 14 0 0 1 28 0c0 11-14 25-14 25z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="19" r="5" fill="currentColor"/></svg><b>Navi</b><small>Zur Werkstatt oder zu einem Rennen</small></button>
         <button class="tItem" data-a="garage"><svg viewBox="0 0 48 48"><path d="M5 22L24 8l19 14v20H5z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M13 42V28h22v14M13 34h22" stroke="currentColor" stroke-width="3.5"/></svg><b>Garage</b><small>Tuning, Lack, Autohändler</small></button>
@@ -97,8 +97,8 @@
   <div class="tStat" id="tStat"></div>
   <div class="tCar" aria-live="polite"><button class="tArr" id="tPrev" aria-label="Vorheriger Punkt">‹</button>
     <div class="tTrack" id="tTrack">
-      <button class="tItem" data-a="career"><svg viewBox="0 0 48 48"><path d="M6 36l6-22 9 10 3-14 3 14 9-10 6 22z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M9 42h30" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>Karriere</b><small id="tCareer"></small></button>
-      <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Rundkurs, Blitzer, Zeitjagd</small></button>
+      <button class="tItem" data-a="career"><svg viewBox="0 0 48 48"><path d="M6 36l6-22 9 10 3-14 3 14 9-10 6 22z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M9 42h30" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>Heatstory</b><small id="tCareer"></small></button>
+      <button class="tItem" data-a="races"><svg viewBox="0 0 48 48"><path d="M6 36h22a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 4v12M36 4h8l-2 3 2 3h-8" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><b>Rennen</b><small>Sprint, Runde, Radar-Run, Gegen die Uhr</small></button>
       <button class="tItem" data-a="heat"><svg viewBox="0 0 48 48"><path d="M24 4c3 8 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-13 2-18z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Heatlist</b><small>Die 15 Gefürchtetsten der Stadt</small></button>
       <button class="tItem" data-a="garage"><svg viewBox="0 0 48 48"><path d="M5 22L24 8l19 14v20H5z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M13 42V28h22v14M13 34h22" stroke="currentColor" stroke-width="3.5"/></svg><b>Garage</b><small>Tuning, Lack, Autohändler</small></button>
       <button class="tItem" data-a="free"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 11l5 13-5 13-5-13z" fill="currentColor"/></svg><b>Freie Fahrt</b><small>Stadt erkunden, Polizei abhängen</small></button>
@@ -113,12 +113,12 @@
     <div class="optRow"><span>Effekte</span><div class="optCh"><input type="range" class="musVol sfxVol" min="0" max="100" step="5" value="80" aria-label="Lautstärke von Motor und Effekten"><b class="musPct sfxPct">80 %</b></div></div>
     <div class="optRow"><span>Lenken</span><div class="optCh"><button class="st2" data-s="wisch">Wischen</button><button class="st2" data-s="stick">Stick</button><button class="st2" data-s="pfeile">Pfeile</button></div></div>
     <div class="optRow"><span>Steuerung</span><div class="optCh"><p class="optTxt">Wischen: linke Bildschirmhälfte berühren und seitlich ziehen. Stick: wie ein Controller-Stick, erscheint unter dem Daumen. Pfeile: zwei Tasten unten links. Gas und Bremse: Daumen darf zwischen beiden hin und her rutschen. Tastatur: WASD, Shift = Nitro, Leertaste = Drift, C = Kamera wechseln (auch Knopf oben neben dem Menü).</p><button id="tiltBtn" class="tiltB" style="display:none">Lenken durch Neigen</button></div></div>
-    <div class="optRow"><span>Spielstand</span><div class="optCh"><button class="mb ghost sm" id="goNew">Neue Karriere beginnen</button></div></div>
+    <div class="optRow"><span>Spielstand</span><div class="optCh"><button class="mb ghost sm" id="goNew">Neue Heatstory beginnen</button></div></div>
     <p class="optCred">Polizeiwagen und Falke V12: „Saba V12 ’95 Interceptor“ von Daniel Zhabotinsky (Sketchfab, CC-BY 4.0), verändert · Fototexturen und Himmel: Poly Haven (CC0) · Musik: „Slow Jam“, „Cipher“, „MTA“, „Griphop“, „Lewis and Dekalb“, „Crunk Knight“, „Basic Implosion“, „Rocket Power“, „Wepa“ von Kevin MacLeod (incompetech.com), CC BY 4.0; weitere Titel von AudioWay, kontraamusic, Hildegard_Beats, loveless1017, shortiefoeva2, Seth_Makes_Sounds (Freesound, CC0)</p>
     <button class="mb big optDone" id="tOptClose">Fertig</button>
   </div></div>
   <div id="rot">Tipp: Handy quer halten</div>
-  <button id="go" style="display:none">Karriere</button>
+  <button id="go" style="display:none">Heatstory</button>
 </div>
 
 <script src="lib/three.min.js"></script>

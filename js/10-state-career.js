@@ -236,7 +236,7 @@ function step(dt) {
     for (const c of police) if (Math.hypot(c.x - player.x, c.z - player.z) < 45 && Math.abs(player.speed) > 25 && los(c.x, c.z, player.x, player.z)) { startPursuit(); break; }
   } else {
     G.bounty += dt * 12 * G.heat;
-    if (G.heat < 5 && (G.prog += dt / 25) >= 1) { G.prog = 0; G.heat++; applyHeat(); flash('Fahndungsstufe ' + G.heat + '!'); }
+    if (G.heat < 5 && (G.prog += dt / 25) >= 1) { G.prog = 0; G.heat++; applyHeat(); flash('Heatlevel ' + G.heat + '!'); }
     let seen = false, close = false;
     for (const c of police) { const d = Math.hypot(c.x - player.x, c.z - player.z); if (d < 75 && los(c.x, c.z, player.x, player.z)) seen = true; if (d < 8) close = true; }
     G.cool = seen ? 0 : G.cool + dt;
@@ -254,7 +254,7 @@ function busted() {
   const f = Math.min(G.money, 300); G.money -= f; flash('GESCHNAPPT! Geldstrafe -' + f + ' $'); endPursuit(); resetPlayer();
   for (const c of police) { const sp = copSpot(80, 200); [c.x, c.z] = sp || spawnAway(player.x, player.z, 80, 200); if (sp) c.h = sp[2]; c.speed = 0; c.lx = c.lz = 0; setState(c, 'patrol'); }
 }
-// ---------------------------------------------------------------- Karriere: Heatlist (eigene Rivalen, Rennen, Autos gewinnen)
+// ---------------------------------------------------------------- Heatstory: Heatlist (eigene Rivalen, Rennen, Autos gewinnen)
 const RIVALS = [
   { n: 15, id: 8, name: 'Tarik', nick: 'Zündfunke', kind: 'proto_hb', color: GLB_ORIG, accent: 0x111114, livery: 2, wing: 1, max: 51, acc: 0.98, reward: 1500, car: 'Aurex Ion S' },
   { n: 14, id: 'n14', name: 'Bea', nick: 'Bordstein', kind: 'proto_sd', color: GLB_ORIG, accent: 0x111114, livery: 1, wing: 2, max: 52.5, acc: 1.0, reward: 2000, car: 'Brennholt Regent' },

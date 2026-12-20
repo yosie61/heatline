@@ -297,7 +297,7 @@ function updateGuide(now) {
   for (let k = S.ni; k < S.ni + 10; k++) { if (!loop && k > n - 1) break; const q = at(k), pq = tp[tp.length - 1]; acc += Math.hypot(q[0] - pq[0], q[1] - pq[1]); tp.push(q); if (acc > TRAIL_N * TRAIL_STEP + 20) break; }
   if (tp.length > 1) placeTrail(tp, state ? col : [0.25, 1.4, 1.8], now); else hideTurnMark();
 }
-const TYPE_NAME = { sprint: 'Sprint', circuit: 'Rundkurs', speed: 'Blitzer-Jagd', time: 'Kontrollpunkt', elim: 'Ausscheidung', trial: 'Zeitfahren', drag: 'Drag-Rennen', pursuit: 'Verfolgungsjagd' };
+const TYPE_NAME = { sprint: 'Sprint', circuit: 'Runde', speed: 'Radar-Run', time: 'Kontrollpunkt', elim: 'Letzter raus', trial: 'Gegen die Uhr', drag: 'Beschleunigung', pursuit: 'Verfolgungsjagd' };
 const raceProg = (c, idx) => { const k = Math.min(idx, R.cps.length - 1), [x, z] = R.cps[k]; return idx * 1000 - Math.hypot(c.x - x, c.z - z); };
 const racePos = () => { const me = raceProg(player, R.pi); return 1 + R.rivals.filter(c => raceProg(c, c.ci) > me).length; };
 const lapOf = idx => Math.min(R.laps, 1 + Math.floor(idx / R.lapN));
@@ -315,12 +315,12 @@ function raceHud() {
   const rv = R.rv, cp = `Tor ${Math.min(R.pi + 1, R.cps.length)}/${R.cps.length}`, ok = c => c ? '#7dffa8' : '#ff5060';
   if (R.type === 'pursuit') { const esc = escapeTime(), sec = Math.max(0, R.tl);
     return `<b>Verfolgungsjagd</b> · Stufe ${G.heat} · Abhängen <span style="color:${ok(G.cool > 0)}">${Math.min(G.cool, esc).toFixed(1)}/${esc.toFixed(0)} s</span> · <span style="color:${ok(sec > 20)}">${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}</span>`; }
-  if (R.type === 'speed') { const avg = R.speeds.length ? Math.round(R.speeds.reduce((a, b) => a + b, 0) / R.speeds.length) : 0; return `<b>Blitzer-Jagd</b> · ${cp} · Schnitt <span style="color:${avg >= rv.target ? '#7dffa8' : '#ffc46a'}">${avg} km/h</span> · Ziel ${rv.target}`; }
+  if (R.type === 'speed') { const avg = R.speeds.length ? Math.round(R.speeds.reduce((a, b) => a + b, 0) / R.speeds.length) : 0; return `<b>Radar-Run</b> · ${cp} · Schnitt <span style="color:${avg >= rv.target ? '#7dffa8' : '#ffc46a'}">${avg} km/h</span> · Ziel ${rv.target}`; }
   if (R.type === 'time') return `<b>Kontrollpunkt</b> · ${cp} · <span style="color:${ok(R.tl > 5)}">${Math.max(0, R.tl).toFixed(1)} s</span>`;
-  if (R.type === 'trial') { const best = (SAVE.best || {})[rv.id]; return `<b>Zeitfahren</b> · ${cp} · <span style="color:${ok(R.t <= R.target)}">${R.t.toFixed(1)} s</span> · Ziel ${R.target} s${best ? ' · Bestzeit ' + best.toFixed(1) + ' s' : ''}`; }
-  if (R.type === 'drag') { const pos = racePos(); return `<b>Drag · ${rv.nick}</b> · ${kmh(Math.abs(player.speed))} km/h · ${R.t.toFixed(2)} s`; }
+  if (R.type === 'trial') { const best = (SAVE.best || {})[rv.id]; return `<b>Gegen die Uhr</b> · ${cp} · <span style="color:${ok(R.t <= R.target)}">${R.t.toFixed(1)} s</span> · Ziel ${R.target} s${best ? ' · Bestzeit ' + best.toFixed(1) + ' s' : ''}`; }
+  if (R.type === 'drag') { const pos = racePos(); return `<b>Beschleunigung · ${rv.nick}</b> · ${kmh(Math.abs(player.speed))} km/h · ${R.t.toFixed(2)} s`; }
   const pos = racePos(), all = R.rivals.length + 1, lap = R.laps > 1 ? ` · Runde ${lapOf(R.pi)}/${R.laps}` : '';
-  if (R.type === 'elim') return `<b>Ausscheidung</b>${lap} · ${cp} · Noch ${all} im Rennen${pos === all && all > 1 ? ' · <span style="color:#ff5060">fliegt raus!</span>' : ''}`;
+  if (R.type === 'elim') return `<b>Letzter raus</b>${lap} · ${cp} · Noch ${all} im Rennen${pos === all && all > 1 ? ' · <span style="color:#ff5060">fliegt raus!</span>' : ''}`;
   return `<b>${rv.name} „${rv.nick}“</b>${lap} · ${cp} · ${R.t.toFixed(1)} s`;
 }
 function dropRival(c) { scene.remove(c.g); mirror.remove(c.mg); R.rivals.splice(R.rivals.indexOf(c), 1); R.rival = R.rivals[0] || null; }
