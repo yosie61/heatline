@@ -221,7 +221,8 @@ function renderTraffic(al) {
 
 function step(dt) {
   G.t += dt; updateParkedCars(dt);
-  player.thr = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0); { // weiches Einlenken: Einschlag baut sich kurz auf, zurück zur Mitte geht es schneller
+  player.thr = keys.brake ? -1 : keys.gas ? 1 : 0; // Bremse hat Vorrang: ein aufliegender Daumen auf Gas hebt Bremsen und Rückwärts nicht mehr auf
+  { // weiches Einlenken: Einschlag baut sich kurz auf, zurück zur Mitte geht es schneller
     const want = Math.max(-1, Math.min(1, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + keys.analog + keys.tilt));
     const back = Math.abs(want) < Math.abs(player.steer) || want * player.steer < 0;
     player.steer += (want - player.steer) * (1 - Math.exp(-(back ? 20 : 11) * dt)); }
