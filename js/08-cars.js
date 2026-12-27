@@ -59,6 +59,20 @@ function copGeo() {
   COP_GEO.blinkMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.45, 0.05), toneMapped: false });
   return COP_GEO;
 }
+// Die „Kröte“ (Startwagen): Form des Meshy-Modells verändert, damit sie nicht wie ein Serienwagen aussieht.
+// Steileres, kantiges Heck statt Schrägheck, höhere Fahrgastzelle, breite Radkästen. Räder, Stoßfänger und Lichtpunkte bleiben, wo sie sind.
+function warpKroete(P, nv) {
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < nv; i++) { let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    // Heck: oben weiter nach hinten ziehen, so wird aus der flachen Klappe eine fast senkrechte Heckwand (ohne den Flügel)
+    if (z > 1.3) z = Math.min(2.04, 1.3 + (z - 1.3) * (1 + 0.6 * sm(0.8, 1.45, y)));
+    // Dach: höher und ein Stück nach vorn gestreckt, wirkt hochbeinig und kastig
+    y = y > 1.0 ? 1.0 + (y - 1.0) * 1.14 : y;
+    // Radkästen: seitlich ausgestellt (Kotflügel), unten an der Schwelle nicht
+    const ax = Math.abs(x), wz = Math.min(Math.abs(z + 1.35), Math.abs(z - 1.35));
+    if (ax > 0.55) x *= 1 + 0.075 * sm(0.75, 0.3, wz) * sm(0.2, 0.45, y) * sm(1.1, 0.8, y);
+    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
+}
 // Modell-Autos (aus Meshy erzeugt, als eigene Dateien nachgeladen): Langstreckenrenner „lm“
 const GLB_CARS = { proto_lm: { file: 'cars/lm', plate: [0.32, null], pl: 0, light: { head: [-1.9, 0.5, 0.62, 0.55, 0.95], tail: [2.15, 0.62, 0.8, 0.55] } },
   proto_sc: { file: 'cars/sc', plate: [0.592, null], pl: 0.49, light: { head: [-2.05, 0.55, 0.72, 0.4, 0.9], tail: [2.12, 0.78, 0.95, 0.3] }  },
@@ -77,7 +91,7 @@ const GLB_CARS = { proto_lm: { file: 'cars/lm', plate: [0.32, null], pl: 0, ligh
   proto_ep: { file: 'cars/ep', plate: [0.5, null], pl: 0.91, light: { head: null, tail: [2.20, 0.6, 0.95, 0.3] } },
   proto_rm: { file: 'cars/rm', plate: [0.647, 0.247], pl: 0.23, light: { head: [-1.90, 0.55, 0.8, 0.5, 1.05], tail: null } },
   proto_sw: { file: 'cars/sw', plate: [0.76, null], pl: 0.43, light: { head: [-2.15, 0.55, 0.8, 0.5, 1.05], tail: [2.15, 0.6, 0.95, 0.3] } },
-  proto_st: { file: 'cars/st', plate: [0.833, 0.37], pl: 0.306, key: [0.035, 0.306, 0.251], light: { head: [-1.80, 0.6, 0.85, 0.5, 1.05], tail: [1.80, 0.7, 1.0, 0.3] } } };
+  proto_st: { file: 'cars/st', warp: warpKroete, plate: [0.833, 0.37], pl: 0.46, key: [0.8, 1.0, 0.6], light: { head: [-1.80, 0.6, 0.85, 0.5, 1.05], tail: [1.80, 0.7, 1.0, 0.3] } } };
 // ---------------------------------------------------------------- Werkstatt: Form der Modell-Autos, Aufkleber, Anbauteile
 // Welche Teile zu welchem Modell passen: spo = Art des Spoilers (roof = Dachspoiler, deck = auf dem Kofferraum, 0 = keiner, z. B. weil ab Werk ein Flügel dran ist), kit = Splitter/Schweller/Diffusor/Lufthutze
 const GLB_TUN = { proto_st: { spo: 'roof', kit: 1 }, proto_hb: { spo: 'roof', kit: 1 }, proto_wg: { spo: 'roof', kit: 1 }, proto_rs: { spo: 'roof', kit: 1 }, proto_su: { spo: 'roof', kit: 1 },
@@ -217,6 +231,7 @@ function loadGlbCar(kind) {
     const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2);
     for (let i = 0; i < nv * 3; i++) { const k = i % 3; P[i] = bb[k] + (pq[i] + 32768) / 65535 * (bb[k + 3] - bb[k]); N[i] = nq[i] / 127; }
     for (let i = 0; i < nv * 2; i++) U[i] = uq[i] / 65535;
+    if (GLB_CARS[kind].warp) GLB_CARS[kind].warp(P, nv);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const L = new THREE.TextureLoader(), T = (u, srgb) => { const t = L.load(u); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
     const lt = GLB_CARS[kind].light;
