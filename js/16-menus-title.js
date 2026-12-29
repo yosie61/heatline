@@ -44,7 +44,7 @@ function titleAction(a) {
   const panel = { races: 'mStreet', heat: 'mHeat', garage: 'mGar' }[a];
   if (panel) { openMenu(); showPanel(panel); }
 }
-function goPlay(fresh) { document.body.classList.remove('title'); if (fresh || !SAVE.story) newStory(); $('start').style.display = 'none'; running = true; last = performance.now(); startAudio();
+function goPlay(fresh) { document.body.classList.remove('title'); if (fresh || !SAVE.story) newStory(); $('start').style.display = 'none'; running = true; last = performance.now(); startAudio(); G.intro = 0;
   if (!story('intro')) { flash('Fahr los!'); setTimeout(storyCheck, 800); } }
 $('go').addEventListener('click', () => goPlay(false)); $('goNew').addEventListener('click', () => { if ($('goNew').dataset.ok) goPlay(true); else { $('goNew').dataset.ok = 1; $('goNew').textContent = 'Sicher? Spielstand wird gelöscht. Nochmal tippen'; } });
 document.body.classList.add('title'); renderTitle(); document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x.dataset.q === QUAL));

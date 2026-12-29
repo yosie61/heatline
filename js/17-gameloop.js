@@ -1,9 +1,11 @@
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const rawDt = Math.min(0.1, (now - last) / 1000); last = now;
+  G.ts = (G.ts ?? 1) + (((now < (G.slowUntil || 0)) ? 0.3 : 1) - (G.ts ?? 1)) * Math.min(1, rawDt * 5); // Zeitlupe im Ziel (Filmgrafik)
+  const dt = rawDt * G.ts;
   if (running) {
     acc += dt; while (acc >= 1 / 60) { for (const c of movers()) { c.ix = c.x; c.iz = c.z; c.ih = c.h; } step(1 / 60); acc -= 1 / 60; } sfx.update();
-    carEffects(player, dt); brushCheck(player, dt); for (const c of police) if (c.drift) carEffects(c, dt);
+    carEffects(player, dt); sprayFx(player, dt); brushCheck(player, dt); for (const c of police) if (c.drift) carEffects(c, dt);
     adaptQuality(dt);
   }
   // Nicken beim Beschleunigen/Bremsen
@@ -20,7 +22,7 @@ function frame(now) {
   for (const c of movers()) { if (c.ix === undefined || Math.hypot(c.x - c.ix, c.z - c.iz) > 8) { c.rx = c.x; c.rz = c.z; c.rh = c.h; continue; }
     c.rx = c.ix + (c.x - c.ix) * al; c.rz = c.iz + (c.z - c.iz) * al; c.rh = c.ih + Math.atan2(Math.sin(c.h - c.ih), Math.cos(c.h - c.ih)) * al; }
   syncMesh(player); police.forEach(syncMesh); if (R.active) for (const c of R.rivals) { syncMesh(c); if (c.drift) carEffects(c, dt); } renderTraffic(al); updateCopLights(); updateParts(dt);
-  if (rain.visible) updateRain(dt);
+  if (rain.visible) updateRain(dt); lightning(rawDt);
   if (running) updateCamera(dt); else if (document.body.classList.contains('title') || $('menu').classList.contains('pzm') ) showcaseCam(now); else if ($('mTune').style.display === 'block') tuneCam(now); else { camera.position.set(player.x + Math.sin(now / 4000) * 7, 2.2, player.z + Math.cos(now / 4000) * 7); camera.lookAt(player.x, 0.8, player.z); }
   hud(); updateGuide(now); updateSpots(now, dt);
   if (DBG_CAM) DBG_CAM();

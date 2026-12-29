@@ -330,6 +330,7 @@ function endRace(win) {
   if (type === 'pursuit' && win !== true) endPursuit();
   G.spawnT = 3;
   G.raceRisk = 0;
+  if (win === true && typeof filmOn === 'function' && filmOn()) G.slowUntil = performance.now() + 2200; // Zeitlupe im Ziel
   if (win === null) { flash('Rennen abgebrochen'); return; }
   if (rv.street) {
     if (!win) { save(); flash({ speed: 'Zu langsam an den Blitzern. Nochmal!', time: 'Zeit abgelaufen. Nochmal!', trial: 'Zu langsam: ' + R.t.toFixed(1) + ' s (Ziel ' + R.target + ' s). Nochmal!', pursuit: 'Die Polizei hat dich. Nochmal!', elim: 'Ausgeschieden. Versuch es nochmal!', drag: 'Knapp verloren. Nochmal!' }[type] || rv.nick + ' war schneller. Versuch es nochmal!'); return; }

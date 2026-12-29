@@ -35,7 +35,7 @@ new THREE.TextureLoader().load(PHOTO.sky, t => { t.minFilter = THREE.LinearFilte
         return mix(mix(h2(i), h2(i+vec2(1.0,0.0)), f.x), mix(h2(i+vec2(0.0,1.0)), h2(i+vec2(1.0,1.0)), f.x), f.y); }
       float fbm(vec2 x){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * n2(x); x *= 2.03; a *= 0.5; } return v; }
       void main(){
-        float y = p.y;
+        float y = abs(p.y); // unter dem Horizont: der Himmel gespiegelt (sichtbar nur durch nasse Straße und Wasser)
         vec3 night = mix(vec3(0.27,0.03,0.15), vec3(0.03,0.01,0.05), smoothstep(0.0, 0.18, y)); night = mix(night, vec3(0.002,0.001,0.006), smoothstep(0.18, 0.7, y));
         vec3 dayc = mix(vec3(0.70,0.80,0.92), vec3(0.10,0.30,0.78), pow(smoothstep(-0.02, 0.6, y), 0.7));
         vec3 c = mix(night, dayc, day);

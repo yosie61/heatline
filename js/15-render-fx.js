@@ -249,7 +249,7 @@ function setCam(m, quiet) {
 addEventListener('keydown', e => { if (e.code === 'KeyC' && running && !e.repeat) setCam(camMode + 1); });
 $('camBtn').addEventListener('click', e => { setCam(camMode + 1); e.currentTarget.blur(); }); setCam(camMode, true);
 function updateCamera(dt) {
-  if (camMode === 2) return cockpitCam(dt);
+  if (camMode === 2) { camera.position.sub(introOff); introOff.set(0, 0, 0); return cockpitCam(dt); }
   camRoll = -0.6;
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
   const near = camMode === 1, dist = near ? 4.6 + sf * 0.3 : 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
@@ -258,6 +258,7 @@ function updateCamera(dt) {
   if (camSnap) { camera.position.copy(camPos); camSnap = false; } else camera.position.lerp(camPos, 1 - Math.exp(-dt * (near ? 30 : 8)));
   G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.05 : 0);
   if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake, 0));
+  filmCamIntro(dt);
   if (near) camera.lookAt(look.set(px + fx * 7, 0.45 + py, pz + fz * 7)); // schräg von oben: Straße vor dem Auto gut sichtbar
   else camera.lookAt(look.set(px + fx * 12, 1.35 + py, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
@@ -285,9 +286,9 @@ function cockpitCam(dt) { // aus dem Auto heraus: fest an der Fahrerposition, Mo
 // ---------------------------------------------------------------- Post-Processing
 let composer = null, bloom = null, grade = null;
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, speed: { value: 0 }, time: { value: 0 }, boost: { value: 0 }, cine: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, speed: { value: 0 }, time: { value: 0 }, boost: { value: 0 }, cine: { value: 1 }, lens: { value: 0 }, flash: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float speed, time, boost, cine; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float speed, time, boost, cine, lens, flash; varying vec2 vUv;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
     vec3 okc(vec3 c){ return (c.r >= 0.0 && c.r < 64.0 && c.g >= 0.0 && c.g < 64.0 && c.b >= 0.0 && c.b < 64.0) ? min(c, vec3(8.0)) : vec3(0.0); }
     void main(){
@@ -295,6 +296,12 @@ const GradeShader = {
             vec3 col = texture2D(tDiffuse, vUv).rgb; // kein Farbversatz mehr: helle Glanzpunkte zerfielen damit in bunte Punkte
       if (!(col.r >= 0.0 && col.r < 64.0 && col.g >= 0.0 && col.g < 64.0 && col.b >= 0.0 && col.b < 64.0)) col = vec3(0.0);
       float n = fract(sin(dot(vUv * 731.0 + time, vec2(12.9898, 78.233))) * 43758.5453);
+      if (lens > 0.01) { // Filmkamera: Linsenunschärfe zum Bildrand (Mitte mit dem Auto bleibt scharf)
+        float lb = smoothstep(0.06, 0.3, r) * lens;
+        if (lb > 0.01) { vec3 b = col; vec2 st = d * 0.008 * lb;
+          for (int i = 0; i < 6; i++) { float a = float(i) * 1.047 + n * 0.6; b += okc(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * (0.0016 + length(st)) * 1.6).rgb); }
+          col = mix(col, b / 7.0, min(1.0, lb) * 0.7); } }
+      col += flash * vec3(0.55, 0.6, 0.9); // Blitz
       if (boost > 0.01) {
         // Nitro-Sog: Umgebung zum Bildrand hin radial verwischt, Mitte (Auto) bleibt scharf. Zufälliger Versatz pro Bildpunkt macht aus 6 Abtastungen eine weiche Spur statt Doppelkanten
         vec2 q = vec2(d.x * 1.2, d.y + 0.06); float m = smoothstep(0.03, 0.26, dot(q, q)) * boost;
@@ -400,8 +407,47 @@ function applyFilmLook() {
   if (wet) { groundMat.opacity = 1; groundMat.envMapIntensity = 0.25; groundMat.color.setRGB(0.4, 0.4, 0.46); }
   glowMat.color.setScalar(DAY ? 0.04 : on ? 3 : 1); signMat.color.setScalar(DAY ? 0.5 : on ? 3.2 : 2.2); poolMat.color.setScalar(DAY ? 0.08 : on ? 1.1 : 1);
   if (bloom) { bloom.strength = DAY ? (on ? 0.3 : 0.22) : (on ? 0.85 : 0.42); bloom.threshold = DAY ? (on ? 0.9 : 0.97) : (on ? 0.88 : 0.9); bloom.radius = on ? 0.65 : 0.4; }
+  aoU.uAO.value = on ? 1 : 0; if (grade) grade.uniforms.lens.value = on ? 1 : 0;
   if (grade) grade.uniforms.cine.value = on ? 1.25 : (QUAL === 'mittel' ? 0.75 : 1);
   document.querySelectorAll('.fl2').forEach(x => x.classList.toggle('sel', (x.dataset.f === '1') === (FILM && !FILM_OFF)));
+}
+// ---------------------------------------------------------------- Filmgrafik: Extras (nur wenn die Option an ist)
+// Dunkle Hausecken: Fassaden werden zum Boden hin dunkler (Schmutz und verdeckte Umgebungshelligkeit), weich bis ca. 7 m Höhe
+const aoU = { uAO: { value: 0 } };
+for (const m of [...FACADE_MATS, shopMat]) { const key = m.customProgramCacheKey ? m.customProgramCacheKey() : '', prev = m.onBeforeCompile; m.customProgramCacheKey = () => key + 'ao';
+  m.onBeforeCompile = sh => { if (prev) prev(sh); sh.uniforms.uAO = aoU.uAO;
+    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 wpA = modelMatrix * vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wpA = modelMatrix * instanceMatrix * vec4(transformed, 1.0);\n#endif\n vWY = wpA.y;');
+    sh.fragmentShader = 'uniform float uAO; varying float vWY;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1.0, mix(0.4, 1.0, smoothstep(0.0, 7.0, vWY)), uAO);'); }; }
+// Gischt hinter den Reifen bei Nässe und Tempo
+let sprayT = 0;
+function sprayFx(c, dt) {
+  if (!(filmOn() && !DAY) || c.speed < 14 || (c.y || 0) > 0.3) return;
+  sprayT -= dt; if (sprayT > 0) return; sprayT = 0.045;
+  const [fx, fz] = fwd(c), rx = -fz, rz = fx;
+  for (const sd of [-0.95, 0.95]) { const n0 = parts.length;
+    emit('smoke', c.x - fx * 1.5 + rx * sd, 0.15, c.z - fz * 1.5 + rz * sd, (Math.random() - 0.5) * 2 - fx * c.speed * 0.12 + rx * sd * 2, 1.2 + Math.random(), (Math.random() - 0.5) * 2 - fz * c.speed * 0.12 + rz * sd * 2);
+    if (parts.length > n0) { const p = parts[parts.length - 1]; p.s.material.color.setRGB(0.6, 0.68, 0.85); p.size = 0.7; p.life = 0.7; } }
+}
+// Blitze: seltenes Aufleuchten, kurzes Doppelflackern
+let flashNext = 8, flashV = 0, flashPat = [];
+function lightning(dt) {
+  const on = filmOn() && !DAY;
+  if (on) { flashNext -= dt; if (flashNext <= 0) { flashNext = 14 + Math.random() * 26; flashPat = [0.0, 0.9, 0.2, 1.0, 0.0].map((v, i) => [i * 0.07, v]); flashV = 0; flashT = 0; } }
+  let v = 0;
+  if (typeof flashT === 'number' && flashT < 0.4 && on) { flashT += dt; for (const [t, a] of flashPat) if (flashT >= t) v = a; }
+  flashV += (v - flashV) * Math.min(1, dt * 30);
+  if (grade) grade.uniforms.flash.value = flashV * 0.28;
+  hemi.intensity = on ? 0.85 + flashV * 2.2 : hemi.intensity;
+}
+var flashT = 9;
+// Start-Kamerafahrt und Zeitlupe im Ziel
+const introOff = new THREE.Vector3();
+function filmCamIntro(dt) {
+  camera.position.sub(introOff); introOff.set(0, 0, 0);
+  if (!(filmOn()) || G.intro === undefined || G.intro >= 3.2) return;
+  G.intro += dt; const k = Math.pow(Math.max(0, 1 - G.intro / 3.2), 2.2);
+  const ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph);
+  introOff.set(-fz * 7 * k + fx * 2 * k, -0.9 * k, fx * 7 * k + fz * 2 * k); camera.position.add(introOff);
 }
 function simpleRendering() {
   composer = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.outputEncoding = THREE.sRGBEncoding;
