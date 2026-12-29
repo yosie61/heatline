@@ -36,6 +36,9 @@ function hud() {
 }
 
 let Q_LEVEL = 0, slowT = 0, fastT = 0, ftAvg = 16;
+// Filmgrafik (Option): nasse spiegelnde Straße, Regen, HDR-Leuchten, kräftigere Kinofarben. FILM_OFF = vom Spiel wegen Ruckeln abgeschaltet
+let FILM = false, FILM_OFF = false; const FILM_AUTO = !/[?&]nofilmauto/.test(location.search);
+const filmOn = () => FILM && !FILM_OFF && QUAL !== 'niedrig' && !!composer;
 // Grafikstufe (im Menü wählbar): Hoch = alles, Mittel = ohne Nass-Spiegelung, Niedrig = ohne Schatten, Nachleuchten und Regen
 let QUAL = 'mittel';
 function applyQuality(q) {
@@ -48,7 +51,6 @@ function applyQuality(q) {
   if (player.spot) player.spot.visible = q !== 'niedrig';
   if (q === 'niedrig') { if (composer) simpleRendering(); }
   else if (!composer && Q_LEVEL < 3) { if (setupComposer()) scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
-  if (grade) grade.uniforms.cine.value = q === 'mittel' ? 0.75 : 1;
   Q_LEVEL = 0; slowT = 0; setMode(DAY); resize(); G.lodT = 0;
 }
 // ---------------------------------------------------------------- Darstellung
@@ -371,7 +373,8 @@ function setupComposer() {
   if (!(THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass)) return false;
   try {
     // bewusst einfaches 8-Bit-Ziel ohne MSAA: läuft auf allen iPhones
-    const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
+    const hdr = FILM && !FILM_OFF && renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')); // Filmgrafik: Gleitkomma-Ziel, damit helle Lichter über 1.0 richtig leuchten
+    const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { format: THREE.RGBAFormat, type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
     despeckle = new THREE.ShaderPass(DespeckleShader); composer.addPass(despeckle); // einzelne grelle Bildpunkte entfernen, bevor der Leuchteffekt sie zu bunten Flecken verschmiert
@@ -382,6 +385,23 @@ function setupComposer() {
     renderer.toneMapping = THREE.NoToneMapping; renderer.outputEncoding = THREE.LinearEncoding;
     return true;
   } catch (e) { composer = null; return false; }
+}
+// Filmgrafik ein-/ausschalten: Zielpuffer neu aufbauen, dann Look anwenden
+function applyFilm() {
+  if (QUAL !== 'niedrig') { const was = composer ? composer.renderTarget1.texture.type : 0, want = (FILM && !FILM_OFF) ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    if (composer && (was === THREE.HalfFloatType) !== (want === THREE.HalfFloatType)) { composer = null; if (!setupComposer()) simpleRendering(); resize(); } }
+  applyFilmLook();
+}
+function applyFilmLook() {
+  const on = filmOn(), wet = on && !DAY;
+  wetU.uWet.value = wet ? 1 : 0;
+  if (groundMat.transparent !== wet) { groundMat.transparent = wet; groundMat.needsUpdate = true; }
+  mirror.visible = wet; rain.visible = wet; rain.material.opacity = on ? 0.6 : 0.35;
+  if (wet) { groundMat.opacity = 1; groundMat.envMapIntensity = 0.25; groundMat.color.setRGB(0.4, 0.4, 0.46); }
+  glowMat.color.setScalar(DAY ? 0.04 : on ? 3 : 1); signMat.color.setScalar(DAY ? 0.5 : on ? 3.2 : 2.2); poolMat.color.setScalar(DAY ? 0.08 : on ? 1.1 : 1);
+  if (bloom) { bloom.strength = DAY ? (on ? 0.3 : 0.22) : (on ? 0.85 : 0.42); bloom.threshold = DAY ? (on ? 0.9 : 0.97) : (on ? 0.88 : 0.9); bloom.radius = on ? 0.65 : 0.4; }
+  if (grade) grade.uniforms.cine.value = on ? 1.25 : (QUAL === 'mittel' ? 0.75 : 1);
+  document.querySelectorAll('.fl2').forEach(x => x.classList.toggle('sel', (x.dataset.f === '1') === (FILM && !FILM_OFF)));
 }
 function simpleRendering() {
   composer = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.outputEncoding = THREE.sRGBEncoding;
@@ -421,6 +441,7 @@ addEventListener('resize', resize); resize();
 function adaptQuality(dt) {
   ftAvg += (dt * 1000 - ftAvg) * 0.05;
   if (ftAvg > 26) { slowT += dt; fastT = 0; } else { slowT = 0; }
+  if (slowT > 2.5 && FILM_AUTO && filmOn()) { FILM_OFF = true; slowT = 0; applyFilm(); return; } // zuerst die Filmgrafik opfern
   if (slowT > 2.5 && Q_LEVEL < 3) {
     Q_LEVEL++; slowT = 0;
     if (Q_LEVEL === 1) { DPR = Math.max(1, DPR - 0.35); sunL.castShadow = false; resize(); }
@@ -475,6 +496,7 @@ function setMode(day) {
   scene.traverse(o => { if (o.material && o.material.isMeshPhysicalMaterial) o.material.metalness = day ? 0.35 : 0.6; });
   if (typeof player !== 'undefined' && player.ug) player.ug.material.color.setRGB(...(day ? [0.04, 0.16, 0.22] : [0.12, 0.5, 0.7]));
   checkedFrames = 0; badFrames = 0;
+  applyFilmLook();
 }
 // Schatten: Gebäude, Bäume und Autos werfen, Boden und Gehwege empfangen
 for (const m of staticMeshes) if (m.material && (FACADE_MATS.includes(m.material) || m === plainMesh)) eachMesh(m, t => t.castShadow = true);
@@ -493,7 +515,9 @@ shadowCar(player);
 for (const b of document.querySelectorAll('.md')) b.addEventListener('click', () => { document.querySelectorAll('.md').forEach(x => x.classList.toggle('sel', x === b)); setMode(b.dataset.m === 'day'); });
 loadHdri(); setMode(false);
 for (const b of document.querySelectorAll('.q2')) b.addEventListener('click', () => { applyQuality(b.dataset.q); document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x === b)); });
-{ let q = isMobile ? 'mittel' : 'hoch'; try { q = localStorage.getItem('heatline_q') || q; } catch (e) {} applyQuality(q); }
+for (const b of document.querySelectorAll('.fl2')) b.addEventListener('click', () => { FILM = b.dataset.f === '1'; FILM_OFF = false; ftAvg = 16; slowT = 0; try { localStorage.setItem('heatline_film', FILM ? '1' : '0'); } catch (e) {} applyFilm(); });
+{ let f = isMobile ? '0' : '1'; try { f = localStorage.getItem('heatline_film') || f; } catch (e) {} FILM = f === '1'; if (/[?&]film=0/.test(location.search)) FILM = false; if (/[?&]film=1/.test(location.search)) FILM = true; }
+{ let q = isMobile ? 'mittel' : 'hoch'; try { q = localStorage.getItem('heatline_q') || q; } catch (e) {} applyQuality(q); applyFilm(); }
 function showcaseCam(now) {
   const a = now / 9000 + 0.6, sa = Math.sin(a), ca = Math.cos(a);
   // Kamera nie in ein anderes Auto oder eine Wand stellen: dann näher an den eigenen Wagen heran
