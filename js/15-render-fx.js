@@ -48,6 +48,7 @@ function applyQuality(q) {
   if (player.spot) player.spot.visible = q !== 'niedrig';
   if (q === 'niedrig') { if (composer) simpleRendering(); }
   else if (!composer && Q_LEVEL < 3) { if (setupComposer()) scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
+  if (grade) grade.uniforms.cine.value = q === 'mittel' ? 0.75 : 1;
   Q_LEVEL = 0; slowT = 0; setMode(DAY); resize(); G.lodT = 0;
 }
 // ---------------------------------------------------------------- Darstellung
@@ -282,9 +283,9 @@ function cockpitCam(dt) { // aus dem Auto heraus: fest an der Fahrerposition, Mo
 // ---------------------------------------------------------------- Post-Processing
 let composer = null, bloom = null, grade = null;
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, speed: { value: 0 }, time: { value: 0 }, boost: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, speed: { value: 0 }, time: { value: 0 }, boost: { value: 0 }, cine: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float speed, time, boost; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float speed, time, boost, cine; varying vec2 vUv;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
     vec3 okc(vec3 c){ return (c.r >= 0.0 && c.r < 64.0 && c.g >= 0.0 && c.g < 64.0 && c.b >= 0.0 && c.b < 64.0) ? min(c, vec3(8.0)) : vec3(0.0); }
     void main(){
@@ -306,8 +307,15 @@ const GradeShader = {
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(vec3(l), col, 1.15);
       col *= vec3(1.0, 0.97, 1.04);
-      col *= mix(1.0, 0.5, smoothstep(0.1, 0.55, r));
-      col += (n - 0.5) * 0.02;
+      // Kino-Farben: kühle (blaugrüne) Schatten, warme Lichter, leichte S-Kurve, dunklere Ränder, Filmkorn (stärker in den Schatten)
+      float lc = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 tone = mix(vec3(-0.035, 0.0, 0.045), vec3(0.05, 0.02, -0.04), smoothstep(0.15, 0.75, lc));
+      vec3 cg = col + tone;
+      cg = mix(cg, cg * cg * (3.0 - 2.0 * cg), 0.35);
+      col = mix(col, clamp(cg, 0.0, 1.0), cine);
+      col *= mix(1.0, 0.5, smoothstep(0.1, 0.55, r)) * mix(1.0, 1.0 - 0.18 * smoothstep(0.08, 0.3, r), cine);
+      float n2 = fract(sin(dot(vUv * 913.0 + time * 1.7, vec2(39.346, 11.135))) * 24634.6345);
+      col += (n - 0.5) * 0.02 + (n2 - 0.5) * 0.035 * cine * (1.0 - 0.6 * lc);
       gl_FragColor = vec4(col, 1.0);
     }`
 };
@@ -327,6 +335,38 @@ const DespeckleShader = {
     }`
 };
 let despeckle = null;
+// Scharfe Kanten: einfache Kantenglättung (FXAA-Art) und leichtes Schärfen, läuft zuletzt auf dem fertigen Bild (nur Hoch/Mittel, ein Bildschirmdurchgang)
+const FinishShader = {
+  uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / 1024, 1 / 1024) }, sharp: { value: 0.25 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; uniform float sharp; varying vec2 vUv;
+    float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+    void main(){
+      vec3 cM = texture2D(tDiffuse, vUv).rgb;
+      vec3 cN = texture2D(tDiffuse, vUv + vec2(0.0, -px.y)).rgb, cS = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb;
+      vec3 cW = texture2D(tDiffuse, vUv + vec2(-px.x, 0.0)).rgb, cE = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb;
+      float lM = lum(cM), lN = lum(cN), lS = lum(cS), lW = lum(cW), lE = lum(cE);
+      float lMin = min(lM, min(min(lN, lS), min(lW, lE))), lMax = max(lM, max(max(lN, lS), max(lW, lE)));
+      float rng = lMax - lMin;
+      vec3 col = cM;
+      if (rng > max(0.04, lMax * 0.12)) {
+        // Kante: entlang der Kante mitteln (Richtung senkrecht zum Helligkeitsgefälle)
+        vec2 dir = vec2(-(lN - lS), (lW - lE));
+        float dl = max((lN + lS + lW + lE) * 0.03125, 1.0 / 128.0);
+        float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + dl);
+        dir = clamp(dir * rcp, -4.0, 4.0) * px;
+        vec3 a = 0.5 * (texture2D(tDiffuse, vUv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(tDiffuse, vUv + dir * (2.0 / 3.0 - 0.5)).rgb);
+        vec3 b = a * 0.5 + 0.25 * (texture2D(tDiffuse, vUv + dir * -0.5).rgb + texture2D(tDiffuse, vUv + dir * 0.5).rgb);
+        float lb = lum(b); col = (lb < lMin || lb > lMax) ? a : b;
+      } else {
+        // Fläche: Kontrast leicht anheben (Textur-Details), begrenzt gegen Überschwinger
+        vec3 blur = (cN + cS + cW + cE) * 0.25;
+        col = clamp(cM + (cM - blur) * sharp, cM - 0.06, cM + 0.06);
+      }
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`
+};
+let finish = null;
 function setupComposer() {
   if (!(THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass)) return false;
   try {
@@ -338,6 +378,7 @@ function setupComposer() {
     bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.65, 0.4, 0.85);
     composer.addPass(bloom);
     grade = new THREE.ShaderPass(GradeShader); composer.addPass(grade);
+    finish = new THREE.ShaderPass(FinishShader); composer.addPass(finish); grade.uniforms.cine.value = QUAL === 'mittel' ? 0.75 : 1;
     renderer.toneMapping = THREE.NoToneMapping; renderer.outputEncoding = THREE.LinearEncoding;
     return true;
   } catch (e) { composer = null; return false; }
@@ -372,7 +413,7 @@ function brightnessCheck() {
 
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-  if (composer) { composer.setPixelRatio ? composer.setPixelRatio(DPR) : 0; composer.setSize(w, h); bloom.resolution.set(w * DPR / 2, h * DPR / 2); if (despeckle) despeckle.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); }
+  if (composer) { composer.setPixelRatio ? composer.setPixelRatio(DPR) : 0; composer.setSize(w, h); bloom.resolution.set(w * DPR / 2, h * DPR / 2); if (despeckle) despeckle.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); if (finish) finish.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); }
 }
 addEventListener('resize', resize); resize();
 
@@ -438,7 +479,16 @@ function setMode(day) {
 // Schatten: Gebäude, Bäume und Autos werfen, Boden und Gehwege empfangen
 for (const m of staticMeshes) if (m.material && (FACADE_MATS.includes(m.material) || m === plainMesh)) eachMesh(m, t => t.castShadow = true);
 for (const o of [plainMesh, walkMesh, marksMesh, meadowMesh, fieldMesh, forestMesh, rampWMesh, rampDMesh]) eachMesh(o, t => t.receiveShadow = true);
-function shadowCar(c) { c.g.traverse(o => { if (o.isMesh && !o.userData.noMirror) o.castShadow = true; }); }
+// Echtes Licht: weicher, dunkler Kontaktschatten unter dem Auto (auch nachts und bei niedrigen Schatten), plus dunkle Kante unter den Rädern
+const contactTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }, false);
+const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const contactGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function addContactShadow(c) {
+  if (!c.g || c.g.userData.contact) return;
+  const m = new THREE.Mesh(contactGeo, contactMat); m.scale.set(2.5, 1, 5.6); m.position.y = 0.045; m.renderOrder = 2; m.userData.noMirror = true; m.frustumCulled = false;
+  c.g.userData.contact = m; c.g.add(m);
+}
+function shadowCar(c) { addContactShadow(c); c.g.traverse(o => { if (o.isMesh && !o.userData.noMirror) o.castShadow = true; }); }
 shadowCar(player);
 for (const b of document.querySelectorAll('.md')) b.addEventListener('click', () => { document.querySelectorAll('.md').forEach(x => x.classList.toggle('sel', x === b)); setMode(b.dataset.m === 'day'); });
 loadHdri(); setMode(false);
