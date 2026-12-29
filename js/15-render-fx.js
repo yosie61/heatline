@@ -37,7 +37,7 @@ function hud() {
 
 let Q_LEVEL = 0, slowT = 0, fastT = 0, ftAvg = 16;
 // Filmgrafik (Option): nasse spiegelnde Straße, Regen, HDR-Leuchten, kräftigere Kinofarben. FILM_OFF = vom Spiel wegen Ruckeln abgeschaltet
-let FILM = false, FILM_OFF = false; const FILM_AUTO = !/[?&]nofilmauto/.test(location.search);
+let FILM = false, FILM_OFF = false, FILM_USER = false; const FILM_AUTO = !/[?&]nofilmauto/.test(location.search);
 const filmOn = () => FILM && !FILM_OFF && QUAL !== 'niedrig' && !!composer;
 // Grafikstufe (im Menü wählbar): Hoch = alles, Mittel = ohne Nass-Spiegelung, Niedrig = ohne Schatten, Nachleuchten und Regen
 let QUAL = 'mittel';
@@ -369,8 +369,9 @@ const FinishShader = {
         float lb = lum(b); col = (lb < lMin || lb > lMax) ? a : b;
       } else {
         // Fläche: Kontrast leicht anheben (Textur-Details), begrenzt gegen Überschwinger
-        vec3 blur = (cN + cS + cW + cE) * 0.25;
-        col = clamp(cM + (cM - blur) * sharp, cM - 0.06, cM + 0.06);
+        // nur die Helligkeit schärfen (nicht jeden Farbkanal einzeln): sonst entstehen auf Handys bunte Pünktchen in Lichtflecken
+        float lBlur = (lN + lS + lW + lE) * 0.25, dl2 = clamp((lM - lBlur) * sharp, -0.04, 0.04);
+        col = cM + vec3(dl2);
       }
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`
@@ -487,7 +488,7 @@ addEventListener('resize', resize); resize();
 function adaptQuality(dt) {
   ftAvg += (dt * 1000 - ftAvg) * 0.05;
   if (ftAvg > 26) { slowT += dt; fastT = 0; } else { slowT = 0; }
-  if (slowT > 2.5 && FILM_AUTO && filmOn()) { FILM_OFF = true; slowT = 0; applyFilm(); return; } // zuerst die Filmgrafik opfern
+  if (slowT > 2.5 && FILM_AUTO && !FILM_USER && filmOn()) { FILM_OFF = true; slowT = 0; applyFilm(); flash('Filmgrafik aus: zu langsam. In den Optionen wieder einschaltbar'); return; } // zuerst die Filmgrafik opfern
   if (slowT > 2.5 && Q_LEVEL < 3) {
     Q_LEVEL++; slowT = 0;
     if (Q_LEVEL === 1) { DPR = Math.max(1, DPR - 0.35); sunL.castShadow = false; resize(); }
@@ -561,8 +562,8 @@ shadowCar(player);
 for (const b of document.querySelectorAll('.md')) b.addEventListener('click', () => { document.querySelectorAll('.md').forEach(x => x.classList.toggle('sel', x === b)); setMode(b.dataset.m === 'day'); });
 loadHdri(); setMode(false);
 for (const b of document.querySelectorAll('.q2')) b.addEventListener('click', () => { applyQuality(b.dataset.q); document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x === b)); });
-for (const b of document.querySelectorAll('.fl2')) b.addEventListener('click', () => { FILM = b.dataset.f === '1'; FILM_OFF = false; ftAvg = 16; slowT = 0; try { localStorage.setItem('heatline_film', FILM ? '1' : '0'); } catch (e) {} applyFilm(); });
-{ let f = isMobile ? '0' : '1'; try { f = localStorage.getItem('heatline_film') || f; } catch (e) {} FILM = f === '1'; if (/[?&]film=0/.test(location.search)) FILM = false; if (/[?&]film=1/.test(location.search)) FILM = true; }
+for (const b of document.querySelectorAll('.fl2')) b.addEventListener('click', () => { FILM = b.dataset.f === '1'; FILM_OFF = false; FILM_USER = FILM; ftAvg = 16; slowT = 0; try { localStorage.setItem('heatline_film', FILM ? '1' : '0'); } catch (e) {} applyFilm(); });
+{ let f = isMobile ? '0' : '1'; try { f = localStorage.getItem('heatline_film') || f; } catch (e) {} FILM = f === '1'; try { FILM_USER = localStorage.getItem('heatline_film') === '1'; } catch (e) {} if (/[?&]film=0/.test(location.search)) FILM = false; if (/[?&]film=1/.test(location.search)) FILM = true; }
 { let q = isMobile ? 'mittel' : 'hoch'; try { q = localStorage.getItem('heatline_q') || q; } catch (e) {} applyQuality(q); applyFilm(); }
 function showcaseCam(now) {
   const a = now / 9000 + 0.6, sa = Math.sin(a), ca = Math.cos(a);
