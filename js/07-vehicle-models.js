@@ -216,6 +216,15 @@ const poolMat = new THREE.MeshBasicMaterial({ map: softTex, transparent: true, d
 // Asphalt: halbtransparent, darunter liegt die gespiegelte Stadt -> nasse Spiegelungen
 const groundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42, 0.41, 0.46), map: asphaltTex, normalMap: normalFrom(asphaltTex, 3, 512), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6, metalness: 0.08, side: THREE.DoubleSide }); // trockene Straße: deckend, nichts scheint mehr von unten durch
 photoMat(groundMat, PHOTO.asphalt, 5, asphaltTex, 0.13, 1.3, 0.9);
+// Filmgrafik: nasse Straße mit Pfützen. Pfützen sind glatt und lassen die gespiegelte Stadt darunter durchscheinen (Fresnel: flach gesehen spiegelt es stärker)
+const wetU = { uWet: { value: 0 } };
+{ const prevC = groundMat.onBeforeCompile, key = groundMat.customProgramCacheKey;
+  groundMat.customProgramCacheKey = () => key.call(groundMat) + 'wet';
+  groundMat.onBeforeCompile = sh => { prevC(sh); sh.uniforms.uWet = wetU.uWet;
+    sh.fragmentShader = 'uniform float uWet;\nfloat wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n float pud = smoothstep(0.42, 0.62, wn(vUv * 0.9) * 0.6 + wn(vUv * 2.3) * 0.3 + wn(vUv * 6.0) * 0.1); diffuseColor.rgb *= 1.0 - 0.55 * uWet * (0.45 + 0.55 * pud); { vec3 nV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float ndv = abs(dot(nV, normalize(vViewPosition))); float fr = pow(1.0 - ndv, 3.0); diffuseColor.a *= mix(1.0, mix(clamp(0.76 - 0.4 * pud - 0.4 * fr, 0.4, 1.0), 1.0, smoothstep(12.0, 48.0, length(vViewPosition))), uWet); }')
+      .replace('roughnessFactor = max(roughnessFactor, 0.6);', 'roughnessFactor = mix(max(roughnessFactor, 0.6), mix(0.42, 0.07, pud), uWet);')
+}; }
 const groundM = new Merger(), GC = new THREE.Color(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 function flatQuad(M, [x0, z0, x1, z1], y, uvs, step) {
   const P = (x, z) => new THREE.Vector3(x, y, z), u = (x, z) => [x / uvs, z / uvs];
@@ -225,6 +234,7 @@ function flatQuad(M, [x0, z0, x1, z1], y, uvs, step) {
 }
 // Fahrbahn fein unterteilt: Hügel und Querneigung werden pro Eckpunkt berechnet; bei groben Flächen lag der Asphalt sonst bis zu einem halben Meter neben der echten Höhe (Reifen steckten im Boden)
 for (const q of landQuads) flatQuad(groundM, q, 0, 18, 4.7);
+for (const [x0, z0, x1, z1] of BRIDGE_LIST) flatQuad(groundM, [x0, z0, x1, z1], 0, 18, 4.7); // Fahrbahn der Brücken: gleicher Asphalt mit Textur wie die Straße
 // Wiese außerhalb der Spielwelt (bis zum Horizont)
 { const m = ROAD / 2, F = 900, apron = new Merger();
   for (const q of [[WX0 - F, WZ0 - F, SX + 8, WZ0 - m], [WX0 - F, WZ1 + m, SX + 8, WZ1 + F], [WX0 - F, WZ0 - m, WX0 - m, WZ1 + m]]) for (let x = q[0]; x < q[2]; x += 60) for (let z = q[1]; z < q[3]; z += 60) flatQuad(apron, [x, z, Math.min(q[2], x + 60), Math.min(q[3], z + 60)], -0.01, 6); // kleine Kacheln, damit sie sich mit den Hügeln biegen

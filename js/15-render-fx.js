@@ -36,6 +36,9 @@ function hud() {
 }
 
 let Q_LEVEL = 0, slowT = 0, fastT = 0, ftAvg = 16;
+// Filmgrafik (Option): nasse spiegelnde Straße, Regen, HDR-Leuchten, kräftigere Kinofarben. FILM_OFF = vom Spiel wegen Ruckeln abgeschaltet
+let FILM = false, FILM_OFF = false, FILM_USER = false; const FILM_AUTO = !/[?&]nofilmauto/.test(location.search);
+const filmOn = () => FILM && !FILM_OFF && QUAL !== 'niedrig' && !!composer;
 // Grafikstufe (im Menü wählbar): Hoch = alles, Mittel = ohne Nass-Spiegelung, Niedrig = ohne Schatten, Nachleuchten und Regen
 let QUAL = 'mittel';
 function applyQuality(q) {
@@ -246,7 +249,7 @@ function setCam(m, quiet) {
 addEventListener('keydown', e => { if (e.code === 'KeyC' && running && !e.repeat) setCam(camMode + 1); });
 $('camBtn').addEventListener('click', e => { setCam(camMode + 1); e.currentTarget.blur(); }); setCam(camMode, true);
 function updateCamera(dt) {
-  if (camMode === 2) return cockpitCam(dt);
+  if (camMode === 2) { camera.position.sub(introOff); introOff.set(0, 0, 0); return cockpitCam(dt); }
   camRoll = -0.6;
   const px = player.rx ?? player.x, pz = player.rz ?? player.z, ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph), sf = Math.min(Math.abs(player.speed) / player.max, 1.4);
   const near = camMode === 1, dist = near ? 4.6 + sf * 0.3 : 5.8 + sf * 2.4 - (player.boost ? 0.6 : 0);
@@ -255,6 +258,7 @@ function updateCamera(dt) {
   if (camSnap) { camera.position.copy(camPos); camSnap = false; } else camera.position.lerp(camPos, 1 - Math.exp(-dt * (near ? 30 : 8)));
   G.shake = Math.max(G.shake - dt * 2, player.boost ? 0.05 : 0);
   if (G.shake > 0) camera.position.add(V.set((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake, 0));
+  filmCamIntro(dt);
   if (near) camera.lookAt(look.set(px + fx * 7, 0.45 + py, pz + fz * 7)); // schräg von oben: Straße vor dem Auto gut sichtbar
   else camera.lookAt(look.set(px + fx * 12, 1.35 + py, pz + fz * 12));
   camera.rotation.z += player.lean * -0.6; // leichtes Mitneigen in Kurven
@@ -282,9 +286,9 @@ function cockpitCam(dt) { // aus dem Auto heraus: fest an der Fahrerposition, Mo
 // ---------------------------------------------------------------- Post-Processing
 let composer = null, bloom = null, grade = null;
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, speed: { value: 0 }, time: { value: 0 }, boost: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, speed: { value: 0 }, time: { value: 0 }, boost: { value: 0 }, cine: { value: 1 }, lens: { value: 0 }, flash: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float speed, time, boost; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float speed, time, boost, cine, lens, flash; varying vec2 vUv;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
     vec3 okc(vec3 c){ return (c.r >= 0.0 && c.r < 64.0 && c.g >= 0.0 && c.g < 64.0 && c.b >= 0.0 && c.b < 64.0) ? min(c, vec3(8.0)) : vec3(0.0); }
     void main(){
@@ -292,6 +296,12 @@ const GradeShader = {
             vec3 col = texture2D(tDiffuse, vUv).rgb; // kein Farbversatz mehr: helle Glanzpunkte zerfielen damit in bunte Punkte
       if (!(col.r >= 0.0 && col.r < 64.0 && col.g >= 0.0 && col.g < 64.0 && col.b >= 0.0 && col.b < 64.0)) col = vec3(0.0);
       float n = fract(sin(dot(vUv * 731.0 + time, vec2(12.9898, 78.233))) * 43758.5453);
+      if (lens > 0.01) { // Filmkamera: Linsenunschärfe zum Bildrand (Mitte mit dem Auto bleibt scharf)
+        float lb = smoothstep(0.06, 0.3, r) * lens;
+        if (lb > 0.01) { vec3 b = col; vec2 st = d * 0.008 * lb;
+          for (int i = 0; i < 6; i++) { float a = float(i) * 1.047 + n * 0.6; b += okc(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * (0.0016 + length(st)) * 1.6).rgb); }
+          col = mix(col, b / 7.0, min(1.0, lb) * 0.7); } }
+      col += flash * vec3(0.55, 0.6, 0.9); // Blitz
       if (boost > 0.01) {
         // Nitro-Sog: Umgebung zum Bildrand hin radial verwischt, Mitte (Auto) bleibt scharf. Zufälliger Versatz pro Bildpunkt macht aus 6 Abtastungen eine weiche Spur statt Doppelkanten
         vec2 q = vec2(d.x * 1.2, d.y + 0.06); float m = smoothstep(0.03, 0.26, dot(q, q)) * boost;
@@ -306,8 +316,15 @@ const GradeShader = {
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(vec3(l), col, 1.15);
       col *= vec3(1.0, 0.97, 1.04);
-      col *= mix(1.0, 0.5, smoothstep(0.1, 0.55, r));
-      col += (n - 0.5) * 0.02;
+      // Kino-Farben: kühle (blaugrüne) Schatten, warme Lichter, leichte S-Kurve, dunklere Ränder, Filmkorn (stärker in den Schatten)
+      float lc = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 tone = mix(vec3(-0.035, 0.0, 0.045), vec3(0.05, 0.02, -0.04), smoothstep(0.15, 0.75, lc));
+      vec3 cg = col + tone;
+      cg = mix(cg, cg * cg * (3.0 - 2.0 * cg), 0.35);
+      col = mix(col, clamp(cg, 0.0, 1.0), cine);
+      col *= mix(1.0, 0.5, smoothstep(0.1, 0.55, r)) * mix(1.0, 1.0 - 0.18 * smoothstep(0.08, 0.3, r), cine);
+      float n2 = fract(sin(dot(vUv * 913.0 + time * 1.7, vec2(39.346, 11.135))) * 24634.6345);
+      col += (n - 0.5) * 0.02 + (n2 - 0.5) * 0.035 * cine * (1.0 - 0.6 * lc);
       gl_FragColor = vec4(col, 1.0);
     }`
 };
@@ -327,20 +344,111 @@ const DespeckleShader = {
     }`
 };
 let despeckle = null;
+// Scharfe Kanten: einfache Kantenglättung (FXAA-Art) und leichtes Schärfen, läuft zuletzt auf dem fertigen Bild (nur Hoch/Mittel, ein Bildschirmdurchgang)
+const FinishShader = {
+  uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / 1024, 1 / 1024) }, sharp: { value: 0.25 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; uniform float sharp; varying vec2 vUv;
+    float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+    void main(){
+      vec3 cM = texture2D(tDiffuse, vUv).rgb;
+      vec3 cN = texture2D(tDiffuse, vUv + vec2(0.0, -px.y)).rgb, cS = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb;
+      vec3 cW = texture2D(tDiffuse, vUv + vec2(-px.x, 0.0)).rgb, cE = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb;
+      float lM = lum(cM), lN = lum(cN), lS = lum(cS), lW = lum(cW), lE = lum(cE);
+      float lMin = min(lM, min(min(lN, lS), min(lW, lE))), lMax = max(lM, max(max(lN, lS), max(lW, lE)));
+      float rng = lMax - lMin;
+      vec3 col = cM;
+      if (rng > max(0.04, lMax * 0.12)) {
+        // Kante: entlang der Kante mitteln (Richtung senkrecht zum Helligkeitsgefälle)
+        vec2 dir = vec2(-(lN - lS), (lW - lE));
+        float dl = max((lN + lS + lW + lE) * 0.03125, 1.0 / 128.0);
+        float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + dl);
+        dir = clamp(dir * rcp, -4.0, 4.0) * px;
+        vec3 a = 0.5 * (texture2D(tDiffuse, vUv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(tDiffuse, vUv + dir * (2.0 / 3.0 - 0.5)).rgb);
+        vec3 b = a * 0.5 + 0.25 * (texture2D(tDiffuse, vUv + dir * -0.5).rgb + texture2D(tDiffuse, vUv + dir * 0.5).rgb);
+        float lb = lum(b); col = (lb < lMin || lb > lMax) ? a : b;
+      } else {
+        // Fläche: Kontrast leicht anheben (Textur-Details), begrenzt gegen Überschwinger
+        // nur die Helligkeit schärfen (nicht jeden Farbkanal einzeln): sonst entstehen auf Handys bunte Pünktchen in Lichtflecken
+        float lBlur = (lN + lS + lW + lE) * 0.25, dl2 = clamp((lM - lBlur) * sharp, -0.04, 0.04);
+        col = cM + vec3(dl2);
+      }
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`
+};
+let finish = null;
 function setupComposer() {
   if (!(THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass)) return false;
   try {
     // bewusst einfaches 8-Bit-Ziel ohne MSAA: läuft auf allen iPhones
-    const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
+    const hdr = FILM && !FILM_OFF && renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')); // Filmgrafik: Gleitkomma-Ziel, damit helle Lichter über 1.0 richtig leuchten
+    const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { format: THREE.RGBAFormat, type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
     despeckle = new THREE.ShaderPass(DespeckleShader); composer.addPass(despeckle); // einzelne grelle Bildpunkte entfernen, bevor der Leuchteffekt sie zu bunten Flecken verschmiert
     bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.65, 0.4, 0.85);
     composer.addPass(bloom);
     grade = new THREE.ShaderPass(GradeShader); composer.addPass(grade);
+    finish = new THREE.ShaderPass(FinishShader); composer.addPass(finish); grade.uniforms.cine.value = QUAL === 'mittel' ? 0.75 : 1;
     renderer.toneMapping = THREE.NoToneMapping; renderer.outputEncoding = THREE.LinearEncoding;
     return true;
   } catch (e) { composer = null; return false; }
+}
+// Filmgrafik ein-/ausschalten: Zielpuffer neu aufbauen, dann Look anwenden
+function applyFilm() {
+  if (QUAL !== 'niedrig') { const was = composer ? composer.renderTarget1.texture.type : 0, want = (FILM && !FILM_OFF) ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    if (composer && (was === THREE.HalfFloatType) !== (want === THREE.HalfFloatType)) { composer = null; if (!setupComposer()) simpleRendering(); resize(); } }
+  applyFilmLook();
+}
+function applyFilmLook() {
+  const on = filmOn(), wet = on && !DAY;
+  wetU.uWet.value = wet ? 1 : 0;
+  if (groundMat.transparent !== wet) { groundMat.transparent = wet; groundMat.needsUpdate = true; }
+  mirror.visible = wet; rain.visible = wet; rain.material.opacity = on ? 0.6 : 0.35;
+  if (wet) { groundMat.opacity = 1; groundMat.envMapIntensity = 0.25; groundMat.color.setRGB(0.4, 0.4, 0.46); }
+  glowMat.color.setScalar(DAY ? 0.04 : on ? 3 : 1); signMat.color.setScalar(DAY ? 0.5 : on ? 3.2 : 2.2); poolMat.color.setScalar(DAY ? 0.08 : on ? 1.1 : 1);
+  if (bloom) { bloom.strength = DAY ? (on ? 0.3 : 0.22) : (on ? 0.85 : 0.42); bloom.threshold = DAY ? (on ? 0.9 : 0.97) : (on ? 0.88 : 0.9); bloom.radius = on ? 0.65 : 0.4; }
+  aoU.uAO.value = on ? 1 : 0; if (grade) grade.uniforms.lens.value = on ? 1 : 0;
+  if (grade) grade.uniforms.cine.value = on ? 1.25 : (QUAL === 'mittel' ? 0.75 : 1);
+  document.querySelectorAll('.fl2').forEach(x => x.classList.toggle('sel', (x.dataset.f === '1') === (FILM && !FILM_OFF)));
+}
+// ---------------------------------------------------------------- Filmgrafik: Extras (nur wenn die Option an ist)
+// Dunkle Hausecken: Fassaden werden zum Boden hin dunkler (Schmutz und verdeckte Umgebungshelligkeit), weich bis ca. 7 m Höhe
+const aoU = { uAO: { value: 0 } };
+for (const m of [...FACADE_MATS, shopMat]) { const key = m.customProgramCacheKey ? m.customProgramCacheKey() : '', prev = m.onBeforeCompile; m.customProgramCacheKey = () => key + 'ao';
+  m.onBeforeCompile = sh => { if (prev) prev(sh); sh.uniforms.uAO = aoU.uAO;
+    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 wpA = modelMatrix * vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wpA = modelMatrix * instanceMatrix * vec4(transformed, 1.0);\n#endif\n vWY = wpA.y;');
+    sh.fragmentShader = 'uniform float uAO; varying float vWY;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1.0, mix(0.4, 1.0, smoothstep(0.0, 7.0, vWY)), uAO);'); }; }
+// Gischt hinter den Reifen bei Nässe und Tempo
+let sprayT = 0;
+function sprayFx(c, dt) {
+  if (!(filmOn() && !DAY) || c.speed < 14 || (c.y || 0) > 0.3) return;
+  sprayT -= dt; if (sprayT > 0) return; sprayT = 0.045;
+  const [fx, fz] = fwd(c), rx = -fz, rz = fx;
+  for (const sd of [-0.95, 0.95]) { const n0 = parts.length;
+    emit('smoke', c.x - fx * 1.5 + rx * sd, 0.15, c.z - fz * 1.5 + rz * sd, (Math.random() - 0.5) * 2 - fx * c.speed * 0.12 + rx * sd * 2, 1.2 + Math.random(), (Math.random() - 0.5) * 2 - fz * c.speed * 0.12 + rz * sd * 2);
+    if (parts.length > n0) { const p = parts[parts.length - 1]; p.s.material.color.setRGB(0.6, 0.68, 0.85); p.size = 0.7; p.life = 0.7; } }
+}
+// Blitze: seltenes Aufleuchten, kurzes Doppelflackern
+let flashNext = 8, flashV = 0, flashPat = [];
+function lightning(dt) {
+  const on = filmOn() && !DAY;
+  if (on) { flashNext -= dt; if (flashNext <= 0) { flashNext = 14 + Math.random() * 26; flashPat = [0.0, 0.9, 0.2, 1.0, 0.0].map((v, i) => [i * 0.07, v]); flashV = 0; flashT = 0; } }
+  let v = 0;
+  if (typeof flashT === 'number' && flashT < 0.4 && on) { flashT += dt; for (const [t, a] of flashPat) if (flashT >= t) v = a; }
+  flashV += (v - flashV) * Math.min(1, dt * 30);
+  if (grade) grade.uniforms.flash.value = flashV * 0.28;
+  hemi.intensity = on ? 0.85 + flashV * 2.2 : hemi.intensity;
+}
+var flashT = 9;
+// Start-Kamerafahrt und Zeitlupe im Ziel
+const introOff = new THREE.Vector3();
+function filmCamIntro(dt) {
+  camera.position.sub(introOff); introOff.set(0, 0, 0);
+  if (!(filmOn()) || G.intro === undefined || G.intro >= 3.2) return;
+  G.intro += dt; const k = Math.pow(Math.max(0, 1 - G.intro / 3.2), 2.2);
+  const ph = player.rh ?? player.h, fx = -Math.sin(ph), fz = -Math.cos(ph);
+  introOff.set(-fz * 7 * k + fx * 2 * k, -0.9 * k, fx * 7 * k + fz * 2 * k); camera.position.add(introOff);
 }
 function simpleRendering() {
   composer = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.outputEncoding = THREE.sRGBEncoding;
@@ -372,7 +480,7 @@ function brightnessCheck() {
 
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(DPR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-  if (composer) { composer.setPixelRatio ? composer.setPixelRatio(DPR) : 0; composer.setSize(w, h); bloom.resolution.set(w * DPR / 2, h * DPR / 2); if (despeckle) despeckle.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); }
+  if (composer) { composer.setPixelRatio ? composer.setPixelRatio(DPR) : 0; composer.setSize(w, h); bloom.resolution.set(w * DPR / 2, h * DPR / 2); if (despeckle) despeckle.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); if (finish) finish.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR)); }
 }
 addEventListener('resize', resize); resize();
 
@@ -380,6 +488,7 @@ addEventListener('resize', resize); resize();
 function adaptQuality(dt) {
   ftAvg += (dt * 1000 - ftAvg) * 0.05;
   if (ftAvg > 26) { slowT += dt; fastT = 0; } else { slowT = 0; }
+  if (slowT > 2.5 && FILM_AUTO && !FILM_USER && filmOn()) { FILM_OFF = true; slowT = 0; applyFilm(); flash('Filmgrafik aus: zu langsam. In den Optionen wieder einschaltbar'); return; } // zuerst die Filmgrafik opfern
   if (slowT > 2.5 && Q_LEVEL < 3) {
     Q_LEVEL++; slowT = 0;
     if (Q_LEVEL === 1) { DPR = Math.max(1, DPR - 0.35); sunL.castShadow = false; resize(); }
@@ -434,16 +543,28 @@ function setMode(day) {
   scene.traverse(o => { if (o.material && o.material.isMeshPhysicalMaterial) o.material.metalness = day ? 0.35 : 0.6; });
   if (typeof player !== 'undefined' && player.ug) player.ug.material.color.setRGB(...(day ? [0.04, 0.16, 0.22] : [0.12, 0.5, 0.7]));
   checkedFrames = 0; badFrames = 0;
+  applyFilmLook();
 }
 // Schatten: Gebäude, Bäume und Autos werfen, Boden und Gehwege empfangen
 for (const m of staticMeshes) if (m.material && (FACADE_MATS.includes(m.material) || m === plainMesh)) eachMesh(m, t => t.castShadow = true);
 for (const o of [plainMesh, walkMesh, marksMesh, meadowMesh, fieldMesh, forestMesh, rampWMesh, rampDMesh]) eachMesh(o, t => t.receiveShadow = true);
-function shadowCar(c) { c.g.traverse(o => { if (o.isMesh && !o.userData.noMirror) o.castShadow = true; }); }
+// Echtes Licht: weicher, dunkler Kontaktschatten unter dem Auto (auch nachts und bei niedrigen Schatten), plus dunkle Kante unter den Rädern
+const contactTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }, false);
+const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const contactGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function addContactShadow(c) {
+  if (!c.g || c.g.userData.contact) return;
+  const m = new THREE.Mesh(contactGeo, contactMat); m.scale.set(2.5, 1, 5.6); m.position.y = 0.045; m.renderOrder = 2; m.userData.noMirror = true; m.frustumCulled = false;
+  c.g.userData.contact = m; c.g.add(m);
+}
+function shadowCar(c) { addContactShadow(c); c.g.traverse(o => { if (o.isMesh && !o.userData.noMirror) o.castShadow = true; }); }
 shadowCar(player);
 for (const b of document.querySelectorAll('.md')) b.addEventListener('click', () => { document.querySelectorAll('.md').forEach(x => x.classList.toggle('sel', x === b)); setMode(b.dataset.m === 'day'); });
 loadHdri(); setMode(false);
 for (const b of document.querySelectorAll('.q2')) b.addEventListener('click', () => { applyQuality(b.dataset.q); document.querySelectorAll('.q2').forEach(x => x.classList.toggle('sel', x === b)); });
-{ let q = isMobile ? 'mittel' : 'hoch'; try { q = localStorage.getItem('heatline_q') || q; } catch (e) {} applyQuality(q); }
+for (const b of document.querySelectorAll('.fl2')) b.addEventListener('click', () => { FILM = b.dataset.f === '1'; FILM_OFF = false; FILM_USER = FILM; ftAvg = 16; slowT = 0; try { localStorage.setItem('heatline_film', FILM ? '1' : '0'); } catch (e) {} applyFilm(); });
+{ let f = isMobile ? '0' : '1'; try { f = localStorage.getItem('heatline_film') || f; } catch (e) {} FILM = f === '1'; try { FILM_USER = localStorage.getItem('heatline_film') === '1'; } catch (e) {} if (/[?&]film=0/.test(location.search)) FILM = false; if (/[?&]film=1/.test(location.search)) FILM = true; }
+{ let q = isMobile ? 'mittel' : 'hoch'; try { q = localStorage.getItem('heatline_q') || q; } catch (e) {} applyQuality(q); applyFilm(); }
 function showcaseCam(now) {
   const a = now / 9000 + 0.6, sa = Math.sin(a), ca = Math.cos(a);
   // Kamera nie in ein anderes Auto oder eine Wand stellen: dann näher an den eigenen Wagen heran

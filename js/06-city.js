@@ -622,13 +622,15 @@ for (let bi = 0; bi < NX0; bi++) for (let bj = 0; bj < NZ0; bj++) cityBlock(bi, 
 // --- Straßen, Brücken, Wasserflächen
 const marks = new Merger(true), roadSegs = [];
 const YEL = lin(0xffd24a), WHT = lin(0xf2f2f2);
+const BRIDGE_LIST = []; // für Tests: alle Flussbrücken [x0, z0, x1, z1, alongX]
 function bridge(x0, z0, x1, z1, alongX) {
+  BRIDGE_LIST.push([x0, z0, x1, z1, alongX]);
   // Fahrbahn exakt auf Straßenhöhe; Bögen, Geländer und Laternen stehen außerhalb der Fahrspur
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = alongX ? x1 - x0 : z1 - z0, W = ROAD + 2;
   const put = (M, along, up, across, a, y, c, col) => alongX ? M.box(along, up, across, cx + a, y, cz + c, col) : M.box(across, up, along, cx + c, y, cz + a, col);
   const glow = (along, up, across, a, y, c, r, g, b, k) => alongX ? addGlow(along, up, across, cx + a, y, cz + c, r, g, b, k) : addGlow(across, up, along, cx + c, y, cz + a, r, g, b, k);
   const concrete = lin(0x7a7682), steel = lin(0xd8d8e4), dark = lin(0x2c2b33);
-  put(under, L + 0.6, 0.7, W + 1.2, 0, -0.35, 0, lin(0x4a4852));                 // Fahrbahnplatte (Oberkante = Straße)
+  put(under, L + 0.6, 0.7, W + 1.2, 0, -0.39, 0, lin(0x4a4852));                 // Fahrbahnplatte (knapp unter der Straße; der Asphalt mit Textur liegt darüber)
   for (const s of [-1, 1]) put(under, L + 0.6, 0.9, 0.5, 0, -0.55, s * (W / 2 + 0.4), concrete); // Randbalken
   for (const a of [-L / 2 + 1, 0, L / 2 - 1]) {                                   // Pfeiler im Wasser
     put(under, 1.4, 1.6, W - 2, a, -1.4, 0, concrete); put(under, 2.0, 0.3, W, a, -0.75, 0, concrete);
@@ -636,18 +638,18 @@ function bridge(x0, z0, x1, z1, alongX) {
   const col = pick([[0.2, 0.9, 1.0], [1.0, 0.25, 0.65], [1.0, 0.7, 0.3]]);
   for (const s of [-1, 1]) {
     const e = s * (W / 2 + 0.1);
-    put(plain, L, 0.25, 0.5, 0, 0.12, e, concrete);                               // Bordstein der Brücke
-    for (let a = -L / 2; a <= L / 2 + 0.01; a += 2) put(plain, 0.1, 1.05, 0.1, a, 0.75, e, steel); // Geländerpfosten
-    put(plain, L, 0.1, 0.16, 0, 1.25, e, steel); put(plain, L, 0.06, 0.08, 0, 0.75, e, steel);
-    glow(L, 0.05, 0.05, 0, 1.18, e - s * 0.1, ...col, 1.8);
-    // Stahlbogen außerhalb des Geländers
-    const ea = s * (W / 2 + 0.9);
-    for (let k = 0; k <= 36; k++) {
-      const t = k / 36 * 2 - 1, y = 1.2 + 8.5 * (1 - t * t), A = L / 2 - 0.8;
-      put(plain, 0.9, 0.5, 0.5, t * A, y, ea, steel);
-      if (k % 2 === 0) glow(0.35, 0.12, 0.12, t * A, y - 0.3, ea - s * 0.3, ...col, 2.2);
-      if (k % 4 === 2) put(plain, 0.07, y - 1.25, 0.07, t * A, (y + 1.25) / 2, ea - s * 0.2, steel); // Hänger
-    }
+    const BV = (a, y, c) => alongX ? new THREE.Vector3(cx + a, y, cz + c) : new THREE.Vector3(cx + c, y, cz + a);
+    put(plain, L, 0.55, 0.5, 0, 0.27, e, concrete); put(plain, L, 0.08, 0.62, 0, 0.58, e, lin(0x9a968e)); // Brüstung mit Abdeckplatte
+    for (let a = -L / 2 + 0.4; a <= L / 2 - 0.3; a += 1.5) put(plain, 0.12, 0.62, 0.12, a, 0.93, e, steel);  // Geländerpfosten
+    beam(plain, BV(-L / 2, 1.28, e), BV(L / 2, 1.28, e), 0.15, steel); beam(plain, BV(-L / 2, 0.98, e), BV(L / 2, 0.98, e), 0.07, steel); // Handlauf und Zwischenholm
+    glow(L, 0.05, 0.05, 0, 0.64, e - s * 0.28, ...col, 1.8);
+    // Stahlbogen außerhalb des Geländers: durchgehend gebogener Rohrbogen, Fahrbahnträger und senkrechte Hänger
+    const ea = s * (W / 2 + 0.9), A = L / 2 - 0.8, NA = 28, archY = t => 1.2 + 8.5 * (1 - t * t);
+    for (let k = 0; k < NA; k++) { const t0 = k / NA * 2 - 1, t1 = (k + 1) / NA * 2 - 1;
+      beam(plain, BV(t0 * A, archY(t0), ea), BV(t1 * A, archY(t1), ea), 0.62, steel);
+      if (k % 2 === 0) glow(0.35, 0.12, 0.12, (t0 + t1) / 2 * A, archY((t0 + t1) / 2) - 0.45, ea - s * 0.3, ...col, 2.2); }
+    put(plain, L - 1.4, 0.5, 0.7, 0, 0.45, ea, steel);                              // Fahrbahnträger unter dem Bogen
+    for (let k = 1; k < NA; k += 1) { const t = k / NA * 2 - 1; if (k % 2) continue; beam(plain, BV(t * A, 0.6, ea), BV(t * A, archY(t) - 0.2, ea), 0.09, steel); } // Hänger
     put(plain, 1.2, 2.2, 1.2, -L / 2 + 0.8, 1.1, ea, dark); put(plain, 1.2, 2.2, 1.2, L / 2 - 0.8, 1.1, ea, dark);   // Widerlager
     // Laternen auf der Brücke
     for (const a of [-L / 4, L / 4]) {
@@ -657,6 +659,8 @@ function bridge(x0, z0, x1, z1, alongX) {
       addPool(10, 10, cx + (alongX ? a : s * (W / 2 - 3)), cz + (alongX ? s * (W / 2 - 3) : a), 1, 0.7, 0.4);
     }
   }
+  { const A2 = L / 2 - 0.8, aY = t => 1.2 + 8.5 * (1 - t * t), BV2 = (a, y, c) => alongX ? new THREE.Vector3(cx + a, y, cz + c) : new THREE.Vector3(cx + c, y, cz + a);
+    for (const t of [-0.34, 0, 0.34]) beam(plain, BV2(t * A2, aY(t), -(W / 2 + 0.9)), BV2(t * A2, aY(t), W / 2 + 0.9), 0.4, steel); } // Querverband zwischen den Bögen
 }
 // Leitplanken an allen Straßen außerhalb der Stadt (Landstraßen, Bergstraßen, Autobahn), beidseitig, 0,6 m neben dem Fahrbahnrand.
 // Lücken: Kreuzungen, Auffahrten der Hochstraßen, Holzrampen auf den Wiesen; die Insel und Brücken haben eigene Geländer.
@@ -739,6 +743,14 @@ for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
     if (kind === 'road' && !city) for (const sd of [-1, 1]) if (railSide(i, j, alongX, sd)) guardRail(alongX, alongX ? z0 : x0, sd, start + ROAD / 2, start + CELL - ROAD / 2);
   }
 }
+// Straßenlaterne: Sockel, Zierring, geschwungener Schwanenhals-Ausleger mit Leuchtenkopf statt gerader Querlatte
+function lampDetail(px, pz, top, dx) {
+  const dk = lin(0x222229), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  plain.box(0.5, 0.9, 0.5, px, 0.45, pz, lin(0x2c2c34)); plain.box(0.34, 0.12, 0.34, px, 0.96, pz, dk); plain.box(0.3, 0.14, 0.3, px, top - 0.9, pz, dk);
+  let prev = V3(px, top - 0.35, pz);
+  for (let k = 1; k <= 6; k++) { const t = k / 6, q = V3(px + dx * 2.3 * t, top - 0.35 + 0.65 * Math.sin(t * Math.PI / 2) - 0.25 * t * t, pz); beam(plain, prev, q, 0.15, dk); prev = q; }
+  plain.box(1.25, 0.16, 0.46, px + dx * 2.2, top + 0.02, pz, lin(0x3a3a44)); plain.box(1.1, 0.05, 0.38, px + dx * 2.2, top - 0.08, pz, lin(0x15151a));
+}
 // Kreuzungen: Fläche, Zebrastreifen, Laternen
 for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
   const x = i * CELL, z = j * CELL;
@@ -757,7 +769,7 @@ for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
     if (edgesOf(i, j).length < 3) continue;
     const c = [[1, 1], [-1, -1], [1, -1], [-1, 1]].find(([a, b]) => { const d = district(i + (a > 0 ? 0 : -1), j + (b > 0 ? 0 : -1)); return d !== 'water' && d !== 'out' && d !== 'beach' && d !== 'ibeach' && d !== 'sea'; }); if (!c) continue;
     const px = x + c[0] * (ROAD / 2 + 0.8), pz = z + c[1] * (ROAD / 2 + 0.8), hx = px - c[0] * 2.2, lc = [1, 0.78, 0.5];
-    plain.box(0.22, 8, 0.22, px, 4, pz, lin(0x222229)); plain.box(2.6, 0.18, 0.22, px - c[0] * 1.2, 8, pz, lin(0x222229)); solid(0.4, 0.4, px, pz, true);
+    plain.box(0.22, 8, 0.22, px, 4, pz, lin(0x222229)); lampDetail(px, pz, 8, -c[0]); solid(0.4, 0.4, px, pz, true);
     addGlow(0.9, 0.12, 0.5, hx, 7.88, pz, ...lc, 4); cones.push([hx, pz]); addPool(14, 14, hx, pz, lc[0], lc[1] * 0.85, lc[2] * 0.7);
     continue;
   }
@@ -769,7 +781,7 @@ for (let i = I0; i <= IX; i++) for (let j = J0; j <= J1; j++) {
   const lc = harbor ? [1, 0.5, 0.15] : east ? [1, 0.75, 0.45] : [1, 0.72, 0.42];
   let px = x + ROAD / 2 + 0.8, pz = z + ROAD / 2 + 0.8;
   if (wet(i, j)) { px = x - ROAD / 2 - 0.8; pz = z - ROAD / 2 - 0.8; if (wet(i - 1, j - 1)) continue; }
-  plain.box(0.22, 7, 0.22, px, 3.5, pz, lin(0x222229)); solid(0.4, 0.4, px, pz, true, 'pole'); plain.box(2.6, 0.18, 0.22, px - Math.sign(px - x) * 1.2, 7, pz, lin(0x222229));
+  plain.box(0.22, 7, 0.22, px, 3.5, pz, lin(0x222229)); solid(0.4, 0.4, px, pz, true, 'pole'); lampDetail(px, pz, 7, -Math.sign(px - x));
   const hx = px - Math.sign(px - x) * 2.2;
   addGlow(0.9, 0.12, 0.5, hx, 6.88, pz, ...lc, 4);
   cones.push([hx, pz]); addPool(12, 12, hx, pz, lc[0], lc[1] * 0.85, lc[2] * 0.7);
@@ -881,10 +893,10 @@ defProp('lhouse', (() => { const P = [[G_CYL, [0, 0.5, 0], [3.6, 1, 3.6], 0, 0x8
   for (let x = SX + 26; x < bx1 - 18; x += 22) { under.box(2.4, 3, W - 4, x, -2.9, BZ, concrete); under.box(3.2, 0.4, W + 0.4, x, -1.5, BZ, concrete); }
   const col = [0.2, 0.9, 1.0];
   for (const s of [-1, 1]) {
-    plain.box(BL, 0.25, 0.5, bc, 0.12, BZ + s * (ROAD / 2 + 0.35), concrete);                               // Bordstein
-    for (let x = bx0; x <= bx1 + 0.01; x += 2) plain.box(0.1, 1.05, 0.1, x, 0.75, BZ + s * ra, steel);     // Geländerpfosten
-    plain.box(BL, 0.1, 0.16, bc, 1.25, BZ + s * ra, steel); plain.box(BL, 0.06, 0.08, bc, 0.75, BZ + s * ra, steel);
-    addGlow(BL, 0.05, 0.05, bc, 1.18, BZ + s * (ra - 0.1), ...col, 1.8);
+    plain.box(BL, 0.55, 0.5, bc, 0.27, BZ + s * ra, concrete); plain.box(BL, 0.08, 0.62, bc, 0.58, BZ + s * ra, lin(0x9a968e)); // Brüstung mit Abdeckplatte
+    for (let x = bx0 + 0.4; x <= bx1 - 0.3; x += 1.5) plain.box(0.12, 0.62, 0.12, x, 0.93, BZ + s * ra, steel);   // Geländerpfosten
+    beam(plain, V(bx0, 1.28, BZ + s * ra), V(bx1, 1.28, BZ + s * ra), 0.15, steel); beam(plain, V(bx0, 0.98, BZ + s * ra), V(bx1, 0.98, BZ + s * ra), 0.07, steel); // Handlauf, Zwischenholm
+    addGlow(BL, 0.05, 0.05, bc, 0.64, BZ + s * (ra - 0.28), ...col, 1.8);
     solids.push(s < 0 ? { x0: bx0 - 0.5, x1: bx1 + 0.5, z0: BZ - ra - 0.3, z1: BZ - ra + 0.15 } : { x0: bx0 - 0.5, x1: bx1 + 0.5, z0: BZ + ra - 0.15, z1: BZ + ra + 0.3 }); // Geländer ist fest
     for (let x = bx0 + 16; x < bx1 - 8; x += 32) { const lz = BZ + s * (ra + 0.35); // Laternen außen am Geländer
       plain.box(0.16, 7, 0.16, x + s * 8, 3.5, lz, dark); plain.box(0.16, 0.12, 2.2, x + s * 8, 7, lz - s * 1.1, dark);
