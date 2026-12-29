@@ -234,6 +234,7 @@ function flatQuad(M, [x0, z0, x1, z1], y, uvs, step) {
 }
 // Fahrbahn fein unterteilt: Hügel und Querneigung werden pro Eckpunkt berechnet; bei groben Flächen lag der Asphalt sonst bis zu einem halben Meter neben der echten Höhe (Reifen steckten im Boden)
 for (const q of landQuads) flatQuad(groundM, q, 0, 18, 4.7);
+for (const [x0, z0, x1, z1] of BRIDGE_LIST) flatQuad(groundM, [x0, z0, x1, z1], 0, 18, 4.7); // Fahrbahn der Brücken: gleicher Asphalt mit Textur wie die Straße
 // Wiese außerhalb der Spielwelt (bis zum Horizont)
 { const m = ROAD / 2, F = 900, apron = new Merger();
   for (const q of [[WX0 - F, WZ0 - F, SX + 8, WZ0 - m], [WX0 - F, WZ1 + m, SX + 8, WZ1 + F], [WX0 - F, WZ0 - m, WX0 - m, WZ1 + m]]) for (let x = q[0]; x < q[2]; x += 60) for (let z = q[1]; z < q[3]; z += 60) flatQuad(apron, [x, z, Math.min(q[2], x + 60), Math.min(q[3], z + 60)], -0.01, 6); // kleine Kacheln, damit sie sich mit den Hügeln biegen
