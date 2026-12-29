@@ -893,10 +893,10 @@ defProp('lhouse', (() => { const P = [[G_CYL, [0, 0.5, 0], [3.6, 1, 3.6], 0, 0x8
   for (let x = SX + 26; x < bx1 - 18; x += 22) { under.box(2.4, 3, W - 4, x, -2.9, BZ, concrete); under.box(3.2, 0.4, W + 0.4, x, -1.5, BZ, concrete); }
   const col = [0.2, 0.9, 1.0];
   for (const s of [-1, 1]) {
-    plain.box(BL, 0.25, 0.5, bc, 0.12, BZ + s * (ROAD / 2 + 0.35), concrete);                               // Bordstein
-    for (let x = bx0; x <= bx1 + 0.01; x += 2) plain.box(0.1, 1.05, 0.1, x, 0.75, BZ + s * ra, steel);     // Geländerpfosten
-    plain.box(BL, 0.1, 0.16, bc, 1.25, BZ + s * ra, steel); plain.box(BL, 0.06, 0.08, bc, 0.75, BZ + s * ra, steel);
-    addGlow(BL, 0.05, 0.05, bc, 1.18, BZ + s * (ra - 0.1), ...col, 1.8);
+    plain.box(BL, 0.55, 0.5, bc, 0.27, BZ + s * ra, concrete); plain.box(BL, 0.08, 0.62, bc, 0.58, BZ + s * ra, lin(0x9a968e)); // Brüstung mit Abdeckplatte
+    for (let x = bx0 + 0.4; x <= bx1 - 0.3; x += 1.5) plain.box(0.12, 0.62, 0.12, x, 0.93, BZ + s * ra, steel);   // Geländerpfosten
+    beam(plain, V(bx0, 1.28, BZ + s * ra), V(bx1, 1.28, BZ + s * ra), 0.15, steel); beam(plain, V(bx0, 0.98, BZ + s * ra), V(bx1, 0.98, BZ + s * ra), 0.07, steel); // Handlauf, Zwischenholm
+    addGlow(BL, 0.05, 0.05, bc, 0.64, BZ + s * (ra - 0.28), ...col, 1.8);
     solids.push(s < 0 ? { x0: bx0 - 0.5, x1: bx1 + 0.5, z0: BZ - ra - 0.3, z1: BZ - ra + 0.15 } : { x0: bx0 - 0.5, x1: bx1 + 0.5, z0: BZ + ra - 0.15, z1: BZ + ra + 0.3 }); // Geländer ist fest
     for (let x = bx0 + 16; x < bx1 - 8; x += 32) { const lz = BZ + s * (ra + 0.35); // Laternen außen am Geländer
       plain.box(0.16, 7, 0.16, x + s * 8, 3.5, lz, dark); plain.box(0.16, 0.12, 2.2, x + s * 8, 7, lz - s * 1.1, dark);
